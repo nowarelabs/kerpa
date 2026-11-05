@@ -71,7 +71,7 @@
             pkgs.pkg-config
             pkgs.workerd
             pkgs.go
-          ] ++ lib.optionals pkgs.stdenv.isLinux [
+          ] ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
             pkgs.webkitgtk_4_1
             pkgs.gtk3
             pkgs.libsoup_3
