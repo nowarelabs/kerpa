@@ -57,5 +57,5 @@ let
   };
 in
 {
-  inherit db;
+  kerpa = (prev.kerpa or { }) // { inherit db; };
 }

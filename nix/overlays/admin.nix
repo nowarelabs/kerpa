@@ -57,5 +57,5 @@ let
   };
 in
 {
-  inherit admin;
+  kerpa = (prev.kerpa or { }) // { inherit admin; };
 }

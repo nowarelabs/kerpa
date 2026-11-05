@@ -57,5 +57,5 @@ let
   };
 in
 {
-  inherit cloud;
+  kerpa = (prev.kerpa or { }) // { inherit cloud; };
 }

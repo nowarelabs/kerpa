@@ -57,5 +57,5 @@ let
   };
 in
 {
-  inherit desktop;
+  kerpa = (prev.kerpa or { }) // { inherit desktop; };
 }

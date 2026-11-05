@@ -57,5 +57,5 @@ let
   };
 in
 {
-  inherit app;
+  kerpa = (prev.kerpa or { }) // { inherit app; };
 }

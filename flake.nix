@@ -27,20 +27,11 @@
       let
         lib = nixpkgs.lib;
 
-        services = {
-          admin   = { vp = true; };
-          app     = { vp = true; };
-          backend = { vp = true; };
-          cloud   = { vp = true; };
-          db      = { vp = true; };
-          desktop = { vp = true; };
-        };
+        serviceNames = [ "admin" "app" "backend" "cloud" "db" "desktop" ];
 
-        serviceNames = builtins.attrNames services;
-
-        serviceOverlays = lib.mapAttrsToList (name: cfg:
-          import ./nix/overlays/${name}.nix ({ src = self; } // lib.optionalAttrs cfg.vp { inherit vp; })
-        ) services;
+        serviceOverlays = map (
+          name: import ./nix/overlays/${name}.nix { src = self; inherit vp; }
+        ) serviceNames;
 
         pkgs = import nixpkgs {
           inherit system;
@@ -53,11 +44,11 @@
 
         mkApp = drv: flake-utils.lib.mkApp { inherit drv; };
 
-        servicePackages = lib.genAttrs serviceNames (n: pkgs.${n});
+        servicePackages = lib.genAttrs serviceNames (n: pkgs.kerpa.${n});
         serviceApps     = lib.mapAttrs (_: mkApp) servicePackages;
       in
       {
-        packages = servicePackages // { default = pkgs.backend; };
+        packages = servicePackages // { default = pkgs.kerpa.backend; };
         apps     = serviceApps     // { default = serviceApps.backend; };
 
         formatter = pkgs.nixfmt-rfc-style;
@@ -68,7 +59,7 @@
           packages = [
             pkgs.nodejs_24
             pkgs.vp
-            (pkgs.pnpm.override { nodejs = pkgs.nodejs_24; })
+            pkgs.pnpm
             pkgs.typescript-language-server
             pkgs.httpyac
             pkgs.cargo-tauri

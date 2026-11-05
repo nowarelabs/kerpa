@@ -76,5 +76,5 @@ let
   };
 in
 {
-  inherit backend;
+  kerpa = (prev.kerpa or { }) // { inherit backend; };
 }
