@@ -5,7 +5,6 @@
   
   inputs.flake-utils = {
     url = "github:numtide/flake-utils";
-    inputs.nixpkgs.follows = "nixpkgs";
   };
 
   inputs.devshell = {
@@ -41,17 +40,14 @@
           import ./nix/overlays/${name}.nix ({ src = self; } // lib.optionalAttrs cfg.vp { inherit vp; })
         ) services;
 
-        overlays = [
-          devshell.overlays.default
-          vp.overlays.default
-          workerd.overlays.default
-        ] ++ serviceOverlays;
-
         pkgs = import nixpkgs {
-          inherit system overlays;
+          inherit system;
+          overlays = [
+            devshell.overlays.default
+            vp.overlays.default
+            workerd.overlays.default
+          ] ++ serviceOverlays;
         };
-
-        lib = pkgs.lib;
 
         mkApp = drv: flake-utils.lib.mkApp { inherit drv; };
 
@@ -59,8 +55,10 @@
         serviceApps     = lib.mapAttrs (_: mkApp) servicePackages;
       in
       {
-        packages = servicePackages // {};
-        apps = serviceApps // {};
+        packages = servicePackages // { default = pkgs.backend; };
+        apps     = serviceApps     // { default = serviceApps.backend; };
+
+        formatter = pkgs.nixfmt-rfc-style;
 
         devShells.default = pkgs.devshell.mkShell {
           devshell.name = "kerpa.dev";
@@ -68,19 +66,24 @@
           packages = [
             pkgs.nodejs_24
             pkgs.vp
-            pkgs.pnpm
-            pkgs.typescript
+            (pkgs.pnpm.override { nodejs = pkgs.nodejs_24; })
             pkgs.typescript-language-server
             pkgs.httpyac
             pkgs.cargo-tauri
+            pkgs.rustc
+            pkgs.cargo
+            pkgs.rustfmt
             pkgs.stdenv.cc
             pkgs.gnumake
             pkgs.pkg-config
             pkgs.workerd
             pkgs.go
-            pkgs.rustc
-            pkgs.cargo
-            pkgs.rustfmt
+          ] ++ lib.optionals pkgs.stdenv.isLinux [
+            pkgs.webkitgtk_4_1
+            pkgs.gtk3
+            pkgs.libsoup_3
+            pkgs.openssl
+            pkgs.librsvg
           ];
 
           commands = [
