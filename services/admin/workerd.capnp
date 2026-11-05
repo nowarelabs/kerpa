@@ -12,5 +12,8 @@ const adminWorker :Workerd.Worker = (
   modules = [
     (name = "server", esModule = embed "build/server.js")
   ],
-  compatibilityDate = "2026-01-20"
+  compatibilityDate = "2026-01-20",
+  bindings = [
+    (name = "WORLD", text = "World")
+  ]
 );
