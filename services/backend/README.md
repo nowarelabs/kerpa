@@ -1,0 +1,13 @@
+# Backend
+
+This is the backend for Kerpa. It is a backend for a desktop application that is built on top of Cloudflare Workers. It is a work in progress.
+
+## Quick Start
+
+```bash
+nix develop
+```
+
+```bash
+nix run ./
+```
