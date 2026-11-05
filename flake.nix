@@ -25,6 +25,8 @@
   outputs = { self, flake-utils, devshell, nixpkgs, vp, workerd, ... }:
     flake-utils.lib.eachSystem [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ] (system:
       let
+        lib = nixpkgs.lib;
+
         services = {
           admin   = { vp = true; };
           app     = { vp = true; };
