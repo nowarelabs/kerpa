@@ -79,16 +79,7 @@
             pkgs.librsvg
           ];
 
-          commands = [
-            {
-              name = "hello";
-              category = "monorepo";
-              help = "Say hello world";
-              command = ''
-                echo "hello world"
-              '';
-            }
-          ] ++ map (name: {
+          commands = map (name: {
             name = name;
             category = "services";
             help = "Run the ${name} service";
@@ -96,12 +87,7 @@
           }) serviceNames;
 
           env = [
-            {
-              name = "PATH";
-              eval =
-                lib.concatMapStringsSep ":" (name: "$PRJ_ROOT/services/${name}/bin") serviceNames
-                + ":$PRJ_ROOT/node_modules/.bin:$PATH";
-            }
+            { name = "PATH"; eval = "$PRJ_ROOT/node_modules/.bin:$PATH"; }
           ];
         };
       }
