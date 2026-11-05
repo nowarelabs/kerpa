@@ -1,38 +1,45 @@
 {
   description = "Kerpa";
 
-  inputs.devshell.url = "github:numtide/devshell";
-  inputs.flake-utils.url = "github:numtide/flake-utils";
-
-  inputs.flake-compat = {
-    url = "github:edolstra/flake-compat";
-    flake = false;
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  
+  inputs.flake-utils = {
+    url = "github:numtide/flake-utils";
+    inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  inputs.vp.url = "github:Sylvance/vp.nix";
-  inputs.workerd.url = "github:Sylvance/workerd.nix";
+  inputs.devshell = {
+    url = "github:numtide/devshell";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  inputs.vp = {
+    url = "github:Sylvance/vp.nix";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
+  inputs.workerd = {
+    url = "github:Sylvance/workerd.nix";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   outputs = { self, flake-utils, devshell, nixpkgs, vp, workerd, ... }:
     flake-utils.lib.eachSystem [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ] (system:
       let
-        serviceNames = [
-          "admin"
-          "app"
-          "backend"
-          "cloud"
-          "db"
-          "desktop"
-        ];
+        services = {
+          admin   = { vp = true; };
+          app     = { vp = true; };
+          backend = { vp = true; };
+          cloud   = { vp = true; };
+          db      = { vp = true; };
+          desktop = { vp = true; };
+        };
 
-        serviceOverlays = [
-          (import ./nix/overlays/admin.nix { src = self; inherit vp; })
-          (import ./nix/overlays/app.nix { src = self; inherit vp; })
-          (import ./nix/overlays/backend.nix { src = self; inherit vp; })
-          (import ./nix/overlays/cloud.nix { src = self; inherit vp; })
-          (import ./nix/overlays/db.nix { src = self; inherit vp; })
-          (import ./nix/overlays/desktop.nix { src = self; inherit vp; })
-        ];
+        serviceNames = builtins.attrNames services;
+
+        serviceOverlays = lib.mapAttrsToList (name: cfg:
+          import ./nix/overlays/${name}.nix ({ src = self; } // lib.optionalAttrs cfg.vp { inherit vp; })
+        ) services;
 
         overlays = [
           devshell.overlays.default
@@ -48,15 +55,8 @@
 
         mkApp = drv: flake-utils.lib.mkApp { inherit drv; };
 
-        servicePackages = builtins.listToAttrs (map (name: {
-          name = name;
-          value = pkgs.${name};
-        }) serviceNames);
-
-        serviceApps = builtins.listToAttrs (map (name: {
-          name = name;
-          value = mkApp pkgs.${name};
-        }) serviceNames);
+        servicePackages = lib.genAttrs serviceNames (n: pkgs.${n});
+        serviceApps     = lib.mapAttrs (_: mkApp) servicePackages;
       in
       {
         packages = servicePackages // {};
