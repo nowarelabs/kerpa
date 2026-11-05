@@ -1,1 +1,2 @@
 .direnv/*
+services/*/node_modules/*

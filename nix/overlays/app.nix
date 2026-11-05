@@ -13,7 +13,7 @@ let
     pname = "app";
     pkgs = prev;
     src = appSrc;
-    hash = "sha256-8xNahAWkbNf1l6ii/NENLj7l1c0OSJairU8iO9m9GEM=";
+    hash = "sha256-W/YVSCCo/GKx28KyKikAU3K4e7VIIWAuRcsa7C33+J4=";
   };
 
   app = vp.lib.buildVpProject {
