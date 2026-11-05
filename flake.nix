@@ -51,7 +51,7 @@
         packages = servicePackages // { default = pkgs.kerpa.backend; };
         apps     = serviceApps     // { default = serviceApps.backend; };
 
-        formatter = pkgs.nixfmt-rfc-style;
+        formatter = pkgs.nixfmt;
 
         devShells.default = pkgs.devshell.mkShell {
           devshell.name = "kerpa.dev";
