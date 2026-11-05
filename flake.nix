@@ -42,7 +42,9 @@
           ] ++ serviceOverlays;
         };
 
-        mkApp = drv: flake-utils.lib.mkApp { inherit drv; };
+        mkApp = drv:
+          flake-utils.lib.mkApp { inherit drv; }
+          // { meta.description = drv.meta.description or "Run ${drv.pname}"; };
 
         servicePackages = lib.genAttrs serviceNames (n: pkgs.kerpa.${n});
         serviceApps     = lib.mapAttrs (_: mkApp) servicePackages;
