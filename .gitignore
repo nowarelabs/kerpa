@@ -1,2 +1,5 @@
 .direnv/*
+result
+result-*
 services/*/node_modules/*
+services/*/build/*
