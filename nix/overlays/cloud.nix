@@ -33,7 +33,7 @@ let
       SSL_CERT_FILE = "${prev.cacert}/etc/ssl/certs/ca-bundle.crt";
       NIX_SSL_CERT_FILE = "${prev.cacert}/etc/ssl/certs/ca-bundle.crt";
       meta = {
-        description = "cloud app running on workerd";
+        description = "cloud running on workerd";
         mainProgram = "cloud";
         platforms = lib.platforms.unix;
       };

@@ -9,5 +9,8 @@ nix develop
 ```
 
 ```bash
-nix run ./
+nix run .#cloud
 ```
+
+The shell is served on <http://localhost:3003>. `nix run .#cloud` uses the Nix
+build; inside the devshell, `cloud` builds from the checkout and serves it.

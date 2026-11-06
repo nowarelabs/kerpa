@@ -9,5 +9,8 @@ nix develop
 ```
 
 ```bash
-nix run ./
+nix run .#desktop
 ```
+
+The shell is served on <http://localhost:3005>. `nix run .#desktop` uses the Nix
+build; inside the devshell, `desktop` builds from the checkout and serves it.

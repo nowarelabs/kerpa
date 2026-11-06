@@ -9,5 +9,8 @@ nix develop
 ```
 
 ```bash
-nix run ./
+nix run .#db
 ```
+
+The shell is served on <http://localhost:3004>. `nix run .#db` uses the Nix
+build; inside the devshell, `db` builds from the checkout and serves it.
