@@ -1,8 +1,11 @@
 // `client.js`, `index.html` and `tailwind.css` are workerd `text` modules
 // injected by workerd.capnp; Vite leaves the imports external.
+import { newWorkersRpcResponse } from "capnweb";
 import clientJs from "client.js";
 import indexHtml from "index.html";
 import tailwindCss from "tailwind.css";
+
+import { Api } from "./api.ts";
 
 interface Env {
   BACKEND_URL: string;
@@ -11,8 +14,12 @@ interface Env {
 const NO_STORE = { "cache-control": "no-store" };
 
 export default {
-  fetch(request: Request, env: Env): Response {
+  async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api") {
+      return newWorkersRpcResponse(request, new Api());
+    }
 
     switch (url.pathname) {
       case "/":
