@@ -1,3 +1,9 @@
+import { newWebSocketRpcSession, type RpcTarget } from "capnweb";
+
+interface Api extends RpcTarget {
+  ping(): string;
+}
+
 interface Config {
   backendUrl: string;
 }
@@ -20,12 +26,17 @@ class KerpaBackend extends HTMLElement {
               <dt class="text-zinc-500">Backend</dt>
               <dd data-ref="backend" class="font-mono break-all">unknown</dd>
             </div>
+            <div class="space-y-1">
+              <dt class="text-zinc-500">API</dt>
+              <dd data-ref="api" class="font-mono font-medium text-amber-700">connecting</dd>
+            </div>
           </dl>
         </section>
       </main>
     `;
 
     void this.load();
+    void this.ping();
   }
 
   private async load(): Promise<void> {
@@ -48,6 +59,26 @@ class KerpaBackend extends HTMLElement {
         shell.textContent = "config unavailable";
         shell.classList.replace("text-amber-700", "text-red-700");
       }
+    }
+  }
+
+  private async ping(): Promise<void> {
+    const api = this.querySelector<HTMLElement>("[data-ref=api]");
+    const session = newWebSocketRpcSession<Api>("/api");
+
+    try {
+      const result = await session.ping();
+      if (api) {
+        api.textContent = String(result);
+        api.classList.replace("text-amber-700", "text-emerald-700");
+      }
+    } catch {
+      if (api) {
+        api.textContent = "unavailable";
+        api.classList.replace("text-amber-700", "text-red-700");
+      }
+    } finally {
+      session[Symbol.dispose]();
     }
   }
 }
