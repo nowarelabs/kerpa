@@ -5,3 +5,13 @@ import type { RpcTarget } from "capnweb";
 export interface Api extends RpcTarget {
   ping(): string;
 }
+
+// Shape of the runtime configuration served at /config.json.
+export interface Config {
+  backendUrl: string;
+}
+
+// Bindings provided to the workerd server.
+export interface Env {
+  BACKEND_URL: string;
+}

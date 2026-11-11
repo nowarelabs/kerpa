@@ -1,10 +1,6 @@
 import { newWebSocketRpcSession } from "capnweb";
 
-import type { Api } from "../shared/types.ts";
-
-interface Config {
-  backendUrl: string;
-}
+import type { Api, Config } from "../shared/types.ts";
 
 class KerpaApp extends HTMLElement {
   connectedCallback(): void {

@@ -5,11 +5,9 @@ import clientJs from "client.js";
 import indexHtml from "index.html";
 import tailwindCss from "tailwind.css";
 
-import { ApiImpl } from "./api.ts";
+import type { Env } from "../shared/types.ts";
 
-interface Env {
-  BACKEND_URL: string;
-}
+import { ApiImpl } from "./api.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 
