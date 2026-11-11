@@ -7,7 +7,7 @@
     "build": "vp build && vp build --config vite.server.config.ts && tailwindcss -i src/styles/tailwind.css -o build/tailwind.css",
     "dev": "vp run build && workerd serve workerd.capnp",
     "start": "workerd serve workerd.capnp",
-    "docs": "typedoc && node scripts/serve-docs.mjs docs 4001",
+    "docs": "typedoc && workerd serve workerd-docs.capnp",
     "docs:build": "typedoc",
     "docs:watch": "typedoc --watch",
     "typecheck": "tsc -p tsconfig.json"
