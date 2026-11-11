@@ -1,8 +1,6 @@
-import { newWebSocketRpcSession, type RpcTarget } from "capnweb";
+import { newWebSocketRpcSession } from "capnweb";
 
-interface Api extends RpcTarget {
-  ping(): string;
-}
+import type { Api } from "../shared/types.ts";
 
 interface Config {
   backendUrl: string;

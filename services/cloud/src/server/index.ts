@@ -5,7 +5,7 @@ import clientJs from "client.js";
 import indexHtml from "index.html";
 import tailwindCss from "tailwind.css";
 
-import { Api } from "./api.ts";
+import { ApiImpl } from "./api.ts";
 
 interface Env {
   BACKEND_URL: string;
@@ -18,7 +18,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api") {
-      return newWorkersRpcResponse(request, new Api());
+      return newWorkersRpcResponse(request, new ApiImpl());
     }
 
     switch (url.pathname) {
