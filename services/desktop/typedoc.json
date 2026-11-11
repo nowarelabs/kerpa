@@ -1,0 +1,14 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Kerpa Desktop API",
+  "entryPoints": ["src/shared/types.ts"],
+  "out": "docs",
+  "includeVersion": true,
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "disableSources": true,
+  "navigationLinks": {
+    "Desktop": "http://localhost:3005/"
+  }
+}

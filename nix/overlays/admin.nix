@@ -6,14 +6,14 @@ let
 
   adminSrc = lib.cleanSourceWith {
     src = /. + builtins.unsafeDiscardStringContext (src + "/services/admin");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" ".git" ]);
+    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" "docs" ".git" ]);
   };
 
   vpDeps = vp.lib.fetchVpDeps {
     pname = "admin";
     pkgs = prev;
     src = adminSrc;
-    hash = "sha256-W/YVSCCo/GKx28KyKikAU3K4e7VIIWAuRcsa7C33+J4=";
+    hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
   };
 
   admin = vp.lib.buildVpProject {

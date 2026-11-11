@@ -1,0 +1,14 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "Kerpa DB API",
+  "entryPoints": ["src/shared/types.ts"],
+  "out": "docs",
+  "includeVersion": true,
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "disableSources": true,
+  "navigationLinks": {
+    "DB": "http://localhost:3004/"
+  }
+}

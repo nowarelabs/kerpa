@@ -6,14 +6,14 @@ let
 
   appSrc = lib.cleanSourceWith {
     src = /. + builtins.unsafeDiscardStringContext (src + "/services/app");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" ".git" ]);
+    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" "docs" ".git" ]);
   };
 
   vpDeps = vp.lib.fetchVpDeps {
     pname = "app";
     pkgs = prev;
     src = appSrc;
-    hash = "sha256-W/YVSCCo/GKx28KyKikAU3K4e7VIIWAuRcsa7C33+J4=";
+    hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
   };
 
   app = vp.lib.buildVpProject {
