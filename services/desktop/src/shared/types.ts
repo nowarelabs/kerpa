@@ -147,6 +147,12 @@ export interface Dataset {
 export interface Session {
   /** Store the session is currently operating on. */
   storeId: string;
+
+  /**
+   * Permission actions granted to the session, checked by `IStore.can()`.
+   * Use `"*"` to grant every action.
+   */
+  permissions?: string[];
 }
 
 /**
@@ -169,11 +175,23 @@ export interface IStore extends EventTarget {
   /** Id of the store for the current session, or "" when there is no session. */
   readonly storeId: string;
 
+  /** Current session, or null when signed out or auth has not loaded yet. */
+  readonly session: Session | null;
+
+  /** True once a session has been loaded. */
+  readonly signedIn: boolean;
+
   /**
    * Read model for the current store. Returns an empty dataset
    * if none has been loaded yet.
    */
   readonly dataset: Dataset;
+
+  /**
+   * True when the session grants `action` (or the wildcard `"*"`).
+   * Returns false while signed out.
+   */
+  can(action: string): boolean;
 
   /** Replace a store's read model, mark it hydrated, and emit "change". */
   applyDataset(dataset: Dataset): void;

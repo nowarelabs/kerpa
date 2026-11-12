@@ -9,6 +9,7 @@
 // Static shells live as <template id="..."> in src/index.html and are cloned in
 // build() with useTemplate(); write markup as real HTML, not in a TS string.
 
+import type { IStore } from "../../../shared/types.ts";
 import { store } from "../store";
 
 export class KerpaElement extends HTMLElement {
@@ -36,6 +37,11 @@ export class KerpaElement extends HTMLElement {
   build?(): void;
 
   update?(): void;
+
+  /** The application store this element reads from. */
+  protected get store(): IStore {
+    return store;
+  }
 
   $<T extends Element = Element>(sel: string): T | null {
     return this.querySelector<T>(sel);

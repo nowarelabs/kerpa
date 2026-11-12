@@ -1,117 +1,14 @@
-import { Dataset, IStore, type Auth } from "../../../shared/types.ts";
-import { emptyDataset } from "../data/index.ts";
-import { ChangeEvent, ToastEvent } from "../events/index.ts";
-import { AuthQuery, DatasetQuery } from "../queries/index.ts";
-
-let nid = 0;
-const newId = (prefix: string): string =>
-  `${prefix}_${Date.now().toString(36)}${(nid++).toString(36)}`;
+import { BaseStore } from "./base.ts";
 
 /**
- * Per-store read-model cache.
+ * Concrete client store for the desktop app.
  *
- * Both the session and the dataset come from the backend API:
- * `authenticate()` reads `auth().session`, and `hydrate()` loads the dataset
- * for that session's store. The store only caches the results and notifies
- * listeners; it owns no authentication or transport state of its own.
+ * All behaviour lives in `BaseStore`; this subclass is the app-wide binding so
+ * other services can swap or extend the store without touching the base.
  */
-export class Store extends EventTarget implements IStore {
-  private readonly authQuery = new AuthQuery();
-  private readonly datasetQuery = new DatasetQuery();
-  private authState: Auth | null = null;
-  private datasets = new Map<string, Dataset>();
-  private hydrated = new Set<string>();
-  private hydrating = new Set<string>();
+export class Store extends BaseStore {}
 
-  /**
-   * Synchronous view of the cached session, so mutations can read it without
-   * awaiting. `authenticate()` (and therefore `hydrate()`) populates it first;
-   * it is "" until then and when signed out.
-   */
-  get storeId(): string {
-    return this.authState?.session?.storeId ?? "";
-  }
-
-  /**
-   * Read the current authentication state from the backend API and cache it.
-   * Cached per-store data is cleared when the session's store changes.
-   *
-   * @param force - Re-read auth even when it is already cached.
-   * @returns true when auth was loaded, false when the backend was unreachable.
-   */
-  async authenticate(force = false): Promise<boolean> {
-    if (this.authState && !force) return true;
-
-    try {
-      const auth = await this.authQuery.load();
-      if (!auth) return false;
-
-      const previousStoreId = this.storeId;
-      this.authState = auth;
-      if (this.storeId !== previousStoreId) this.reset();
-      return true;
-    } catch {
-      this.toast("Failed to load authentication state.");
-      return false;
-    }
-  }
-
-  get dataset(): Dataset {
-    const sid = this.storeId;
-    if (!this.datasets.has(sid)) this.datasets.set(sid, emptyDataset(sid));
-    return this.datasets.get(sid)!;
-  }
-
-  /** Replace or update a store's read model immutably. */
-  applyDataset(dataset: Dataset): void {
-    this.datasets.set(dataset.storeId, dataset);
-    this.hydrated.add(dataset.storeId);
-    this.emit();
-  }
-
-  async hydrate(force = false): Promise<boolean> {
-    if (!this.authState && !(await this.authenticate())) return false;
-
-    const sid = this.storeId;
-    if (!sid) return false;
-    if (!force && (this.hydrated.has(sid) || this.hydrating.has(sid))) {
-      return this.hydrated.has(sid);
-    }
-
-    this.hydrating.add(sid);
-    try {
-      const dataset = await this.datasetQuery.load(sid);
-      if (!dataset) return false;
-      if (sid !== this.storeId) return false;
-      this.applyDataset(dataset);
-      return true;
-    } catch {
-      this.toast(`Failed to load dataset for store ${sid}.`);
-      return false;
-    } finally {
-      this.hydrating.delete(sid);
-    }
-  }
-
-  emit(): void {
-    this.dispatchEvent(new ChangeEvent());
-  }
-
-  toast(message: string): void {
-    this.dispatchEvent(new ToastEvent(message));
-  }
-
-  nextId(prefix: string): string {
-    return newId(prefix);
-  }
-
-  /** Clear per-store state when session or store context changes. */
-  reset(): void {
-    this.datasets.clear();
-    this.hydrated.clear();
-    this.hydrating.clear();
-    this.emit();
-  }
-}
-
+/** Application-wide store singleton, read by elements and the router. */
 export const store = new Store();
+
+export { BaseStore };
