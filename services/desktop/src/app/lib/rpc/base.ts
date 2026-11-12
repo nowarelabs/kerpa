@@ -13,7 +13,7 @@ export class BaseRpc {
    * Execute one RPC call on a short-lived session. Returns null when the
    * backend is unreachable, and rethrows a `BackendError` when it refuses.
    */
-  async callRpc<T>(
+  protected async callRpc<T>(
     call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>,
   ): Promise<T | null> {
     const rpc = newWebSocketRpcSession<Api>(this.endpoint);

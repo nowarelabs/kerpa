@@ -1,7 +1,7 @@
 import { Dataset, IStore, type Auth } from "../../../shared/types.ts";
 import { emptyDataset } from "../data/index.ts";
 import { ChangeEvent, ToastEvent } from "../events/index.ts";
-import { BaseRpc } from "../rpc/index.ts";
+import { AuthQuery, DatasetQuery } from "../queries/index.ts";
 
 let nid = 0;
 const newId = (prefix: string): string =>
@@ -16,12 +16,18 @@ const newId = (prefix: string): string =>
  * listeners; it owns no authentication or transport state of its own.
  */
 export class Store extends EventTarget implements IStore {
-  private readonly rpc = new BaseRpc();
+  private readonly authQuery = new AuthQuery();
+  private readonly datasetQuery = new DatasetQuery();
   private authState: Auth | null = null;
   private datasets = new Map<string, Dataset>();
   private hydrated = new Set<string>();
   private hydrating = new Set<string>();
 
+  /**
+   * Synchronous view of the cached session, so mutations can read it without
+   * awaiting. `authenticate()` (and therefore `hydrate()`) populates it first;
+   * it is "" until then and when signed out.
+   */
   get storeId(): string {
     return this.authState?.session?.storeId ?? "";
   }
@@ -37,7 +43,7 @@ export class Store extends EventTarget implements IStore {
     if (this.authState && !force) return true;
 
     try {
-      const auth = await this.rpc.callRpc((rpc) => rpc.auth());
+      const auth = await this.authQuery.load();
       if (!auth) return false;
 
       const previousStoreId = this.storeId;
@@ -74,7 +80,7 @@ export class Store extends EventTarget implements IStore {
 
     this.hydrating.add(sid);
     try {
-      const dataset = await this.rpc.callRpc((rpc) => rpc.loadDataset(sid));
+      const dataset = await this.datasetQuery.load(sid);
       if (!dataset) return false;
       if (sid !== this.storeId) return false;
       this.applyDataset(dataset);

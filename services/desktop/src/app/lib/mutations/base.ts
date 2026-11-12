@@ -1,12 +1,13 @@
-import { RpcStub, newWebSocketRpcSession } from "capnweb";
+import type { RpcStub } from "capnweb";
 import {
-  unwrap,
-  Api,
   BackendError,
+  type ActionClass,
+  type Api,
+  type Dataset,
   type Envelope,
-} from "../../../shared/types";
-import { Dataset, IStore } from "../../../shared/types.ts";
-import { BaseRpc } from "../rpc";
+  type IStore,
+} from "../../../shared/types.ts";
+import { BaseRpc } from "../rpc/index.ts";
 
 export class BaseMutation extends BaseRpc {
   /**
@@ -29,6 +30,10 @@ export class BaseMutation extends BaseRpc {
     optimisticUpdate: (draft: Dataset) => Dataset,
     call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>,
   ): Promise<boolean> {
+    // Concrete mutations read `store.storeId` synchronously, so make sure the
+    // session has been loaded before snapshotting or applying anything.
+    if (!(await storeInstance.authenticate())) return false;
+
     const sid = storeInstance.storeId;
     if (!sid) return false;
 
@@ -52,5 +57,22 @@ export class BaseMutation extends BaseRpc {
       );
       return false;
     }
+  }
+
+  /**
+   * Action-based variant of `execute`. The action is constructed only after
+   * authentication has resolved, so `BaseAction.storeId` never captures the
+   * empty id of a session that has not loaded yet.
+   */
+  protected async executeAction<TParams, TResult>(
+    storeInstance: IStore,
+    label: string,
+    Action: ActionClass<TParams, TResult>,
+    params: TParams,
+    optimisticUpdate: (draft: Dataset) => Dataset,
+  ): Promise<boolean> {
+    return this.execute(storeInstance, label, optimisticUpdate, (rpc) =>
+      new Action(storeInstance.storeId, params).dispatch(rpc),
+    );
   }
 }

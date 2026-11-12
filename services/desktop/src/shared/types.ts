@@ -1,4 +1,4 @@
-import type { RpcTarget } from "capnweb";
+import type { RpcStub, RpcTarget } from "capnweb";
 
 /**
  * Root of the service's Cap'n Web API.
@@ -119,6 +119,23 @@ export function unwrap<T>(envelope: Envelope<T>): T {
   if (!envelope.ok) throw new BackendError(envelope.problem);
   return envelope.value;
 }
+
+/**
+ * Constructor signature for a concrete action.
+ *
+ * Mutations use this to construct an action only after the store has
+ * authenticated, so the action captures the current `storeId`.
+ */
+export type ActionClass<TParams = void, TResult = void> = new (
+  storeId: string,
+  params: TParams,
+) => {
+  readonly actionId: string;
+  readonly timestamp: number;
+  readonly storeId: string;
+  readonly params: TParams;
+  dispatch(rpc: RpcStub<Api>): Promise<Envelope<TResult>>;
+};
 
 export interface Dataset {
   storeId: string;
