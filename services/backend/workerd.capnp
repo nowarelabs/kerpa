@@ -2,7 +2,9 @@
 #
 # Serves the HTML shell, the bundled client and the compiled Tailwind
 # stylesheet. All three are injected as text modules at startup, so the files
-# must exist in `build/` (or `src/`) before `workerd serve` runs.
+# must exist in `build/` (or `src/`) before `workerd serve` runs. The TypeDoc
+# site is inlined into build/server.js by Vite instead, so `workerd compile`
+# can bake it into a single self-contained binary.
 #
 # The socket address is only a default; the `backend` launcher overrides it with
 # --socket-addr so PORT is honoured.

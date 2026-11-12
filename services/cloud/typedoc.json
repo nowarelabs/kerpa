@@ -2,13 +2,13 @@
   "$schema": "https://typedoc.org/schema.json",
   "name": "Kerpa Cloud API",
   "entryPoints": ["src/shared/types.ts"],
-  "out": "docs",
+  "out": "build/docs",
   "includeVersion": true,
   "readme": "none",
   "excludePrivate": true,
   "excludeInternal": true,
   "disableSources": true,
   "navigationLinks": {
-    "Cloud": "http://localhost:3003/"
+    "Cloud": "/"
   }
 }

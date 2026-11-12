@@ -17,13 +17,21 @@ build; inside the devshell, `admin` builds from the checkout and serves it.
 
 ## API documentation
 
-The shared API contract lives in `src/shared/types.ts`. Generate and serve the
-typedoc reference with:
+The shared API contract lives in `src/shared/types.ts`. TypeDoc generates the
+reference into `build/docs`:
 
 ```bash
-vp run docs
+vp run docs:build
 ```
 
-The docs are served on <http://localhost:4000>. Use `vp run docs:build`
-to generate without starting the server, or `vp run docs:watch` while editing
-types.
+The docs are served by the admin worker itself at
+<http://localhost:3000/docs/> — there is no separate docs server or port. The
+whole generated site is inlined into the worker bundle at build time (see
+`src/server/docs.ts`), so run the full build after changing types:
+
+```bash
+vp run build
+```
+
+Because the docs are part of the worker bundle, `workerd compile` bakes them
+into the resulting self-contained binary as well.

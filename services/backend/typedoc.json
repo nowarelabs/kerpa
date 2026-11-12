@@ -2,13 +2,13 @@
   "$schema": "https://typedoc.org/schema.json",
   "name": "Kerpa Backend API",
   "entryPoints": ["src/shared/types.ts"],
-  "out": "docs",
+  "out": "build/docs",
   "includeVersion": true,
   "readme": "none",
   "excludePrivate": true,
   "excludeInternal": true,
   "disableSources": true,
   "navigationLinks": {
-    "Backend": "http://localhost:3002/"
+    "Backend": "/"
   }
 }

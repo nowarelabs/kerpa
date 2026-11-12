@@ -3,4 +3,4 @@ result
 result-*
 services/*/node_modules/*
 services/*/build/*
-services/*/docs/*
+services/*/build/docs/*
