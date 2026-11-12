@@ -1,6 +1,6 @@
 import { newWebSocketRpcSession } from "capnweb";
 
-import type { Api, Config } from "../shared/types.ts";
+import { unwrap, type Api, type Config } from "../shared/types.ts";
 
 class KerpaDesktop extends HTMLElement {
   connectedCallback(): void {
@@ -61,7 +61,7 @@ class KerpaDesktop extends HTMLElement {
     const session = newWebSocketRpcSession<Api>("/api");
 
     try {
-      const result = await session.ping();
+      const result = unwrap(await session.ping());
       if (api) {
         api.textContent = String(result);
         api.classList.replace("text-amber-700", "text-emerald-700");
