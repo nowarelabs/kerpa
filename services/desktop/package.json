@@ -12,6 +12,7 @@
     "typecheck": "vp run types:build && tsc --noEmit --runExternalCode -p tsconfig.json"
   },
   "dependencies": {
+    "@kerpa/core": "workspace:*",
     "capnweb": "catalog:"
   },
   "devDependencies": {

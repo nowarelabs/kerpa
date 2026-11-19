@@ -111,7 +111,8 @@ Custom-element refs stay `HTMLElement`. Reach into a child only through
 | 1014 | `data-item` is missing or does not resolve to a template.      |
 
 `1009` (undeclared event emission) is deliberately not a content-mapper
-diagnostic: it is enforced by `BaseElement.define()` and `emit()` at startup.
+diagnostic: it is implemented in `@kerpa/core`, where `BaseElement.define()`
+validates `static emits` and `emit()` rejects an undeclared event at startup.
 `1001`–`1005`, `1007`, `1010`, `1012` and `1013` are per-file and come from the
 content mapper. `1006`, `1008`, `1011` and `1014` need the whole template graph
 and come from the `kerpa check` pass.
@@ -210,10 +211,12 @@ This package implements the build-time piece of the framework described in the
 Landed: `*Data` and `*Refs` generation, keyed list contracts, the diagnostics in
 the table above, and the `kerpa check` pass inside the Vite plugin.
 
-The remaining work is the runtime — `@kerpa/core` base classes — and the Mocho
-corpus migration. The ordered plan lives in [`next-steps.md`](./next-steps.md).
-Keep the two documents in sync: the developer doc is normative, and
-`next-steps.md` is the implementation path.
+The runtime now lives in [`@kerpa/core`](../core/README.md): `BaseTemplate`,
+`BaseElement`, the layered component chain, typed events, effects/controllers,
+keyed list reconciliation, capability handles, commands and the router. The
+remaining work is the Mocho corpus migration (phases 3–8). The ordered plan
+lives in [`next-steps.md`](./next-steps.md). Keep the two documents in sync: the
+developer doc is normative, and `next-steps.md` is the implementation path.
 
 Run the package tests with:
 

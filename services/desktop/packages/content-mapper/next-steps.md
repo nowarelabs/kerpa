@@ -14,8 +14,8 @@ test for Kerpa's own conventions.
 
 ## Implementation status
 
-Phase 0 (baseline and extraction) and phase 2 (mapper contract) have landed in
-this package:
+Phase 0 (baseline and extraction), phase 1 (`@kerpa/core` runtime) and phase 2
+(mapper contract) have landed:
 
 - `Template` parses and validates every directive and generates both `*Data`
   and `*Refs`; `data-each` / `data-item` produce typed `ChildData[]` fields.
@@ -27,12 +27,21 @@ this package:
 - `bin/extract-templates.js` plus `src/extract.js` split a single-file corpus
   into one template per file. The Mocho `index.html` fixture is in
   `test/fixtures/mocho.html` and exercises all 134 templates.
+- [`@kerpa/core`](../core/README.md) provides `BaseTemplate`, `BaseElement`,
+  `BaseComponent` → `BaseApp`, `BaseEvent` / `BaseUiEvent`, effects and
+  controllers, keyed list reconciliation, capability handles, commands,
+  transport, settings and the router. `BaseElement.define()` / `emit()` own
+  diagnostic `1009`.
+- The runtime is exercised by linkedom-backed tests and the executable counter
+  walkthrough in `packages/core/test/fixtures/counter`, including generated
+  `*Data` / `*Refs` type gates.
 
-Still open: phase 1 (`@kerpa/core` runtime) and phases 3–8 (the Mocho
-migration). The phases below remain the plan of record.
+Still open: phases 3–8 (the Mocho migration). The phases below remain the plan
+of record.
 
 Companion documents:
 
+- [`../core/README.md`](../core/README.md) — the runtime base classes.
 - [`README.md`](./README.md) — what the content mapper does today.
 - [Developer doc §4–§6](../../kerpa_framework_developer_documentation.md) —
   templates, elements and reactivity.
@@ -44,20 +53,20 @@ Companion documents:
 The desktop app still contains the transitional implementation. Do not read it
 as the final architecture.
 
-| Concern            | Today                                                  | Target (developer doc)                                                     |
-| ------------------ | ------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Template base      | `src/app/lib/templates/base.ts`, `BaseTemplate<TData>` | `BaseTemplate<TData>` from `@kerpa/core`, with default `patch()`           |
-| Element base       | `KerpaElement` reads the global `store`                | `BaseElement<TData, TRefs>` with `attrs`/`props`, effects and typed events |
-| Middle layers      | `BaseComponent` only                                   | `BaseComponent`, `BaseSection`, `BaseLayout`                               |
-| Page base          | `src/app/lib/pages/base.ts`                            | `BasePage<TData, TRefs>` with `Reader` + `Transport`                       |
-| Generated contract | `*Data` **and** `*Refs`                                | `*Data` **and** `*Refs`                                                    |
-| `data-ref` typing  | Typed by tag, e.g. `inc: HTMLButtonElement`            | Typed by tag, e.g. `inc: HTMLButtonElement`                                |
-| Diagnostics        | `1001`–`1014` in the mapper and `kerpa check`          | Developer doc `1004`–`1009` + mapper-local `1010`–`1014`                   |
-| Filenames          | `UserCardTemplate.ts`                                  | `user-card.template.ts`                                                    |
-| Binding            | Hand-written `querySelector` in classes                | `BaseTemplate.patch()` applies `data-bind`                                 |
-| State              | Global `store` import in elements                      | `Reader` / `Loader` / `Writer` / `Transport` handles                       |
-| Events             | Ad-hoc `CustomEvent`s                                  | `BaseEvent` / `BaseUiEvent<T>` + `static emits`                            |
-| Lists              | Manual rendering                                       | `data-each` + `data-item` + `data-key` reconciliation                      |
+| Concern            | Today                                                   | Target (developer doc)                                                     |
+| ------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Template base      | `src/app/lib/templates/base.ts`, `BaseTemplate<TData>`  | `BaseTemplate<TData>` from `@kerpa/core`, with default `patch()`           |
+| Element base       | `KerpaElement` reads the global `store`                 | `BaseElement<TData, TRefs>` with `attrs`/`props`, effects and typed events |
+| Middle layers      | `BaseComponent` only                                    | `BaseComponent`, `BaseSection`, `BaseLayout`                               |
+| Page base          | `src/app/lib/pages/base.ts`                             | `BasePage<TData, TRefs>` with `Reader` + `Transport`                       |
+| Generated contract | `*Data` **and** `*Refs`                                 | `*Data` **and** `*Refs`                                                    |
+| `data-ref` typing  | Typed by tag, e.g. `inc: HTMLButtonElement`             | Typed by tag, e.g. `inc: HTMLButtonElement`                                |
+| Diagnostics        | `1001`–`1014` in the mapper and `kerpa check`           | Developer doc `1004`–`1009` + mapper-local `1010`–`1014`                   |
+| Filenames          | `UserCardTemplate.ts`                                   | `user-card.template.ts`                                                    |
+| Binding            | Hand-written `querySelector` in classes                 | `BaseTemplate.patch()` applies `data-bind`                                 |
+| State              | Global `store` import in elements                       | `Reader` / `Loader` / `Writer` / `Transport` handles                       |
+| Events             | Ad-hoc `CustomEvent`s                                   | `BaseEvent` / `BaseUiEvent<T>` + `static emits`                            |
+| Lists              | Manual rendering                                        | `data-each` + `data-item` + `data-key` reconciliation                      |
 | Validation         | `kerpa check` in the Vite plugin (`vp dev`, `vp build`) | `kerpa check` inside the Vite plugin, on `vp dev` and `vp build`; no bin   |
 
 Transitional code stays until the prerequisite phases land. Renaming it early
@@ -314,6 +323,11 @@ export class KerpaCounter extends BaseElement<KerpaCounterData, KerpaCounterRefs
     step: { type: Number },
   } as const;
 
+  // `static attrs` installs runtime accessors, but TypeScript cannot infer
+  // instance members from statics. Every generated accessor needs a declare.
+  declare count: number;
+  declare step: number;
+
   build(): void {
     this.refs.inc.setAttribute("aria-label", "Increment counter");
   }
@@ -549,22 +563,22 @@ mapper codes. `1010`–`1014` are mapper-local rules the developer doc does not 
 assign; they keep the doc's range unchanged and should be backfilled into the doc
 later. Codes are stable once published.
 
-| Code   | Rule                                            | Owner              | Status today                          |
-| ------ | ----------------------------------------------- | ------------------ | ------------------------------------- |
-| `1001` | The file has no `<template>` element            | Mapper             | Implemented                           |
-| `1002` | The file has more than one `<template>` element | Mapper             | Implemented                           |
-| `1003` | The `<template>` element has no `id`            | Mapper             | Implemented                           |
-| `1004` | Duplicate slot declaration                      | Mapper             | Implemented                           |
-| `1005` | Invalid slot type                               | Mapper             | Implemented                           |
-| `1006` | Duplicate template id across files              | Mapper / discovery | Implemented (`Pages.check`)           |
-| `1007` | Filename / id mismatch                          | Mapper / discovery | Implemented                           |
-| `1008` | Circular `data-each` / `data-item` import       | Mapper             | Implemented (`Pages.check`)           |
-| `1009` | Undeclared event emission                       | Runtime / startup  | Not implemented (needs `@kerpa/core`) |
-| `1010` | Invalid slot name                               | Mapper             | Implemented (renumbered)              |
-| `1011` | Missing or invalid `data-key`                   | Mapper             | Implemented                           |
-| `1012` | Duplicate `data-ref` name                       | Mapper             | Implemented                           |
-| `1013` | `data-bind` target absent from `*Data`          | Mapper             | Implemented                           |
-| `1014` | Unresolved `data-item` template                 | Mapper             | Implemented (`Pages.check`)           |
+| Code   | Rule                                            | Owner              | Status today                |
+| ------ | ----------------------------------------------- | ------------------ | --------------------------- |
+| `1001` | The file has no `<template>` element            | Mapper             | Implemented                 |
+| `1002` | The file has more than one `<template>` element | Mapper             | Implemented                 |
+| `1003` | The `<template>` element has no `id`            | Mapper             | Implemented                 |
+| `1004` | Duplicate slot declaration                      | Mapper             | Implemented                 |
+| `1005` | Invalid slot type                               | Mapper             | Implemented                 |
+| `1006` | Duplicate template id across files              | Mapper / discovery | Implemented (`Pages.check`) |
+| `1007` | Filename / id mismatch                          | Mapper / discovery | Implemented                 |
+| `1008` | Circular `data-each` / `data-item` import       | Mapper             | Implemented (`Pages.check`) |
+| `1009` | Undeclared event emission                       | Runtime / startup  | Implemented (`@kerpa/core`) |
+| `1010` | Invalid slot name                               | Mapper             | Implemented (renumbered)    |
+| `1011` | Missing or invalid `data-key`                   | Mapper             | Implemented                 |
+| `1012` | Duplicate `data-ref` name                       | Mapper             | Implemented                 |
+| `1013` | `data-bind` target absent from `*Data`          | Mapper             | Implemented                 |
+| `1014` | Unresolved `data-item` template                 | Mapper             | Implemented (`Pages.check`) |
 
 `1009` is deliberately **not** a content-mapper diagnostic. The mapper never
 sees `static emits`; `BaseElement.define()` and `emit()` enforce it at startup.
@@ -636,20 +650,22 @@ elements/mocho-select.template.html   -> MochoSelectData / MochoSelectRefs
 - Assert the extracted set round-trips: every file parses, every id is unique,
   and re-serialized markup matches modulo indentation.
 
-### 1. Framework prerequisites (the gating phase)
+### 1. Framework prerequisites (the gating phase) — landed
 
-- Create `@kerpa/core` as a real package now. No desktop-local shim or
-  re-export; application imports point at `@kerpa/core`.
-- Ship `BaseElement`, `BaseComponent`, `BaseSection`, `BaseLayout`, `BasePage`,
-  `BaseApp` and `BaseRouter` in `@kerpa/core`.
-- Ship `BaseEvent`, `BaseUiEvent`, `static emits`, `static on`,
-  `static attrs` / `static props`, microtask batching, `BaseController`,
-  `BaseEffect`, LIFO teardown and `updateComplete`.
-- Ship `BaseReader`, `BaseLoader`, `BaseWriter`, `BaseTransport`, `BaseQuery`,
-  `BaseCommand`, `BaseAction`, `BaseSetting`.
-- Port the counter walkthrough end to end.
-- Gate: counter typechecks against generated `*Data` / `*Refs`, emits only
-  declared events, and tears down effects and controllers in LIFO order.
+- `@kerpa/core` is a real workspace package, imported by the desktop app as
+  `@kerpa/core`; there is no desktop-local shim or re-export.
+- `BaseElement`, `BaseComponent`, `BaseSection`, `BaseLayout`, `BasePage`,
+  `BaseApp` and `BaseRouter` ship in `@kerpa/core`.
+- `BaseEvent`, `BaseUiEvent`, `static emits`, `static on`, `static attrs` /
+  `static props`, microtask batching, `BaseController`, `BaseEffect`, LIFO
+  teardown and `updateComplete` ship in `@kerpa/core`.
+- `BaseReader`, `BaseLoader`, `BaseWriter`, `BaseTransport`, `BaseQuery`,
+  `BaseCommand`, `BaseAction` and `BaseSetting` ship in `@kerpa/core`.
+- The counter walkthrough is ported end to end and runs in the test suite.
+- Gate met: the counter typechecks against generated `*Data` / `*Refs`, emits
+  only declared events, and tears down effects and controllers in LIFO order.
+
+See [`../core/README.md`](../core/README.md) for the runtime contract.
 
 ### 2. Mapper contract (parallel with phase 1) — landed
 
@@ -726,6 +742,7 @@ elements/mocho-select.template.html   -> MochoSelectData / MochoSelectRefs
 | `1008`: list import cycle detection                   | P1       | Done   | Only with inference                             |
 | `1011`–`1014`: key, ref, binding and item diagnostics | P1       | Done   | Build-time only; no deferral                    |
 | `kerpa check` inside the Vite plugin                  | P1       | Done   | Dev and build; no CLI, bin or wrapper           |
+| `@kerpa/core` runtime base classes                    | P0       | Done   | `packages/core`; see its README                 |
 | Ambient declarations from the Vite plugin             | P2       | Open   | Retires the `generate-types` bin                |
 | `generate-types` CLI                                  | Done     | Done   | Fallback for tools without content mappers      |
 | Re-indent injected markup                             | Done     | Done   | `Template.format` + `inject`                    |

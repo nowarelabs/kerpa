@@ -1,0 +1,26 @@
+{
+  "name": "@kerpa/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kerpa runtime base classes: templates, elements, capabilities and events.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit --runExternalCode -p tsconfig.test.json && tsc --noEmit --runExternalCode -p tsconfig.counter.json",
+    "types:build": "node scripts/generate-fixture-types.mjs"
+  },
+  "devDependencies": {
+    "@kerpa/content-mapper": "workspace:*",
+    "linkedom": "^0.18.15",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

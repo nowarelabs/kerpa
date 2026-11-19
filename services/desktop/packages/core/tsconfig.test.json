@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite-plus/client"],
+    "paths": {
+      "@kerpa/core": ["./src/index.ts"]
+    }
+  },
+  "contentMappers": [
+    {
+      "package": "@kerpa/content-mapper",
+      "extensions": [".template.html"]
+    }
+  ],
+  "include": ["src", "test"]
+}

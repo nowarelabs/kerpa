@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@kerpa/core": ["./src/index.ts"]
+    },
+    "types": []
+  },
+  "contentMappers": [{ "package": "@kerpa/content-mapper", "extensions": [".template.html"] }],
+  "include": ["src", "test/fixtures/counter"]
+}
