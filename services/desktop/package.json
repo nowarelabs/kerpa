@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vp build && vp run docs:build && vp build --config vite.server.config.ts && tailwindcss -i src/styles/tailwind.css -o build/tailwind.css",
-    "dev": "vp run build && workerd serve workerd.capnp",
+    "dev": "./bin/desktop",
     "start": "workerd serve workerd.capnp",
     "docs:build": "node packages/typedoc/scripts/build-kerpa.mjs && typedoc",
     "types:build": "node packages/content-mapper/bin/generate-types.js . src/types/templates.d.ts",

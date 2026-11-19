@@ -10,4 +10,16 @@ if [ -w . ]; then
   vp run build
 fi
 
-exec workerd serve workerd.capnp --socket-addr "http=*:${PORT}"
+workerd serve workerd.capnp --socket-addr "http=*:${PORT}" &
+worker=$!
+trap 'kill "$worker" 2>/dev/null || true' EXIT INT TERM
+
+# A successful workerd start prints nothing, so poll until it answers instead.
+until curl -sf -o /dev/null "http://127.0.0.1:${PORT}/healthz"; do
+  kill -0 "$worker" 2>/dev/null || wait "$worker"
+  sleep 0.2
+done
+
+printf '\n  Kerpa Desktop -> http://localhost:%s\n\n' "$PORT"
+
+wait "$worker"

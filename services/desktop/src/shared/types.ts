@@ -1,4 +1,4 @@
-import type { RpcStub, RpcTarget } from "capnweb";
+import type { RpcTarget } from "capnweb";
 
 /**
  * Root of the service's Cap'n Web API.
@@ -118,23 +118,6 @@ export function unwrap<T>(envelope: Envelope<T>): T {
   return envelope.value;
 }
 
-/**
- * Constructor signature for a concrete action.
- *
- * Mutations use this to construct an action only after the store has
- * authenticated, so the action captures the current `storeId`.
- */
-export type ActionClass<TParams = void, TResult = void> = new (
-  storeId: string,
-  params: TParams,
-) => {
-  readonly actionId: string;
-  readonly timestamp: number;
-  readonly storeId: string;
-  readonly params: TParams;
-  dispatch(rpc: RpcStub<Api>): Promise<Envelope<TResult>>;
-};
-
 export interface Dataset {
   storeId: string;
 }
@@ -147,7 +130,7 @@ export interface Session {
   storeId: string;
 
   /**
-   * Permission actions granted to the session, checked by `IStore.can()`.
+   * Permission actions granted to the session, checked by `KerpaSession.can()`.
    * Use `"*"` to grant every action.
    */
   permissions?: string[];
@@ -159,64 +142,4 @@ export interface Session {
 export interface Auth {
   /** Current session, or null when signed out. */
   session: Session | null;
-}
-
-/**
- * Public contract of the client-side store: a per-store read model cache
- * that hydrates from the backend and notifies listeners through DOM events.
- *
- * Events dispatched:
- *  - "change": CustomEvent-less Event, fired whenever the read model changes.
- *  - "toast":  CustomEvent<string>, `detail` holds the message to display.
- */
-export interface IStore extends EventTarget {
-  /** Id of the store for the current session, or "" when there is no session. */
-  readonly storeId: string;
-
-  /** Current session, or null when signed out or auth has not loaded yet. */
-  readonly session: Session | null;
-
-  /** True once a session has been loaded. */
-  readonly signedIn: boolean;
-
-  /**
-   * Read model for the current store. Returns an empty dataset
-   * if none has been loaded yet.
-   */
-  readonly dataset: Dataset;
-
-  /**
-   * True when the session grants `action` (or the wildcard `"*"`).
-   * Returns false while signed out.
-   */
-  can(action: string): boolean;
-
-  /** Replace a store's read model, mark it hydrated, and emit "change". */
-  applyDataset(dataset: Dataset): void;
-
-  /**
-   * Read authentication state from the backend API and cache it.
-   * Clears cached per-store data when the session's store changes.
-   * @returns true when auth was loaded, false when the backend was unreachable.
-   */
-  authenticate(force?: boolean): Promise<boolean>;
-
-  /**
-   * Load the current store's dataset from the backend.
-   * Skips the request when already hydrated or in flight, unless `force` is true.
-   * @returns true if the store is hydrated after the call, false otherwise.
-   */
-  hydrate(force?: boolean): Promise<boolean>;
-
-  /** Dispatch a "change" event to notify subscribers. */
-  emit(): void;
-
-  /** Dispatch a "toast" event carrying `message` as its detail. */
-  toast(message: string): void;
-
-  /** Generate a unique, prefixed client-side id. */
-  nextId(prefix: string): string;
-
-  /** Clear all per-store state (datasets, hydration flags) and emit "change". */
-  reset(): void;
 }

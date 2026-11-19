@@ -14,11 +14,31 @@ export interface HtmlTemplatesOptions {
   emitHtml?: boolean;
 }
 
+/**
+ * The object Vite consumes from `plugin()`.
+ *
+ * Hook parameters stay `any` so this package needs no `vite` dependency; the
+ * shape mirrors Vite's `Plugin`, which the caller's `plugins` array requires.
+ */
+export interface TemplateVitePlugin {
+  name: string;
+  enforce: "pre" | "post";
+  config(config: any): any;
+  configResolved(config: any): void;
+  configureServer(server: any): void;
+  buildStart(): void;
+  handleHotUpdate(context: any): void;
+  load(id: string): any;
+  resolveId(source: string, importer: string | undefined): any;
+  transformIndexHtml(html: string, context: any): string;
+  writeBundle(options: any): void;
+}
+
 /** Abstract adapter from Vite's hook contract to `on*` methods. */
 export declare class BasePlugin {
   readonly name: string;
   readonly enforce: "pre" | "post";
-  plugin(): Record<string, unknown>;
+  plugin(): TemplateVitePlugin;
   onConfig(config: any): unknown;
   onConfigResolved(config: any): void;
   onConfigureServer(server: any): void;
@@ -39,7 +59,7 @@ export declare class TemplatePlugin extends BasePlugin {
 }
 
 /** Create the Kerpa `.template.html` Vite plugin. */
-export declare function htmlTemplates(options?: HtmlTemplatesOptions): Record<string, unknown>;
+export declare function htmlTemplates(options?: HtmlTemplatesOptions): TemplateVitePlugin;
 
 /** Insert markup before `</body>` at the indentation of its siblings. */
 export declare function inject(html: string, markupFor: (indent: string) => string): string;
