@@ -9,7 +9,7 @@
 // indentation.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 
 import { Pages } from "./pages.js";
 import { Template, TEMPLATE_EXTENSION } from "./template.js";
@@ -45,6 +45,10 @@ export class BasePlugin {
       name: this.name,
       enforce: this.enforce,
       config: (config) => this.onConfig(config),
+      configResolved: (config) => this.onConfigResolved(config),
+      configureServer: (server) => this.onConfigureServer(server),
+      buildStart: () => this.onBuildStart(),
+      handleHotUpdate: (context) => this.onHandleHotUpdate(context),
       load: (id) => this.onLoad(id),
       resolveId: (source, importer) => this.onResolveId(source, importer),
       transformIndexHtml: (html, context) => this.onTransformIndexHtml(html, context),
@@ -54,6 +58,17 @@ export class BasePlugin {
 
   /** @param {any} _config */
   onConfig(_config) {}
+
+  /** @param {any} _config */
+  onConfigResolved(_config) {}
+
+  /** @param {any} _server */
+  onConfigureServer(_server) {}
+
+  onBuildStart() {}
+
+  /** @param {any} _context */
+  onHandleHotUpdate(_context) {}
 
   /** @param {string} _id */
   onLoad(_id) {
@@ -77,6 +92,8 @@ export class BasePlugin {
 export class TemplatePlugin extends BasePlugin {
   /** @type {string} */
   #root;
+  /** @type {HtmlTemplatesOptions} */
+  #options;
   /** @type {Pages} */
   #pages;
   /** @type {boolean} */
@@ -86,12 +103,35 @@ export class TemplatePlugin extends BasePlugin {
   constructor(options = {}) {
     super();
     this.#root = resolve(options.root ?? process.cwd());
-    this.#pages = Pages.discover({
-      root: this.#root,
-      templatesDir: options.templatesDir,
-      page: options.page,
-    });
+    this.#options = options;
+    this.#pages = this.#discover();
     this.#emitHtml = options.emitHtml ?? true;
+  }
+
+  #discover() {
+    return Pages.discover({
+      root: this.#root,
+      templatesDir: this.#options.templatesDir,
+      page: this.#options.page,
+    });
+  }
+
+  /** Re-read the template set. Dev adds and removes files without a restart. */
+  refresh() {
+    this.#pages = this.#discover();
+    return this.#pages;
+  }
+
+  /**
+   * The `kerpa check` pass: validate every discovered template and fail loudly.
+   * There is no warn-only path and no separate CLI.
+   */
+  check() {
+    const diagnostics = this.refresh().check();
+    if (diagnostics.length > 0) {
+      throw new Error(formatDiagnostics(diagnostics, this.#root));
+    }
+    return diagnostics;
   }
 
   onConfig(config) {
@@ -107,12 +147,49 @@ export class TemplatePlugin extends BasePlugin {
     return { build: { rollupOptions: { input } } };
   }
 
+  onConfigureServer(server) {
+    this.check();
+
+    // A template edit can change a different file's diagnostics (duplicate id,
+    // key, cycle), so validate the whole set rather than only the changed file.
+    server.watcher.on("all", (event, file) => {
+      if (event !== "change" && event !== "add" && event !== "unlink") return;
+      if (!file.endsWith(TEMPLATE_EXTENSION) && !file.endsWith(".html")) return;
+      try {
+        this.check();
+      } catch (error) {
+        server.config.logger.error(error instanceof Error ? error.message : String(error));
+      }
+    });
+  }
+
+  onBuildStart() {
+    this.check();
+  }
+
+  onHandleHotUpdate(context) {
+    if (!context.file.endsWith(TEMPLATE_EXTENSION) && !context.file.endsWith(".html")) {
+      return;
+    }
+
+    this.check();
+  }
+
   onLoad(id) {
     if (!id.startsWith(VIRTUAL_PREFIX)) return null;
 
     const file = id.slice(VIRTUAL_PREFIX.length, -VIRTUAL_SUFFIX.length);
-    const { template } = Template.parse(readFileSync(file, "utf8"));
-    if (!template) throw new Error(`${file}: expected a <template> element.`);
+    const { template, diagnostics } = Template.parse(readFileSync(file, "utf8"), {
+      fileName: file,
+    });
+    if (!template) {
+      throw new Error(
+        formatDiagnostics(
+          diagnostics.map((item) => ({ ...item, file })),
+          this.#root,
+        ),
+      );
+    }
     return { code: template.browserSource(), map: null };
   }
 
@@ -186,4 +263,22 @@ export function inject(html, markupFor) {
 /** @param {string} line */
 function leading(line) {
   return line.match(/^[ \t]*/)?.[0] ?? "";
+}
+
+/**
+ * One diagnostic per line, with a relative file and a 1-based position.
+ *
+ * @param {(import("./pages.js").FileDiagnostic)[]} diagnostics
+ * @param {string} [root]
+ * @returns {string}
+ */
+export function formatDiagnostics(diagnostics, root = "") {
+  return diagnostics
+    .map((item) => {
+      const file = root ? relative(root, item.file).split(sep).join("/") : item.file;
+      const line = item.line ?? 1;
+      const column = item.column ?? 1;
+      return `${file}:${line}:${column} [${item.code}] ${item.messageText}`;
+    })
+    .join("\n");
 }

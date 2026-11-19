@@ -1,3 +1,5 @@
+import type { FileDiagnostic } from "./index.js";
+
 export interface HtmlTemplatesOptions {
   /** Project root for relative paths. Defaults to the Vite working directory. */
   root?: string;
@@ -18,6 +20,10 @@ export declare class BasePlugin {
   readonly enforce: "pre" | "post";
   plugin(): Record<string, unknown>;
   onConfig(config: any): unknown;
+  onConfigResolved(config: any): void;
+  onConfigureServer(server: any): void;
+  onBuildStart(): void;
+  onHandleHotUpdate(context: any): void;
   onLoad(id: string): unknown;
   onResolveId(source: string, importer: string | undefined): unknown;
   onTransformIndexHtml(html: string, context: any): string;
@@ -26,6 +32,10 @@ export declare class BasePlugin {
 
 export declare class TemplatePlugin extends BasePlugin {
   constructor(options?: HtmlTemplatesOptions);
+  /** Re-read the template set from disk. */
+  refresh(): import("./index.js").Pages;
+  /** Validate every discovered template; throws on any diagnostic. */
+  check(): FileDiagnostic[];
 }
 
 /** Create the Kerpa `.template.html` Vite plugin. */
@@ -33,3 +43,6 @@ export declare function htmlTemplates(options?: HtmlTemplatesOptions): Record<st
 
 /** Insert markup before `</body>` at the indentation of its siblings. */
 export declare function inject(html: string, markupFor: (indent: string) => string): string;
+
+/** One diagnostic per line, with a relative file and a 1-based position. */
+export declare function formatDiagnostics(diagnostics: FileDiagnostic[], root?: string): string;

@@ -7,6 +7,8 @@ declare module "*/user-card.template.html" {
     role: string;
   }
 
+  export type UserCardRefs = Record<never, never>;
+
   const template: HTMLTemplateElement & { readonly id: "user-card" };
   export default template;
 }

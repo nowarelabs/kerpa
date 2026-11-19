@@ -12,6 +12,25 @@ file is the bug.
 It does **not** propose copying Mocho's components. It uses Mocho as a stress
 test for Kerpa's own conventions.
 
+## Implementation status
+
+Phase 0 (baseline and extraction) and phase 2 (mapper contract) have landed in
+this package:
+
+- `Template` parses and validates every directive and generates both `*Data`
+  and `*Refs`; `data-each` / `data-item` produce typed `ChildData[]` fields.
+- `Pages.check()` is the single validation pass and implements `1004`–`1008`
+  and `1010`–`1014`; `TemplateMapper` reports the per-file codes through the
+  content-mapper protocol.
+- The Vite plugin runs that pass on `configureServer` and `buildStart`; there is
+  no CLI or bin.
+- `bin/extract-templates.js` plus `src/extract.js` split a single-file corpus
+  into one template per file. The Mocho `index.html` fixture is in
+  `test/fixtures/mocho.html` and exercises all 134 templates.
+
+Still open: phase 1 (`@kerpa/core` runtime) and phases 3–8 (the Mocho
+migration). The phases below remain the plan of record.
+
 Companion documents:
 
 - [`README.md`](./README.md) — what the content mapper does today.
@@ -31,15 +50,15 @@ as the final architecture.
 | Element base       | `KerpaElement` reads the global `store`                | `BaseElement<TData, TRefs>` with `attrs`/`props`, effects and typed events |
 | Middle layers      | `BaseComponent` only                                   | `BaseComponent`, `BaseSection`, `BaseLayout`                               |
 | Page base          | `src/app/lib/pages/base.ts`                            | `BasePage<TData, TRefs>` with `Reader` + `Transport`                       |
-| Generated contract | `*Data` only                                           | `*Data` **and** `*Refs`                                                    |
-| `data-ref` typing  | Not typed                                              | Typed by tag, e.g. `inc: HTMLButtonElement`                                |
-| Diagnostics        | `1004` invalid slot name, `1006` duplicate slot        | Developer doc `1004`–`1009` + mapper-local `1010`–`1014`                   |
+| Generated contract | `*Data` **and** `*Refs`                                | `*Data` **and** `*Refs`                                                    |
+| `data-ref` typing  | Typed by tag, e.g. `inc: HTMLButtonElement`            | Typed by tag, e.g. `inc: HTMLButtonElement`                                |
+| Diagnostics        | `1001`–`1014` in the mapper and `kerpa check`          | Developer doc `1004`–`1009` + mapper-local `1010`–`1014`                   |
 | Filenames          | `UserCardTemplate.ts`                                  | `user-card.template.ts`                                                    |
 | Binding            | Hand-written `querySelector` in classes                | `BaseTemplate.patch()` applies `data-bind`                                 |
 | State              | Global `store` import in elements                      | `Reader` / `Loader` / `Writer` / `Transport` handles                       |
 | Events             | Ad-hoc `CustomEvent`s                                  | `BaseEvent` / `BaseUiEvent<T>` + `static emits`                            |
 | Lists              | Manual rendering                                       | `data-each` + `data-item` + `data-key` reconciliation                      |
-| Validation         | Vite build (mapper checks only)                        | `kerpa check` inside the Vite plugin, on `vp dev` and `vp build`; no bin   |
+| Validation         | `kerpa check` in the Vite plugin (`vp dev`, `vp build`) | `kerpa check` inside the Vite plugin, on `vp dev` and `vp build`; no bin   |
 
 Transitional code stays until the prerequisite phases land. Renaming it early
 would create churn without changing behaviour.
@@ -535,17 +554,17 @@ later. Codes are stable once published.
 | `1001` | The file has no `<template>` element            | Mapper             | Implemented                           |
 | `1002` | The file has more than one `<template>` element | Mapper             | Implemented                           |
 | `1003` | The `<template>` element has no `id`            | Mapper             | Implemented                           |
-| `1004` | Duplicate slot declaration                      | Mapper             | Not yet (currently invalid slot name) |
+| `1004` | Duplicate slot declaration                      | Mapper             | Implemented                           |
 | `1005` | Invalid slot type                               | Mapper             | Implemented                           |
-| `1006` | Duplicate template id across files              | Mapper / discovery | Thrown as an error, not a diagnostic  |
-| `1007` | Filename / id mismatch                          | Mapper / discovery | Not implemented                       |
-| `1008` | Circular `data-each` / `data-item` import       | Mapper             | Not implemented                       |
-| `1009` | Undeclared event emission                       | Runtime / startup  | Not implemented                       |
-| `1010` | Invalid slot name                               | Mapper             | Implemented as `1004`                 |
-| `1011` | Missing or invalid `data-key`                   | Mapper             | Not implemented                       |
-| `1012` | Duplicate `data-ref` name                       | Mapper             | Not implemented                       |
-| `1013` | `data-bind` target absent from `*Data`          | Mapper             | Not implemented                       |
-| `1014` | Unresolved `data-item` template                 | Mapper             | Not implemented                       |
+| `1006` | Duplicate template id across files              | Mapper / discovery | Implemented (`Pages.check`)           |
+| `1007` | Filename / id mismatch                          | Mapper / discovery | Implemented                           |
+| `1008` | Circular `data-each` / `data-item` import       | Mapper             | Implemented (`Pages.check`)           |
+| `1009` | Undeclared event emission                       | Runtime / startup  | Not implemented (needs `@kerpa/core`) |
+| `1010` | Invalid slot name                               | Mapper             | Implemented (renumbered)              |
+| `1011` | Missing or invalid `data-key`                   | Mapper             | Implemented                           |
+| `1012` | Duplicate `data-ref` name                       | Mapper             | Implemented                           |
+| `1013` | `data-bind` target absent from `*Data`          | Mapper             | Implemented                           |
+| `1014` | Unresolved `data-item` template                 | Mapper             | Implemented (`Pages.check`)           |
 
 `1009` is deliberately **not** a content-mapper diagnostic. The mapper never
 sees `static emits`; `BaseElement.define()` and `emit()` enforce it at startup.
@@ -608,7 +627,7 @@ elements/mocho-select.template.html   -> MochoSelectData / MochoSelectRefs
 
 ## Migration plan
 
-### 0. Baseline and extraction (half a day)
+### 0. Baseline and extraction (half a day) — landed
 
 - Add a fixture copy of Mocho's `index.html` to the content-mapper tests.
 - Write an extractor: parse the document, write each `<template>` to
@@ -632,7 +651,7 @@ elements/mocho-select.template.html   -> MochoSelectData / MochoSelectRefs
 - Gate: counter typechecks against generated `*Data` / `*Refs`, emits only
   declared events, and tears down effects and controllers in LIFO order.
 
-### 2. Mapper contract (parallel with phase 1)
+### 2. Mapper contract (parallel with phase 1) — landed
 
 - Generate `*Refs` with tag→DOM-interface mapping.
 - Generate `*Data` for `data-slot`, `ChildData[]` for
@@ -697,21 +716,21 @@ elements/mocho-select.template.html   -> MochoSelectData / MochoSelectRefs
 
 ## Tooling work items
 
-| Item                                                  | Priority | Notes                                      |
-| ----------------------------------------------------- | -------- | ------------------------------------------ |
-| `*Refs` generation with tag mapping                   | P0       | Blocks typed classes                       |
-| `1007`: filename stem equals template id              | P0       | Convention enforcement                     |
-| `1006`: duplicate template id as a diagnostic         | P0       | Today it is a thrown error                 |
-| `1004`–`1005` / `1010`: slot diagnostics renumbered   | P0       | See renumbering table                      |
-| `data-each` / `data-item` array inference             | P1       | Full template id, typed import             |
-| `1008`: list import cycle detection                   | P1       | Only with inference                        |
-| `1011`–`1014`: key, ref, binding and item diagnostics | P1       | Build-time only; no deferral               |
-| `kerpa check` inside the Vite plugin                  | P1       | Dev and build; no CLI, bin or wrapper      |
-| Ambient declarations from the Vite plugin             | P2       | Retires the `generate-types` bin           |
-| `generate-types` CLI                                  | Done     | Fallback for tools without content mappers |
-| Re-indent injected markup                             | Done     | `Template.format` + `inject`               |
-| Format-on-write for templates                         | P2       | Separate from injection formatting         |
-| Mapping-free supplemental modules                     | P2       | Only if a template needs a second module   |
+| Item                                                  | Priority | Status | Notes                                           |
+| ----------------------------------------------------- | -------- | ------ | ----------------------------------------------- |
+| `*Refs` generation with tag mapping                   | P0       | Done   | `typing.js`; custom elements stay `HTMLElement` |
+| `1007`: filename stem equals template id              | P0       | Done   | Mapper and `Pages.check()`                      |
+| `1006`: duplicate template id as a diagnostic         | P0       | Done   | `Pages.check()`                                 |
+| `1004`–`1005` / `1010`: slot diagnostics renumbered   | P0       | Done   | See renumbering table                           |
+| `data-each` / `data-item` array inference             | P1       | Done   | Full template id, typed import                  |
+| `1008`: list import cycle detection                   | P1       | Done   | Only with inference                             |
+| `1011`–`1014`: key, ref, binding and item diagnostics | P1       | Done   | Build-time only; no deferral                    |
+| `kerpa check` inside the Vite plugin                  | P1       | Done   | Dev and build; no CLI, bin or wrapper           |
+| Ambient declarations from the Vite plugin             | P2       | Open   | Retires the `generate-types` bin                |
+| `generate-types` CLI                                  | Done     | Done   | Fallback for tools without content mappers      |
+| Re-indent injected markup                             | Done     | Done   | `Template.format` + `inject`                    |
+| Format-on-write for templates                         | P2       | Open   | Separate from injection formatting              |
+| Mapping-free supplemental modules                     | P2       | Open   | Only if a template needs a second module        |
 
 Validation is not a CLI or an npm script. The Kerpa Vite plugin
 (`@kerpa/content-mapper/vite`) runs the `kerpa check` pass in `buildStart` and on

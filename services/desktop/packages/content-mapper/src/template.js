@@ -3,17 +3,20 @@
 // Conventions:
 //  - A file holds exactly one `<template id="...">`.
 //  - `id` names the custom element. The generated data type is the PascalCase
-//    form of the id plus `Data` (`user-card` -> `UserCardData`).
-//  - `data-slot="field"` marks a node whose text comes from the data object.
-//    `data-slot="field:number"` and `data-slot="field:boolean"` narrow the
-//    generated type; the default is `string`.
-//  - `data-ref` stays a DOM lookup convention and does not affect the type.
+//    form of the id plus `Data` (`user-card` -> `UserCardData`); refs are the
+//    same name plus `Refs`.
+//  - `data-slot="field"` declares text data; `:number` and `:boolean` narrow it.
+//  - `data-ref="name"` declares a typed node lookup.
+//  - `data-each="items"` declares a keyed collection; `data-item` names the
+//    child template and `data-key` names the stable key on the child data.
+//  - `data-bind` names fields from `*Data` only; the runtime applies it.
 //
-// The class owns one responsibility: turn template text into the three shapes
-// the rest of the package needs — a parsed model, a typed virtual module and
-// re-indented markup.
+// The class owns one responsibility: turn template text into the model the rest
+// of the package needs — parsed declarations, diagnostics and markup.
 
 import { HTMLTemplateElement, parseHTML } from "linkedom";
+
+import { domInterface, moduleSource, pascalCase } from "./typing.js";
 
 /** File extension handled by Kerpa's template tooling. */
 export const TEMPLATE_EXTENSION = ".template.html";
@@ -21,8 +24,11 @@ export const TEMPLATE_EXTENSION = ".template.html";
 const TEMPLATE_TAG_PATTERN = /<template\b/gi;
 const TEMPLATE_TAG = "<template";
 const TEMPLATE_SELECTOR = "template";
-const SLOT_FIELD_PATTERN = /^[A-Za-z_$][\w$]*$/;
+const FIELD_PATTERN = /^[A-Za-z_$][\w$]*$/;
+const REF_NAME_PATTERN = /^[A-Za-z_$][\w$-]*$/;
 const SLOT_TYPES = new Set(["string", "number", "boolean"]);
+const BINDING_OPERATIONS = new Set(["show", "attr", "prop", "class", "style", "html"]);
+const DIRECTIVE_SELECTOR = "[data-slot], [data-ref], [data-each], [data-bind]";
 
 /**
  * @typedef {object} TemplateDiagnostic
@@ -30,25 +36,59 @@ const SLOT_TYPES = new Set(["string", "number", "boolean"]);
  * @property {number} start
  * @property {number} length
  * @property {number} code
+ * @property {number} [line] 1-based line, when the source is known
+ * @property {number} [column] 1-based column, when the source is known
  *
  * @typedef {object} TemplateSlot
  * @property {string} name
  * @property {"string" | "number" | "boolean"} type
  *
+ * @typedef {object} TemplateRef
+ * @property {string} name
+ * @property {string} tag
+ * @property {string} type DOM interface
+ *
+ * @typedef {object} TemplateList
+ * @property {string} name
+ * @property {string} item Template id of the row
+ * @property {string} [key] Stable key field on the child data
+ *
+ * @typedef {object} TemplateBinding
+ * @property {string} name Field on `*Data`
+ * @property {string} [operation] One of show/attr/prop/class/style/html
+ * @property {string} [target] Attribute, property, class or style name
+ *
+ * @typedef {object} TemplateField
+ * @property {string} name
+ * @property {"slot" | "list"} kind
+ * @property {"string" | "number" | "boolean"} [type]
+ * @property {string} [item]
+ * @property {string} [key]
+ *
  * @typedef {object} ParsedTemplate
  * @property {Template | undefined} template
  * @property {TemplateDiagnostic[]} diagnostics
+ *
+ * @typedef {object} ParseOptions
+ * @property {string} [fileName] Used for the filename/id check (`1007`).
  */
 
 export class Template {
   /**
    * @param {import("linkedom").HTMLTemplateElement} element
-   * @param {TemplateSlot[]} slots
+   * @param {string} source
+   * @param {{ slots: TemplateSlot[], refs: TemplateRef[], lists: TemplateList[], bindings: TemplateBinding[], fields: TemplateField[] }} model
    * @param {TemplateDiagnostic[]} diagnostics
    */
-  constructor(element, slots, diagnostics) {
+  constructor(element, source, model, diagnostics) {
     this.element = element;
-    this.slots = slots;
+    this.source = source;
+    this.slots = model.slots;
+    this.refs = model.refs;
+    this.lists = model.lists;
+    this.bindings = model.bindings;
+    /** Every `*Data` field in document order. */
+    this.fields = model.fields;
     this.diagnostics = diagnostics;
   }
 
@@ -57,25 +97,27 @@ export class Template {
    * callers decide whether to fail or to keep going.
    *
    * @param {string} content
+   * @param {ParseOptions} [options]
    * @returns {ParsedTemplate}
    */
-  static parse(content) {
+  static parse(content, options = {}) {
     const tagStarts = [...content.matchAll(TEMPLATE_TAG_PATTERN)].map((match) => match.index ?? 0);
     /** @type {TemplateDiagnostic[]} */
     const diagnostics = [];
 
     if (tagStarts.length === 0) {
-      diagnostics.push(diagnostic("Expected a <template> element.", 0, 0, 1001));
+      diagnostics.push(diagnostic(content, "Expected a <template> element.", TEMPLATE_TAG, 1001));
       return { template: undefined, diagnostics };
     }
 
     if (tagStarts.length > 1) {
       diagnostics.push(
         diagnostic(
+          content,
           "A template file must contain exactly one <template> element.",
-          tagStarts[1],
-          TEMPLATE_TAG.length,
+          TEMPLATE_TAG,
           1002,
+          tagStarts[1],
         ),
       );
     }
@@ -92,24 +134,35 @@ export class Template {
     }
 
     if (!element) {
-      diagnostics.push(diagnostic("Expected a <template> element.", 0, 0, 1001));
+      diagnostics.push(diagnostic(content, "Expected a <template> element.", TEMPLATE_TAG, 1001));
       return { template: undefined, diagnostics };
     }
 
     const id = element.id.trim();
     if (!id) {
       diagnostics.push(
-        diagnostic(
-          "The <template> element must have an id.",
-          tagStarts[0],
-          TEMPLATE_TAG.length,
-          1003,
-        ),
+        diagnostic(content, "The <template> element must have an id.", TEMPLATE_TAG, 1003),
       );
+      return { template: undefined, diagnostics };
     }
 
-    const slots = readSlots(element, diagnostics);
-    return { template: id ? new Template(element, slots, diagnostics) : undefined, diagnostics };
+    if (options.fileName) {
+      const expected = fileNameStem(options.fileName);
+      if (expected && expected !== id) {
+        diagnostics.push(
+          diagnostic(
+            content,
+            `Template id "${id}" does not match filename "${expected}${TEMPLATE_EXTENSION}".`,
+            `<template`,
+            1007,
+            tagStarts[0],
+          ),
+        );
+      }
+    }
+
+    const model = readModel(element, content, diagnostics);
+    return { template: new Template(element, content, model, diagnostics), diagnostics };
   }
 
   get id() {
@@ -118,13 +171,12 @@ export class Template {
 
   /** `user-card` -> `UserCardData`. */
   get dataType() {
-    const name = this.id
-      .split(/[^A-Za-z0-9]+/)
-      .filter(Boolean)
-      .map((part) => part[0].toUpperCase() + part.slice(1))
-      .join("");
+    return `${pascalCase(this.id)}Data`;
+  }
 
-    return `${name}Data`;
+  /** `user-card` -> `UserCardRefs`. */
+  get refsType() {
+    return `${pascalCase(this.id)}Refs`;
   }
 
   get html() {
@@ -137,23 +189,23 @@ export class Template {
   }
 
   /**
+   * Field names declared on this template's `*Data`, used to validate
+   * `data-bind` targets and child `data-key` values.
+   *
+   * @returns {Map<string, TemplateField>}
+   */
+  fieldMap() {
+    return new Map(this.fields.map((field) => [field.name, field]));
+  }
+
+  /**
    * The TypeScript module TypeScript sees for this file.
    *
+   * @param {{ importSpecifier?: (id: string) => string }} [options]
    * @returns {string}
    */
-  moduleSource() {
-    const fields = this.slots.map((slot) => `  ${slot.name}: ${slot.type};`).join("\n");
-    const dataType = fields
-      ? `export interface ${this.dataType} {\n${fields}\n}\n\n`
-      : `export type ${this.dataType} = Record<never, never>;\n\n`;
-
-    return [
-      dataType.trimEnd(),
-      "",
-      `declare const template: HTMLTemplateElement & { readonly id: ${JSON.stringify(this.id)} };`,
-      "export default template;",
-      "",
-    ].join("\n");
+  moduleSource(options) {
+    return moduleSource(this, options);
   }
 
   /**
@@ -164,9 +216,16 @@ export class Template {
    * @returns {string}
    */
   browserSource() {
+    const lists = this.lists.map((list) => ({
+      name: list.name,
+      item: list.item,
+      key: list.key ?? null,
+    }));
+
     return [
       `const markup = ${JSON.stringify(this.html)};`,
       `const id = ${JSON.stringify(this.id)};`,
+      `export const lists = ${JSON.stringify(lists)};`,
       "const existing = document.getElementById(id);",
       "const template =",
       "  existing instanceof HTMLTemplateElement",
@@ -193,46 +252,245 @@ export class Template {
    */
   format(indent = "") {
     const lines = this.html.replace(/\r\n/g, "\n").split("\n");
-    const common = commonIndent(lines);
+    // Serializers drop the first line's indentation but keep the rest, so the
+    // template tag is already flush-left; dedent everything after it.
+    const common = commonIndent(lines.slice(1));
 
-    return lines.map((line) => (line.trim() ? indent + line.slice(common.length) : "")).join("\n");
+    return lines
+      .map((line, index) => {
+        if (!line.trim()) return "";
+        const body = index === 0 ? line.trimStart() : line.slice(common.length);
+        return indent + body;
+      })
+      .join("\n");
   }
 }
 
-/** @param {import("linkedom").HTMLTemplateElement} element */
-function readSlots(element, diagnostics) {
+/**
+ * Walk the template once and read every data directive in document order.
+ *
+ * @param {import("linkedom").HTMLTemplateElement} element
+ * @param {string} content
+ * @param {TemplateDiagnostic[]} diagnostics
+ */
+function readModel(element, content, diagnostics) {
   /** @type {TemplateSlot[]} */
   const slots = [];
-  const seen = new Set();
+  /** @type {TemplateRef[]} */
+  const refs = [];
+  /** @type {TemplateList[]} */
+  const lists = [];
+  /** @type {TemplateBinding[]} */
+  const bindings = [];
+  /** @type {TemplateField[]} */
+  const fields = [];
+  const declared = new Map();
+  const refNames = new Set();
 
-  for (const node of element.querySelectorAll("[data-slot]")) {
-    const raw = node.getAttribute("data-slot")?.trim() ?? "";
-    const [name, type = "string"] = raw.split(":").map((part) => part.trim());
+  for (const node of element.querySelectorAll(DIRECTIVE_SELECTOR)) {
+    const tag = node.localName;
+    const namespace = node.namespaceURI;
 
-    if (!SLOT_FIELD_PATTERN.test(name)) {
-      diagnostics.push(
-        diagnostic(`Invalid data-slot "${raw}": expected a field name.`, 0, 0, 1004),
-      );
-      continue;
+    if (node.hasAttribute("data-slot")) {
+      const raw = node.getAttribute("data-slot")?.trim() ?? "";
+      const parts = raw.split(":").map((part) => part.trim());
+      const [name, type = "string"] = parts;
+      const needle = `data-slot="${node.getAttribute("data-slot")}"`;
+
+      if (!FIELD_PATTERN.test(name) || parts.length > 2) {
+        diagnostics.push(
+          diagnostic(
+            content,
+            `Invalid data-slot "${raw}": expected "field" or "field:type".`,
+            needle,
+            1010,
+          ),
+        );
+      } else if (!SLOT_TYPES.has(type)) {
+        diagnostics.push(
+          diagnostic(
+            content,
+            `Invalid data-slot type "${type}": use string, number or boolean.`,
+            needle,
+            1005,
+          ),
+        );
+      } else if (declared.has(name)) {
+        diagnostics.push(diagnostic(content, `Duplicate data-slot "${name}".`, needle, 1004));
+      } else {
+        const slot = { name, type: /** @type {TemplateSlot["type"]} */ (type) };
+        slots.push(slot);
+        declared.set(name, { kind: "slot", type: slot.type });
+        fields.push({ name, kind: "slot", type: slot.type });
+      }
     }
 
-    if (!SLOT_TYPES.has(type)) {
-      diagnostics.push(
-        diagnostic(`Invalid data-slot type "${type}": use string, number or boolean.`, 0, 0, 1005),
-      );
-      continue;
+    if (node.hasAttribute("data-ref")) {
+      const raw = node.getAttribute("data-ref")?.trim() ?? "";
+      const needle = `data-ref="${node.getAttribute("data-ref")}"`;
+
+      if (!REF_NAME_PATTERN.test(raw)) {
+        diagnostics.push(
+          diagnostic(content, `Invalid data-ref "${raw}": expected a field name.`, needle, 1010),
+        );
+      } else if (refNames.has(raw)) {
+        diagnostics.push(diagnostic(content, `Duplicate data-ref "${raw}".`, needle, 1012));
+      } else {
+        refNames.add(raw);
+        refs.push({ name: raw, tag, type: domInterface(tag, namespace) });
+      }
     }
 
-    if (seen.has(name)) {
-      diagnostics.push(diagnostic(`Duplicate data-slot "${name}".`, 0, 0, 1006));
-      continue;
-    }
+    if (node.hasAttribute("data-each")) {
+      const raw = node.getAttribute("data-each")?.trim() ?? "";
+      const needle = `data-each="${node.getAttribute("data-each")}"`;
+      const item = node.getAttribute("data-item")?.trim() ?? "";
+      const key = node.getAttribute("data-key")?.trim() ?? "";
+      const existing = declared.get(raw);
 
-    seen.add(name);
-    slots.push({ name, type: /** @type {TemplateSlot["type"]} */ (type) });
+      if (!FIELD_PATTERN.test(raw)) {
+        diagnostics.push(
+          diagnostic(content, `Invalid data-each "${raw}": expected a field name.`, needle, 1010),
+        );
+      } else if (!item) {
+        diagnostics.push(
+          diagnostic(
+            content,
+            `data-each "${raw}" requires data-item with a full template id.`,
+            needle,
+            1014,
+          ),
+        );
+      } else if (existing && (existing.kind !== "list" || existing.item !== item)) {
+        diagnostics.push(
+          diagnostic(content, `Duplicate data field "${raw}" with a different item.`, needle, 1004),
+        );
+      } else if (!existing) {
+        if (!FIELD_PATTERN.test(key)) {
+          diagnostics.push(
+            diagnostic(
+              content,
+              `data-each "${raw}" requires data-key naming a field on ${pascalCase(item)}Data.`,
+              needle,
+              1011,
+            ),
+          );
+        }
+
+        const list = { name: raw, item, key: key || undefined };
+        lists.push(list);
+        declared.set(raw, { kind: "list", item });
+        fields.push({ name: raw, kind: "list", item, key: key || undefined });
+      }
+    }
   }
 
-  return slots;
+  const fieldNames = new Set(fields.map((field) => field.name));
+  for (const node of element.querySelectorAll("[data-bind]")) {
+    const raw = node.getAttribute("data-bind")?.trim() ?? "";
+    const needle = `data-bind="${node.getAttribute("data-bind")}"`;
+
+    for (const part of raw.split(",")) {
+      const binding = parseBinding(part);
+      if (!binding) continue;
+
+      if (binding.operation && !BINDING_OPERATIONS.has(binding.operation)) {
+        diagnostics.push(
+          diagnostic(content, `Unknown data-bind operation "${binding.operation}".`, needle, 1013),
+        );
+        continue;
+      }
+
+      if (
+        binding.operation &&
+        binding.operation !== "show" &&
+        binding.operation !== "html" &&
+        !binding.target
+      ) {
+        diagnostics.push(
+          diagnostic(
+            content,
+            `data-bind "${binding.operation}" requires a target, e.g. "${binding.name}:${binding.operation}:name".`,
+            needle,
+            1013,
+          ),
+        );
+        continue;
+      }
+
+      if (!fieldNames.has(binding.name)) {
+        diagnostics.push(
+          diagnostic(
+            content,
+            `data-bind target "${binding.name}" is not declared by data-slot or data-each.`,
+            needle,
+            1013,
+          ),
+        );
+        continue;
+      }
+
+      bindings.push(binding);
+    }
+  }
+
+  return { slots, refs, lists, bindings, fields };
+}
+
+/**
+ * `qty:show` -> `{ name: "qty", operation: "show" }`.
+ * Returns `undefined` for an empty segment.
+ *
+ * @param {string} part
+ * @returns {TemplateBinding | undefined}
+ */
+export function parseBinding(part) {
+  const segments = part
+    .trim()
+    .split(":")
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+  if (segments.length === 0) return undefined;
+
+  const [name, operation, target] = segments;
+  /** @type {TemplateBinding} */
+  const binding = { name };
+  if (operation) binding.operation = /** @type {TemplateBinding["operation"]} */ (operation);
+  if (target) binding.target = target;
+  return binding;
+}
+
+/**
+ * Locate the first occurrence of `needle` in `source` and return LSP
+ * coordinates for it.
+ *
+ * @param {string} source
+ * @param {string} needle
+ * @param {number} [from]
+ */
+export function locate(source, needle, from = 0) {
+  const start = needle ? source.indexOf(needle, from) : -1;
+  const offset = start === -1 ? 0 : start;
+  const before = source.slice(0, offset).replace(/\r\n/g, "\n");
+  const lines = before.split("\n");
+
+  return {
+    start: offset,
+    length: start === -1 ? 0 : needle.length,
+    line: lines.length,
+    column: lines[lines.length - 1].length + 1,
+  };
+}
+
+/**
+ * @param {string} fileName
+ * @returns {string}
+ */
+export function fileNameStem(fileName) {
+  const name = fileName.split(/[\\/]/).pop() ?? "";
+  return name.endsWith(TEMPLATE_EXTENSION)
+    ? name.slice(0, -TEMPLATE_EXTENSION.length)
+    : name.replace(/\.html$/, "");
 }
 
 /**
@@ -261,12 +519,13 @@ function commonIndent(lines) {
 }
 
 /**
+ * @param {string} source
  * @param {string} messageText
- * @param {number} start
- * @param {number} length
+ * @param {string} needle
  * @param {number} code
+ * @param {number} [from]
  * @returns {TemplateDiagnostic}
  */
-function diagnostic(messageText, start, length, code) {
-  return { messageText, start, length, code };
+function diagnostic(source, messageText, needle, code, from = 0) {
+  return { messageText, ...locate(source, needle, from), code };
 }

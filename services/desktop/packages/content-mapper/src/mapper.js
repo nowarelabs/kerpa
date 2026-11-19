@@ -6,7 +6,10 @@
 //
 // See https://github.com/microsoft/typescript-go/tree/main/internal/contentmapper
 
-import { Template } from "./template.js";
+import { dirname } from "node:path";
+
+import { Template, TEMPLATE_EXTENSION } from "./template.js";
+import { findTemplate, importSpecifier } from "./pages.js";
 
 const PROTOCOL_VERSION = 1;
 // linkedom reports positions in JavaScript string indices, which are UTF-16
@@ -163,14 +166,32 @@ export class TemplateMapper extends BaseMapper {
       throw new MapperError(-32602, "transform requires content");
     }
 
-    const { template, diagnostics } = Template.parse(params.content);
+    const fileName = params.fileName;
+    const { template, diagnostics } = Template.parse(params.content, { fileName });
 
     return {
-      text: template?.moduleSource() ?? "",
+      text: template?.moduleSource({ importSpecifier: specifierFor(fileName) }) ?? "",
       extension: VIRTUAL_EXTENSION,
       diagnostics,
     };
   }
+}
+
+/**
+ * Resolve a child template id to a relative specifier. The mapper sees one file
+ * and no project discovery, so it looks around the referencing file and falls
+ * back to the sibling convention.
+ *
+ * @param {string} fileName
+ * @returns {(id: string) => string}
+ */
+function specifierFor(fileName) {
+  const fromDir = dirname(fileName);
+
+  return (id) => {
+    const target = findTemplate(id, fromDir);
+    return target ? importSpecifier(fromDir, target) : `./${id}${TEMPLATE_EXTENSION}`;
+  };
 }
 
 /** @param {string} header */

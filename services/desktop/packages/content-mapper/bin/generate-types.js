@@ -5,7 +5,7 @@
 // TypeScript with `--runExternalCode` gets these types from the content mapper
 // directly. Tools that do not run mappers (the lint type checker, editors
 // without the native-preview extension) use this generated file instead, so
-// both paths agree on the generated `*Data` interface.
+// both paths agree on the generated `*Data` and `*Refs` interfaces.
 //
 // Usage: generate-types [root] [output]
 //   root    project root, default: cwd
@@ -20,12 +20,25 @@ const root = resolve(process.argv[2] ?? process.cwd());
 const output = resolve(root, process.argv[3] ?? "src/types/templates.d.ts");
 const pages = Pages.discover({ root });
 
+const diagnostics = pages.check();
+if (diagnostics.length > 0) {
+  process.stderr.write(
+    `${diagnostics
+      .map(
+        (item) =>
+          `${item.file}:${item.line ?? 1}:${item.column ?? 1} [${item.code}] ${item.messageText}`,
+      )
+      .join("\n")}\n`,
+  );
+  process.exit(1);
+}
+
 const declarations = pages
   .templates()
   .sort((a, b) => a.id.localeCompare(b.id))
   .map((template) => {
     const body = template
-      .moduleSource()
+      .moduleSource({ importSpecifier: (id) => `*/${id}.template.html` })
       .trimEnd()
       // Inside `declare module` the context is already ambient.
       .replace(/^declare const /m, "const ")
