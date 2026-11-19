@@ -96,6 +96,12 @@ export declare class Template {
   browserSource(): string;
   /** Re-indent the markup at any depth. */
   format(indent?: string): string;
+  /**
+   * The JavaScript source for the `createTemplate` factory exported by every
+   * browser module. Exposed so callers can test the generated output without
+   * parsing the full `browserSource()` string.
+   */
+  createTemplateSource(): string;
 }
 
 export interface DiscoverOptions {

@@ -179,6 +179,9 @@ test("exports keyed list metadata to the runtime", () => {
 
   const source = template.browserSource();
   assert.match(source, /export const lists = \[\{"name":"items","item":"row","key":"id"\}\];/);
+  assert.match(source, /export function createTemplate\(tag\)/);
+  assert.match(template.createTemplateSource(), /export function createTemplate\(tag\)/);
+  assert.match(template.moduleSource(), /export declare function createTemplate\(tag: string\): HTMLElement;/);
 });
 
 test("checks the filename against the template id", () => {

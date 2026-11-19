@@ -11,4 +11,7 @@ declare module "*/user-card.template.html" {
 
   const template: HTMLTemplateElement & { readonly id: "user-card" };
   export default template;
+
+  /** Create the row element for a `data-each` list. Injected into `BaseTemplate` for testability. */
+  export declare function createTemplate(tag: string): HTMLElement;
 }

@@ -140,6 +140,24 @@ describe("BaseTemplate", () => {
     const tpl = new BaseTemplate(template(`<span data-bind="qty:nope"></span>`));
     expect(() => tpl.render({})).toThrow(/unknown binding operation/);
   });
+
+  test("uses an injected element factory for row elements", () => {
+    const created: string[] = [];
+    const customFactory = (tag: string) => {
+      created.push(tag);
+      const el = document.createElement("div");
+      return el;
+    };
+
+    const tpl = new BaseTemplate<{ items: Array<{ id: string }> }>(
+      template(`<div data-each="items" data-item="custom-row" data-key="id"></div>`),
+      customFactory,
+    );
+
+    const fragment = tpl.render({ items: [{ id: "1" }, { id: "2" }] });
+    expect(created).toEqual(["custom-row", "custom-row"]);
+    expect(fragment.querySelectorAll("div > div")).toHaveLength(2);
+  });
 });
 
 interface RowElement extends HTMLElement {

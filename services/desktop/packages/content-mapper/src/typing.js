@@ -162,6 +162,9 @@ export function moduleSource(template, options = {}) {
     `declare const template: HTMLTemplateElement & { readonly id: ${JSON.stringify(template.id)} };`,
     "export default template;",
     "",
+    "/** Create the row element for a `data-each` list. Injected into `BaseTemplate` for testability. */",
+    "export declare function createTemplate(tag: string): HTMLElement;",
+    "",
   );
   return parts.join("\n");
 }

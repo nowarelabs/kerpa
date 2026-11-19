@@ -240,6 +240,33 @@ export class Template {
       "}",
       "export default template;",
       "",
+      this.createTemplateSource(),
+      "",
+    ].join("\n");
+  }
+
+  /**
+   * The JavaScript source for the `createTemplate` factory that every browser
+   * module exports. Callers can use this to verify the generated output without
+   * parsing the full `browserSource()` string.
+   *
+   * @returns {string}
+   */
+  createTemplateSource() {
+    return [
+      "/**",
+      " * Create the row element for a `data-each` list.",
+      " *",
+      " * Pass this factory to `BaseTemplate` so the runtime is not hardwired to the",
+      " * global custom-element registry. Tests can substitute a stub; the browser",
+      " * always reaches `document.createElement`.",
+      " *",
+      " * @param {string} tag",
+      " * @returns {HTMLElement}",
+      " */",
+      "export function createTemplate(tag) {",
+      "  return document.createElement(tag);",
+      "}",
     ].join("\n");
   }
 
