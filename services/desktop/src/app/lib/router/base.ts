@@ -28,11 +28,7 @@
 // }
 // ```
 
-import {
-  defineElements,
-  elementNameOf,
-  type KerpaElementClass,
-} from "../components/define.ts";
+import { defineElements, elementNameOf, type KerpaElementClass } from "../components/define.ts";
 import { BaseLayout, type LayoutView } from "../layout/base.ts";
 
 export interface Route {
@@ -113,9 +109,7 @@ export abstract class BaseRouter extends BaseLayout {
   }
 
   protected onBeforeBuild(): void {
-    const routeElements = this.routes.flatMap((route) =>
-      route.element ? [route.element] : [],
-    );
+    const routeElements = this.routes.flatMap((route) => (route.element ? [route.element] : []));
     defineElements(...this.elements, ...routeElements);
   }
 

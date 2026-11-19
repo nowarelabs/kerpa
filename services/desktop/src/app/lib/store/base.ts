@@ -1,9 +1,4 @@
-import {
-  Dataset,
-  IStore,
-  type Auth,
-  type Session,
-} from "../../../shared/types.ts";
+import { Dataset, IStore, type Auth, type Session } from "../../../shared/types.ts";
 import { emptyDataset } from "../data/index.ts";
 import { ChangeEvent, ToastEvent } from "../events/index.ts";
 import { AuthQuery, DatasetQuery } from "../queries/index.ts";

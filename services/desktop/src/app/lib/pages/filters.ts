@@ -26,10 +26,7 @@
 /** Creates the initial filter state for a tab. */
 export type FilterFactory<TTab extends string, TState> = (tab: TTab) => TState;
 
-export class PageFilters<
-  TTab extends string = string,
-  TState = Record<string, unknown>,
-> {
+export class PageFilters<TTab extends string = string, TState = Record<string, unknown>> {
   private readonly states = new Map<TTab, TState>();
 
   constructor(

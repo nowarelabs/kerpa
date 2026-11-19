@@ -1,0 +1,4 @@
+{
+  "recommendations": ["bradlc.vscode-tailwindcss", "TypeScriptTeam.native-preview"],
+  "unwantedRecommendations": ["ms-vscode.vscode-typescript-next"]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "@kerpa/content-mapper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript content mapper and Vite plugin for Kerpa template files.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./vite": {
+      "types": "./src/plugin.d.ts",
+      "default": "./src/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "linkedom": "^0.18.15"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "./bin/content-mapper.js"
+      ]
+    }
+  }
+}

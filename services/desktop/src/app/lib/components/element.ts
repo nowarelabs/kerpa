@@ -56,10 +56,7 @@ export class KerpaElement extends HTMLElement {
     const cached = this._refs.get(name);
     if (cached) return cached;
     const el = this.querySelector<HTMLElement>(`[data-ref="${name}"]`);
-    if (!el)
-      throw new Error(
-        `<${this.tagName.toLowerCase()}> is missing data-ref="${name}"`,
-      );
+    if (!el) throw new Error(`<${this.tagName.toLowerCase()}> is missing data-ref="${name}"`);
     this._refs.set(name, el);
     return el;
   }
@@ -67,8 +64,7 @@ export class KerpaElement extends HTMLElement {
   /** Replace this element's children with a clone of the <template id="...">. */
   useTemplate(id: string): void {
     const tpl = document.getElementById(id);
-    if (!(tpl instanceof HTMLTemplateElement))
-      throw new Error(`missing <template id="${id}">`);
+    if (!(tpl instanceof HTMLTemplateElement)) throw new Error(`missing <template id="${id}">`);
     this._refs.clear();
     this.replaceChildren(tpl.content.cloneNode(true));
     customElements.upgrade(this);

@@ -17,8 +17,9 @@ build; inside the devshell, `desktop` builds from the checkout and serves it.
 
 ## API documentation
 
-The shared API contract lives in `src/shared/types.ts`. TypeDoc generates the
-reference into `build/docs`:
+The shared API contract lives in `src/shared/types.ts`. The vendored
+`@kerpa/typedoc` fork (`packages/typedoc`) generates the reference into
+`build/docs`:
 
 ```bash
 vp run docs:build

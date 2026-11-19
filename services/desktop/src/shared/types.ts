@@ -111,9 +111,7 @@ export class BackendError extends Error {
   }
 }
 
-export type Envelope<T> =
-  | { ok: true; value: T }
-  | { ok: false; problem: ProblemDetails };
+export type Envelope<T> = { ok: true; value: T } | { ok: false; problem: ProblemDetails };
 
 export function unwrap<T>(envelope: Envelope<T>): T {
   if (!envelope.ok) throw new BackendError(envelope.problem);

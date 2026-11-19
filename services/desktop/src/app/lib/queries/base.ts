@@ -7,9 +7,7 @@ export class BaseQuery extends BaseRpc {
    * Low-level RPC read executor. Returns null when unreachable, and throws a
    * `BackendError` when it refuses the read.
    */
-  protected async read<T>(
-    call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>,
-  ): Promise<T | null> {
+  protected async read<T>(call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>): Promise<T | null> {
     return this.callRpc(call);
   }
 
@@ -17,9 +15,7 @@ export class BaseQuery extends BaseRpc {
    * Low-level RPC write executor. Returns null when unreachable, and throws a
    * `BackendError` when it refuses the write.
    */
-  protected async write<T>(
-    call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>,
-  ): Promise<T | null> {
+  protected async write<T>(call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>): Promise<T | null> {
     return this.callRpc(call);
   }
 }

@@ -43,11 +43,10 @@ let
       runHook preInstall
       service=$out/libexec/desktop
 
-      mkdir -p $service/bin $service/build $service/src $out/bin
+      mkdir -p $service/bin $service/build $out/bin
       cp bin/desktop $service/bin/desktop
       cp workerd.capnp $service/workerd.capnp
-      cp build/server.js build/client.js build/tailwind.css $service/build/
-      cp src/index.html $service/src/index.html
+      cp build/server.js build/client.js build/tailwind.css build/index.html $service/build/
       chmod +x $service/bin/desktop
 
       makeWrapper $service/bin/desktop $out/bin/desktop \

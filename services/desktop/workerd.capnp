@@ -23,7 +23,7 @@ const desktopWorker :Workerd.Worker = (
   modules = [
     (name = "server", esModule = embed "build/server.js"),
     (name = "client.js", text = embed "build/client.js"),
-    (name = "index.html", text = embed "src/index.html"),
+    (name = "index.html", text = embed "build/index.html"),
     (name = "tailwind.css", text = embed "build/tailwind.css")
   ],
   compatibilityDate = "2026-01-20",

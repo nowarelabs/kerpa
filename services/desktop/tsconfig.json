@@ -10,5 +10,6 @@
     "skipLibCheck": true,
     "types": ["vite-plus/client"]
   },
+  "contentMappers": [{ "package": "@kerpa/content-mapper", "extensions": [".template.html"] }],
   "include": ["src"]
 }

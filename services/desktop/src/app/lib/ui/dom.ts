@@ -21,15 +21,7 @@
 export type Model = Record<string, unknown>;
 
 export type Op = "text" | "html" | "attr" | "prop" | "show" | "class" | "style";
-const OPS: readonly Op[] = [
-  "text",
-  "html",
-  "attr",
-  "prop",
-  "show",
-  "class",
-  "style",
-];
+const OPS: readonly Op[] = ["text", "html", "attr", "prop", "show", "class", "style"];
 
 export interface Directive {
   path: string;
@@ -70,26 +62,18 @@ export function parseBind(spec: string): Directive[] {
 export function readPath(model: Model, path: string): unknown {
   return path
     .split(".")
-    .reduce<unknown>(
-      (acc, key) => (acc == null ? undefined : (acc as Model)[key]),
-      model,
-    );
+    .reduce<unknown>((acc, key) => (acc == null ? undefined : (acc as Model)[key]), model);
 }
 
 /** Apply one directive to a target. Pure (works on any BindTarget). */
-export function applyDirective(
-  el: BindTarget,
-  d: Directive,
-  model: Model,
-): void {
+export function applyDirective(el: BindTarget, d: Directive, model: Model): void {
   const v = readPath(model, d.path);
   switch (d.op) {
     case "text":
       el.textContent = v == null ? "" : String(v);
       break;
     case "html":
-      (el as unknown as { innerHTML: string }).innerHTML =
-        v == null ? "" : String(v);
+      (el as unknown as { innerHTML: string }).innerHTML = v == null ? "" : String(v);
       break;
     case "show":
       el.hidden = !v;
@@ -134,8 +118,7 @@ export function template(id: string): HTMLTemplateElement {
   let t = templates.get(id);
   if (!t) {
     const found = document.getElementById(id);
-    if (!(found instanceof HTMLTemplateElement))
-      throw new Error(`missing <template id="${id}">`);
+    if (!(found instanceof HTMLTemplateElement)) throw new Error(`missing <template id="${id}">`);
     templates.set(id, (t = found));
   }
   return t;
@@ -167,12 +150,7 @@ const keyPath = (el: Element): string | null =>
   el instanceof HTMLElement ? (el.dataset.keyValue ?? null) : null;
 
 /** Fill a host with one clone per item, reusing existing nodes when `key` is given. */
-function fill(
-  host: HTMLElement,
-  id: string,
-  items: Model[],
-  key?: string,
-): void {
+function fill(host: HTMLElement, id: string, items: Model[], key?: string): void {
   if (!key) {
     host.replaceChildren(...items.map((item) => render(id, item)));
     return;
@@ -207,19 +185,13 @@ export function bind(root: Element, model: Model): void {
   for (const node of nodes) {
     const host = node as HTMLElement;
     if (host.dataset?.each) {
-      const items =
-        (readPath(model, host.dataset.each) as Model[] | undefined) ?? [];
+      const items = (readPath(model, host.dataset.each) as Model[] | undefined) ?? [];
       fill(host, host.dataset.item!, items, host.dataset.key);
     }
   }
 }
 
 /** Replace a host's children with item elements, reusing nodes by key when given. */
-export function patchList(
-  host: Element,
-  id: string,
-  items: Model[],
-  key?: string,
-): void {
+export function patchList(host: Element, id: string, items: Model[], key?: string): void {
   fill(host as HTMLElement, id, items, key);
 }

@@ -14,9 +14,7 @@ export class BaseMutation extends BaseRpc {
    * Low-level RPC write executor. Returns null when unreachable, and throws a
    * `BackendError` when it refuses the write.
    */
-  protected async write<T>(
-    call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>,
-  ): Promise<T | null> {
+  protected async write<T>(call: (rpc: RpcStub<Api>) => Promise<Envelope<T>>): Promise<T | null> {
     return this.callRpc(call);
   }
 
@@ -51,9 +49,7 @@ export class BaseMutation extends BaseRpc {
     } catch (error) {
       storeInstance.applyDataset(previousDataset);
       storeInstance.toast(
-        error instanceof BackendError
-          ? error.problem.detail
-          : `Could not ${label}.`,
+        error instanceof BackendError ? error.problem.detail : `Could not ${label}.`,
       );
       return false;
     }

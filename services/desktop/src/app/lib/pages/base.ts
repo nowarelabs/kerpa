@@ -147,9 +147,7 @@ export abstract class BasePage<
   protected tab: TTab = "" as TTab;
 
   /** Per-tab filter state, created lazily by `createFilters`. */
-  private readonly filterStates = new PageFilters<TTab, TState>((tab) =>
-    this.createFilters(tab),
-  );
+  private readonly filterStates = new PageFilters<TTab, TState>((tab) => this.createFilters(tab));
 
   /** Default search state for pages with a single search box. */
   protected query = "";

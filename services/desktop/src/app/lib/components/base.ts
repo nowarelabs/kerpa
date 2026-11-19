@@ -59,11 +59,7 @@ export abstract class BaseComponent extends KerpaElement {
     if (this.ready) this.onUpdate();
   }
 
-  attributeChangedCallback(
-    name: string,
-    oldValue: string | null,
-    newValue: string | null,
-  ): void {
+  attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null): void {
     if (this.ready) this.onAttributeChange(name, oldValue, newValue);
   }
 
@@ -85,16 +81,11 @@ export abstract class BaseComponent extends KerpaElement {
 
   /** Dispatch a bubbling, composed component event. */
   protected emit<T>(type: string, detail: T): void {
-    this.dispatchEvent(
-      new CustomEvent<T>(type, { detail, bubbles: true, composed: true }),
-    );
+    this.dispatchEvent(new CustomEvent<T>(type, { detail, bubbles: true, composed: true }));
   }
 
   /** Set the text of a data-ref node. */
-  protected setText(
-    name: string,
-    value: string | number | boolean | null | undefined,
-  ): void {
+  protected setText(name: string, value: string | number | boolean | null | undefined): void {
     this.ref(name).textContent = value == null ? "" : String(value);
   }
 
@@ -108,10 +99,7 @@ export abstract class BaseComponent extends KerpaElement {
    * the control when absent on the host. This is the common case for inputs,
    * selects and buttons that forward `name`, `value`, `placeholder`, etc.
    */
-  protected forwardAttributes(
-    target: Element | null,
-    names: readonly string[],
-  ): void {
+  protected forwardAttributes(target: Element | null, names: readonly string[]): void {
     if (!target) return;
     for (const name of names) {
       const value = this.getAttribute(name);

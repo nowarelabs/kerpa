@@ -1,12 +1,6 @@
 import { RpcTarget } from "capnweb";
 
-import type {
-  Api,
-  Auth,
-  Dataset,
-  Envelope,
-  ServiceInfo,
-} from "../shared/types.ts";
+import type { Api, Auth, Dataset, Envelope, ServiceInfo } from "../shared/types.ts";
 
 const SERVICE_NAME = "desktop";
 // Keep in sync with the `version` field in package.json.

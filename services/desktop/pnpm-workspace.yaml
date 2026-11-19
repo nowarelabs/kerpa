@@ -1,6 +1,11 @@
+packages:
+  - packages/*
 allowBuilds:
-  '@parcel/watcher': true
-  '@tailwindcss/oxide': true
+  "@parcel/watcher": true
+  "@tailwindcss/oxide": true
+  dprint: false
+  esbuild: true
+  puppeteer: false
 catalog:
   capnweb: 0.12.0
   vite: npm:@voidzero-dev/vite-plus-core@1.2.0
@@ -8,5 +13,4 @@ catalog:
   "@tailwindcss/cli": 4.1.11
   "@types/node": 22.10.2
   tailwindcss: 4.1.11
-  typedoc: 0.28.20
-  typescript: 5.7.2
+  typescript: 7.1.0-beta
