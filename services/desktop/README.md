@@ -22,7 +22,7 @@ The shared API contract lives in `src/shared/types.ts`. The vendored
 `build/docs`:
 
 ```bash
-vp run docs:build
+kerpa docs
 ```
 
 The docs are served by the desktop worker itself at
@@ -31,7 +31,7 @@ whole generated site is inlined into the worker bundle at build time (see
 `src/server/docs.ts`), so run the full build after changing types:
 
 ```bash
-vp run build
+kerpa build
 ```
 
 Because the docs are part of the worker bundle, `workerd compile` bakes them

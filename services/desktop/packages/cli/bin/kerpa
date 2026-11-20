@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+
+// The Kerpa CLI. All behaviour lives in src/; this file exists so package.json
+// has a stable executable path.
+
+import("../dist/index.js").then(({ main }) => main());

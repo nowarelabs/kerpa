@@ -6,8 +6,13 @@ cd "$SERVICE_ROOT"
 
 PORT="${PORT:-3005}"
 
-if [ -w . ]; then
-  vp run build
+# The CLI is installed next to the checkout, not on the shell's PATH: the
+# devshell puts the workspace root's `node_modules/.bin` there, and this service
+# has its own. A read-only install has neither, and ships a built bundle.
+KERPA="$SERVICE_ROOT/node_modules/.bin/kerpa"
+
+if [ -w . ] && [ -x "$KERPA" ]; then
+  "$KERPA" build
 fi
 
 workerd serve workerd.capnp --socket-addr "http=*:${PORT}" &

@@ -1,0 +1,33 @@
+{
+  "name": "@kerpa/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Kerpa command line. One front door to build, check and run a Kerpa project.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": {
+    "kerpa": "./bin/kerpa"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "scripts": {
+    "build": "mkdist --ext js",
+    "prepare": "mkdist --ext js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kerpa/content-mapper": "workspace:*",
+    "@kerpa/typedoc": "workspace:*",
+    "citty": "catalog:",
+    "confbox": "catalog:",
+    "consola": "catalog:",
+    "scule": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devDependencies": {
+    "mkdist": "catalog:",
+    "typescript": "catalog:"
+  }
+}
