@@ -2,10 +2,11 @@
 result
 result-*
 .DS_Store
+node_modules/*
+packages/*/node_modules/*
+packages/*/build/*
+packages/*/build/docs/*
+packages/*/types/*
 services/*/node_modules/*
 services/*/build/*
 services/*/build/docs/*
-services/*/packages/*/node_modules/*
-services/*/packages/*/build/*
-services/*/packages/*/build/docs/*
-services/*/packages/*/types/*

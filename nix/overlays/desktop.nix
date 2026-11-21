@@ -4,15 +4,26 @@ let
   inherit (prev) lib;
   nodejs = prev.nodejs_24;
 
-  desktopSrc = lib.cleanSourceWith {
-    src = /. + builtins.unsafeDiscardStringContext (src + "/services/desktop");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" "docs" ".git" ]);
+  # The workspace, not the service: `packages/` holds the four packages this
+  # service builds with, and the lockfile that pins them lives at the root.
+  workspaceSrc = lib.cleanSourceWith {
+    src = /. + builtins.unsafeDiscardStringContext (src + "");
+    filter = path: _type: !(builtins.elem (baseNameOf path) [
+      "node_modules"
+      "build"
+      "docs"
+      ".git"
+      ".direnv"
+      ".screenshots"
+      "result"
+    ]);
   };
 
   vpDeps = vp.lib.fetchVpDeps {
     pname = "desktop";
     pkgs = prev;
-    src = desktopSrc;
+    src = workspaceSrc;
+    # Must be regenerated from the run that fails on the current lockfile.
     hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
   };
 
@@ -20,10 +31,16 @@ let
     pname = "desktop";
     version = "0.1.0";
     pkgs = prev;
-    src = desktopSrc;
+    src = workspaceSrc;
     inherit vpDeps;
     node = nodejs;
-    buildScript = "vp run build";
+    # Lifecycle scripts are skipped during install, so the two packages the CLI
+    # needs at runtime are built here, in order, before the service itself.
+    buildScript = ''
+      pnpm --filter @kerpa/typedoc run build:kerpa
+      pnpm --filter @kerpa/cli run build
+      pnpm --filter desktop run build
+    '';
     nativeBuildInputs = [
       prev.makeWrapper
       prev.cacert
@@ -44,9 +61,9 @@ let
       service=$out/libexec/desktop
 
       mkdir -p $service/bin $service/build $out/bin
-      cp bin/desktop $service/bin/desktop
-      cp workerd.capnp $service/workerd.capnp
-      cp build/server.js build/client.js build/tailwind.css build/index.html $service/build/
+      cp services/desktop/bin/desktop $service/bin/desktop
+      cp services/desktop/workerd.capnp $service/workerd.capnp
+      cp services/desktop/build/server.js services/desktop/build/client.js services/desktop/build/tailwind.css services/desktop/build/index.html $service/build/
       chmod +x $service/bin/desktop
 
       makeWrapper $service/bin/desktop $out/bin/desktop \

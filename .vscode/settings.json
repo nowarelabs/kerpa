@@ -6,5 +6,8 @@
   "js/ts.tsdk.path": "./services/desktop/node_modules/typescript",
   "js/ts.contentMappers.enabled": true,
   "typescript.experimental.useTsgo": true,
-  "typescript.tsdk": "./services/desktop/node_modules/typescript"
+  "typescript.tsdk": "./services/desktop/node_modules/typescript",
+  "nixEnvSelector.nixFile": "${workspaceFolder}/flake.nix",
+  "nixEnvSelector.useFlakes": true,
+  "nixEnvSelector.flakeShell": "default"
 }

@@ -374,7 +374,7 @@ class must be defined during startup, before the first render that uses it.
 ## Development
 
 ```bash
-cd services/desktop/packages/core
+cd packages/core
 vp test             # linkedom-backed runtime tests and the counter walkthrough
 vp run typecheck    # source + tests + fixture type gates
 vp run types:build  # regenerate test/fixtures/counter/templates.d.ts
