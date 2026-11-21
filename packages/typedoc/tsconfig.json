@@ -1,0 +1,17 @@
+{
+    "files": [],
+    "compilerOptions": {
+        "noEmit": true
+    },
+    "references": [
+        {
+            "path": "./src/lib/tsconfig.json"
+        },
+        {
+            "path": "./src/test/tsconfig.json"
+        },
+        {
+            "path": "./scripts/tsconfig.json"
+        }
+    ]
+}

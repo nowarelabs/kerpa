@@ -23,8 +23,9 @@ let
     pname = "desktop";
     pkgs = prev;
     src = workspaceSrc;
-    # Must be regenerated from the run that fails on the current lockfile.
-    hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
+    # Refresh via `nix-update desktop --flake --use-update-script` when the
+    # workspace lockfile changes.
+    hash = "sha256-Adm8Q9N0hwOOzyeJtfznTvBGtE66j3PGfpGUavAUnPA=";
   };
 
   desktop = vp.lib.buildVpProject {
@@ -73,5 +74,18 @@ let
   };
 in
 {
-  kerpa = (prev.kerpa or { }) // { inherit desktop; };
+  # `nix-update desktop --flake --use-update-script` refreshes the fixed-output
+  # `fetchVpDeps` hash through the shared script, instead of editing it by hand.
+  #
+  # `src` and `version` are named again here on purpose. `buildVpProject` defines
+  # them inside vp.nix, so their `unsafeGetAttrPos` points into that flake's store
+  # path and `nix-update` refuses it — it can only report positions it is able to
+  # edit. Naming them in this overlay makes this file their owner, so the version
+  # and hash below are the lines nix-update resolves to.
+  kerpa = (prev.kerpa or { }) // {
+    desktop = desktop.overrideAttrs (old: {
+      inherit (old) src version;
+      passthru = (old.passthru or { }) // { updateScript = ../update-vp-deps.sh; };
+    });
+  };
 }

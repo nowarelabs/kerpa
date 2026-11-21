@@ -57,5 +57,17 @@ let
   };
 in
 {
-  kerpa = (prev.kerpa or { }) // { inherit cloud; };
+  # `nix-update cloud --flake --use-update-script` refreshes the fixed-output
+  # `fetchVpDeps` hash through the shared script, instead of editing it by hand.
+  #
+  # `src` and `version` are named again here on purpose. `buildVpProject` defines
+  # them inside vp.nix, so their `unsafeGetAttrPos` points into that flake's store
+  # path and `nix-update` refuses it — it can only report positions it is able to
+  # edit. Naming them in this overlay makes this file their owner.
+  kerpa = (prev.kerpa or { }) // {
+    cloud = cloud.overrideAttrs (old: {
+      inherit (old) src version;
+      passthru = (old.passthru or { }) // { updateScript = ../update-vp-deps.sh; };
+    });
+  };
 }
