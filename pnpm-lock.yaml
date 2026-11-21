@@ -167,7 +167,585 @@ importers:
         specifier: ^8.62.1
         version: 8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@7.1.0-beta)
 
+  services/admin:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/ai:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/analytics:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/app:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/backend:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/cli:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/cloud:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/db:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
   services/desktop:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/docs:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/extensions:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/infra:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/iot:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/jobs:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/mobile:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/tv:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/watch:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      capnweb:
+        specifier: 'catalog:'
+        version: 0.12.0
+    devDependencies:
+      '@kerpa/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      '@kerpa/content-mapper':
+        specifier: workspace:*
+        version: link:../../packages/content-mapper
+      '@kerpa/typedoc':
+        specifier: workspace:*
+        version: link:../../packages/typedoc
+      '@tailwindcss/cli':
+        specifier: 'catalog:'
+        version: 4.1.11
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.10.2
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.1.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  services/web:
     dependencies:
       '@kerpa/core':
         specifier: workspace:*

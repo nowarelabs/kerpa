@@ -2,7 +2,7 @@ import { RpcTarget } from "capnweb";
 
 import type { Api, Auth, Dataset, Envelope, ServiceInfo } from "../shared/types.ts";
 
-const SERVICE_NAME = "desktop";
+const SERVICE_NAME = "watch";
 // Keep in sync with the `version` field in package.json.
 const SERVICE_VERSION = "0.1.0";
 const startedAt = Date.now();

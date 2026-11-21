@@ -1,29 +1,26 @@
-{ src, vp }:
+{ vp }:
 final: prev:
 let
   inherit (prev) lib;
   nodejs = prev.nodejs_24;
 
-  backendSrc = lib.cleanSourceWith {
-    src = /. + builtins.unsafeDiscardStringContext (src + "/services/backend");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" "docs" ".git" ]);
-  };
-
-  vpDeps = vp.lib.fetchVpDeps {
-    pname = "backend";
-    pkgs = prev;
-    src = backendSrc;
-    hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
-  };
+  # The workspace source and the one pnpm store every service installs from;
+  # both are pinned in ./workspace.nix.
+  inherit (prev.kerpa.workspace) src vpDeps;
 
   backend = vp.lib.buildVpProject {
     pname = "backend";
     version = "0.1.0";
     pkgs = prev;
-    src = backendSrc;
-    inherit vpDeps;
+    inherit src vpDeps;
     node = nodejs;
-    buildScript = "vp run build";
+    # Lifecycle scripts are skipped during install, so the two packages the CLI
+    # needs at runtime are built here, in order, before the service itself.
+    buildScript = ''
+      pnpm --filter @kerpa/typedoc run build:kerpa
+      pnpm --filter @kerpa/cli run build
+      pnpm --filter backend run build
+    '';
     nativeBuildInputs = [
       prev.makeWrapper
       prev.cacert
@@ -43,11 +40,10 @@ let
       runHook preInstall
       service=$out/libexec/backend
 
-      mkdir -p $service/bin $service/build $service/src $out/bin
-      cp bin/backend $service/bin/backend
-      cp workerd.capnp $service/workerd.capnp
-      cp build/server.js build/client.js build/tailwind.css $service/build/
-      cp src/index.html $service/src/index.html
+      mkdir -p $service/bin $service/build $out/bin
+      cp services/backend/bin/backend $service/bin/backend
+      cp services/backend/workerd.capnp $service/workerd.capnp
+      cp services/backend/build/server.js services/backend/build/client.js services/backend/build/tailwind.css services/backend/build/index.html $service/build/
       chmod +x $service/bin/backend
 
       makeWrapper $service/bin/backend $out/bin/backend \
@@ -57,8 +53,8 @@ let
   };
 in
 {
-  # `nix-update backend --flake --use-update-script` refreshes the fixed-output
-  # `fetchVpDeps` hash through the shared script, instead of editing it by hand.
+  # `nix-update backend --flake --use-update-script` refreshes the shared
+  # `fetchVpDeps` hash in `./workspace.nix`, via `../update-vp-deps.sh`.
   #
   # `src` and `version` are named again here on purpose. `buildVpProject` defines
   # them inside vp.nix, so their `unsafeGetAttrPos` points into that flake's store

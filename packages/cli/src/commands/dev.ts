@@ -4,7 +4,7 @@ import { BuildCommand } from "./build.js";
 import { portArg, StartCommand } from "./start.js";
 
 export class DevCommand extends BaseCommand {
-  readonly description = "Build and serve the desktop.";
+  readonly description = "Build and serve the service.";
 
   readonly args = {
     port: portArg,

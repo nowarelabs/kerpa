@@ -1,6 +1,6 @@
 # Desktop
 
-This is the desktop app for Kerpa. It is a desktop application that is built on top of Cloudflare Workers. It is a work in progress.
+This is the desktop service for Kerpa. It is a service that is built on top of Cloudflare Workers. It is a work in progress.
 
 ## Quick Start
 
@@ -12,7 +12,7 @@ nix develop
 nix run .#desktop
 ```
 
-The shell is served on <http://localhost:3005>. `nix run .#desktop` uses the Nix
+The shell is served on <http://localhost:3008>. `nix run .#desktop` uses the Nix
 build; inside the devshell, `desktop` builds from the checkout and serves it.
 
 ## API documentation
@@ -26,7 +26,7 @@ kerpa docs
 ```
 
 The docs are served by the desktop worker itself at
-<http://localhost:3005/docs/> — there is no separate docs server or port. The
+<http://localhost:3008/docs/> — there is no separate docs server or port. The
 whole generated site is inlined into the worker bundle at build time (see
 `src/server/docs.ts`), so run the full build after changing types:
 

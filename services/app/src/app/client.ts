@@ -3,6 +3,6 @@
 
 import { BaseElement } from "@kerpa/core";
 
-import { KerpaDesktop } from "./lib/kerpa-desktop.element.ts";
+import { KerpaApp } from "./lib/kerpa-app.element.ts";
 
-BaseElement.define(KerpaDesktop);
+BaseElement.define(KerpaApp);

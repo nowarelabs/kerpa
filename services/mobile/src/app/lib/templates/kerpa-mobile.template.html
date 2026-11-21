@@ -1,0 +1,28 @@
+<template id="kerpa-mobile">
+  <main class="mx-auto flex min-h-dvh w-full max-w-3xl flex-col justify-center gap-8 px-6 py-16">
+    <header class="space-y-2">
+      <p class="text-sm font-medium uppercase tracking-widest text-zinc-500">Kerpa</p>
+      <h1 class="text-3xl font-semibold tracking-tight">Mobile shell</h1>
+    </header>
+    <section class="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <dl class="grid gap-4 text-sm sm:grid-cols-2">
+        <div class="space-y-1">
+          <dt class="text-zinc-500">Shell</dt>
+          <dd data-ref="shell" data-slot="shell" class="font-mono font-medium text-amber-700">
+            loading
+          </dd>
+        </div>
+        <div class="space-y-1">
+          <dt class="text-zinc-500">Backend</dt>
+          <dd data-ref="backend" data-slot="backend" class="font-mono break-all">unknown</dd>
+        </div>
+        <div class="space-y-1">
+          <dt class="text-zinc-500">API</dt>
+          <dd data-ref="api" data-slot="api" class="font-mono font-medium text-amber-700">
+            connecting
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+</template>

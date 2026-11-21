@@ -1,39 +1,18 @@
-{ src, vp }:
+{ vp }:
 final: prev:
 let
   inherit (prev) lib;
   nodejs = prev.nodejs_24;
 
-  # The workspace, not the service: `packages/` holds the four packages this
-  # service builds with, and the lockfile that pins them lives at the root.
-  workspaceSrc = lib.cleanSourceWith {
-    src = /. + builtins.unsafeDiscardStringContext (src + "");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [
-      "node_modules"
-      "build"
-      "docs"
-      ".git"
-      ".direnv"
-      ".screenshots"
-      "result"
-    ]);
-  };
-
-  vpDeps = vp.lib.fetchVpDeps {
-    pname = "desktop";
-    pkgs = prev;
-    src = workspaceSrc;
-    # Refresh via `nix-update desktop --flake --use-update-script` when the
-    # workspace lockfile changes.
-    hash = "sha256-Adm8Q9N0hwOOzyeJtfznTvBGtE66j3PGfpGUavAUnPA=";
-  };
+  # The workspace source and the one pnpm store every service installs from;
+  # both are pinned in ./workspace.nix.
+  inherit (prev.kerpa.workspace) src vpDeps;
 
   desktop = vp.lib.buildVpProject {
     pname = "desktop";
     version = "0.1.0";
     pkgs = prev;
-    src = workspaceSrc;
-    inherit vpDeps;
+    inherit src vpDeps;
     node = nodejs;
     # Lifecycle scripts are skipped during install, so the two packages the CLI
     # needs at runtime are built here, in order, before the service itself.
@@ -74,14 +53,13 @@ let
   };
 in
 {
-  # `nix-update desktop --flake --use-update-script` refreshes the fixed-output
-  # `fetchVpDeps` hash through the shared script, instead of editing it by hand.
+  # `nix-update desktop --flake --use-update-script` refreshes the shared
+  # `fetchVpDeps` hash in `./workspace.nix`, via `../update-vp-deps.sh`.
   #
   # `src` and `version` are named again here on purpose. `buildVpProject` defines
   # them inside vp.nix, so their `unsafeGetAttrPos` points into that flake's store
   # path and `nix-update` refuses it — it can only report positions it is able to
-  # edit. Naming them in this overlay makes this file their owner, so the version
-  # and hash below are the lines nix-update resolves to.
+  # edit. Naming them in this overlay makes this file their owner.
   kerpa = (prev.kerpa or { }) // {
     desktop = desktop.overrideAttrs (old: {
       inherit (old) src version;

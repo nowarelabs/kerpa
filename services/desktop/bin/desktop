@@ -4,7 +4,7 @@ set -euo pipefail
 SERVICE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SERVICE_ROOT"
 
-PORT="${PORT:-3005}"
+PORT="${PORT:-3008}"
 
 # The CLI is installed next to the checkout, not on the shell's PATH: the
 # devshell puts the workspace root's `node_modules/.bin` there, and this service

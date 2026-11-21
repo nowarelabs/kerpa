@@ -15,7 +15,7 @@ const desktop :Workerd.Config = (
   services = [ (name = "main", worker = .desktopWorker) ],
 
   sockets = [
-    ( name = "http", address = "*:3005", http = (), service = "main" )
+    ( name = "http", address = "*:3008", http = (), service = "main" )
   ]
 );
 
@@ -28,6 +28,6 @@ const desktopWorker :Workerd.Worker = (
   ],
   compatibilityDate = "2026-01-20",
   bindings = [
-    (name = "BACKEND_URL", text = "http://localhost:3002")
+    (name = "BACKEND_URL", text = "http://localhost:3004")
   ]
 );

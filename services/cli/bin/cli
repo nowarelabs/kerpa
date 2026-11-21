@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SERVICE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$SERVICE_ROOT"
+
+PORT="${PORT:-3005}"
+
+# The CLI is installed next to the checkout, not on the shell's PATH: the
+# devshell puts the workspace root's `node_modules/.bin` there, and this service
+# has its own. A read-only install has neither, and ships a built bundle.
+KERPA="$SERVICE_ROOT/node_modules/.bin/kerpa"
+
+if [ -w . ] && [ -x "$KERPA" ]; then
+  "$KERPA" build
+fi
+
+workerd serve workerd.capnp --socket-addr "http=*:${PORT}" &
+worker=$!
+trap 'kill "$worker" 2>/dev/null || true' EXIT INT TERM
+
+# A successful workerd start prints nothing, so poll until it answers instead.
+until curl -sf -o /dev/null "http://127.0.0.1:${PORT}/healthz"; do
+  kill -0 "$worker" 2>/dev/null || wait "$worker"
+  sleep 0.2
+done
+
+printf '\n  Kerpa Cli -> http://localhost:%s\n\n' "$PORT"
+
+wait "$worker"

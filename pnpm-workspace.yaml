@@ -1,6 +1,6 @@
 packages:
   - packages/*
-  - services/desktop
+  - services/*
 allowBuilds:
   "@parcel/watcher": true
   "@tailwindcss/oxide": true

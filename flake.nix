@@ -27,10 +27,36 @@
       let
         lib = nixpkgs.lib;
 
-        serviceNames = [ "admin" "app" "backend" "cloud" "db" "desktop" ];
+        serviceNames = [
+          "admin"
+          "ai"
+          "analytics"
+          "app"
+          "backend"
+          "cli"
+          "cloud"
+          "db"
+          "desktop"
+          "docs"
+          "extensions"
+          "infra"
+          "iot"
+          "jobs"
+          "mobile"
+          "tv"
+          "watch"
+          "web"
+        ];
+
+        # The workspace source and its pnpm store, shared by every service. It
+        # comes first so the service overlays can read `prev.kerpa.workspace`.
+        workspaceOverlay = import ./nix/overlays/workspace.nix {
+          src = self;
+          inherit vp;
+        };
 
         serviceOverlays = map (
-          name: import ./nix/overlays/${name}.nix { src = self; inherit vp; }
+          name: import ./nix/overlays/${name}.nix { inherit vp; }
         ) serviceNames;
 
         pkgs = import nixpkgs {
@@ -39,6 +65,7 @@
             devshell.overlays.default
             vp.overlays.default
             workerd.overlays.default
+            workspaceOverlay
           ] ++ serviceOverlays;
         };
 

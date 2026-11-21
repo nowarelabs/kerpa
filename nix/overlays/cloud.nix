@@ -1,29 +1,26 @@
-{ src, vp }:
+{ vp }:
 final: prev:
 let
   inherit (prev) lib;
   nodejs = prev.nodejs_24;
 
-  cloudSrc = lib.cleanSourceWith {
-    src = /. + builtins.unsafeDiscardStringContext (src + "/services/cloud");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" "docs" ".git" ]);
-  };
-
-  vpDeps = vp.lib.fetchVpDeps {
-    pname = "cloud";
-    pkgs = prev;
-    src = cloudSrc;
-    hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
-  };
+  # The workspace source and the one pnpm store every service installs from;
+  # both are pinned in ./workspace.nix.
+  inherit (prev.kerpa.workspace) src vpDeps;
 
   cloud = vp.lib.buildVpProject {
     pname = "cloud";
     version = "0.1.0";
     pkgs = prev;
-    src = cloudSrc;
-    inherit vpDeps;
+    inherit src vpDeps;
     node = nodejs;
-    buildScript = "vp run build";
+    # Lifecycle scripts are skipped during install, so the two packages the CLI
+    # needs at runtime are built here, in order, before the service itself.
+    buildScript = ''
+      pnpm --filter @kerpa/typedoc run build:kerpa
+      pnpm --filter @kerpa/cli run build
+      pnpm --filter cloud run build
+    '';
     nativeBuildInputs = [
       prev.makeWrapper
       prev.cacert
@@ -43,11 +40,10 @@ let
       runHook preInstall
       service=$out/libexec/cloud
 
-      mkdir -p $service/bin $service/build $service/src $out/bin
-      cp bin/cloud $service/bin/cloud
-      cp workerd.capnp $service/workerd.capnp
-      cp build/server.js build/client.js build/tailwind.css $service/build/
-      cp src/index.html $service/src/index.html
+      mkdir -p $service/bin $service/build $out/bin
+      cp services/cloud/bin/cloud $service/bin/cloud
+      cp services/cloud/workerd.capnp $service/workerd.capnp
+      cp services/cloud/build/server.js services/cloud/build/client.js services/cloud/build/tailwind.css services/cloud/build/index.html $service/build/
       chmod +x $service/bin/cloud
 
       makeWrapper $service/bin/cloud $out/bin/cloud \
@@ -57,8 +53,8 @@ let
   };
 in
 {
-  # `nix-update cloud --flake --use-update-script` refreshes the fixed-output
-  # `fetchVpDeps` hash through the shared script, instead of editing it by hand.
+  # `nix-update cloud --flake --use-update-script` refreshes the shared
+  # `fetchVpDeps` hash in `./workspace.nix`, via `../update-vp-deps.sh`.
   #
   # `src` and `version` are named again here on purpose. `buildVpProject` defines
   # them inside vp.nix, so their `unsafeGetAttrPos` points into that flake's store

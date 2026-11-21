@@ -1,29 +1,26 @@
-{ src, vp }:
+{ vp }:
 final: prev:
 let
   inherit (prev) lib;
   nodejs = prev.nodejs_24;
 
-  dbSrc = lib.cleanSourceWith {
-    src = /. + builtins.unsafeDiscardStringContext (src + "/services/db");
-    filter = path: _type: !(builtins.elem (baseNameOf path) [ "node_modules" "build" "docs" ".git" ]);
-  };
-
-  vpDeps = vp.lib.fetchVpDeps {
-    pname = "db";
-    pkgs = prev;
-    src = dbSrc;
-    hash = "sha256-LU8xWBuLzDhMsLbBZhNJtxq8v4SDRgxS2GCp++zseVI=";
-  };
+  # The workspace source and the one pnpm store every service installs from;
+  # both are pinned in ./workspace.nix.
+  inherit (prev.kerpa.workspace) src vpDeps;
 
   db = vp.lib.buildVpProject {
     pname = "db";
     version = "0.1.0";
     pkgs = prev;
-    src = dbSrc;
-    inherit vpDeps;
+    inherit src vpDeps;
     node = nodejs;
-    buildScript = "vp run build";
+    # Lifecycle scripts are skipped during install, so the two packages the CLI
+    # needs at runtime are built here, in order, before the service itself.
+    buildScript = ''
+      pnpm --filter @kerpa/typedoc run build:kerpa
+      pnpm --filter @kerpa/cli run build
+      pnpm --filter db run build
+    '';
     nativeBuildInputs = [
       prev.makeWrapper
       prev.cacert
@@ -43,11 +40,10 @@ let
       runHook preInstall
       service=$out/libexec/db
 
-      mkdir -p $service/bin $service/build $service/src $out/bin
-      cp bin/db $service/bin/db
-      cp workerd.capnp $service/workerd.capnp
-      cp build/server.js build/client.js build/tailwind.css $service/build/
-      cp src/index.html $service/src/index.html
+      mkdir -p $service/bin $service/build $out/bin
+      cp services/db/bin/db $service/bin/db
+      cp services/db/workerd.capnp $service/workerd.capnp
+      cp services/db/build/server.js services/db/build/client.js services/db/build/tailwind.css services/db/build/index.html $service/build/
       chmod +x $service/bin/db
 
       makeWrapper $service/bin/db $out/bin/db \
@@ -57,8 +53,8 @@ let
   };
 in
 {
-  # `nix-update db --flake --use-update-script` refreshes the fixed-output
-  # `fetchVpDeps` hash through the shared script, instead of editing it by hand.
+  # `nix-update db --flake --use-update-script` refreshes the shared
+  # `fetchVpDeps` hash in `./workspace.nix`, via `../update-vp-deps.sh`.
   #
   # `src` and `version` are named again here on purpose. `buildVpProject` defines
   # them inside vp.nix, so their `unsafeGetAttrPos` points into that flake's store
