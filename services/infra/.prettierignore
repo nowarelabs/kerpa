@@ -1,0 +1,3 @@
+# The Mocho corpus is a verbatim fixture; formatting it would invalidate the
+# extraction round-trip test.
+packages/content-mapper/test/fixtures/

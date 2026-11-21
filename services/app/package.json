@@ -1,0 +1,31 @@
+{
+  "name": "desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "kerpa build",
+    "dev": "kerpa dev",
+    "start": "kerpa start",
+    "docs:build": "kerpa docs",
+    "types:build": "kerpa types",
+    "check": "kerpa check",
+    "fmt": "kerpa fmt",
+    "lint": "kerpa lint",
+    "typecheck": "kerpa typecheck"
+  },
+  "dependencies": {
+    "@kerpa/core": "workspace:*",
+    "capnweb": "catalog:"
+  },
+  "devDependencies": {
+    "@kerpa/cli": "workspace:*",
+    "@kerpa/content-mapper": "workspace:*",
+    "@kerpa/typedoc": "workspace:*",
+    "@tailwindcss/cli": "catalog:",
+    "@types/node": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
