@@ -388,7 +388,10 @@ export abstract class BaseElement<
 
     for (const node of this.querySelectorAll("[data-ref]")) {
       const name = node.getAttribute("data-ref")?.trim();
-      if (name) refs[name] = node;
+      // First match wins. This keeps a host ref (for example the page's
+      // `<mocho-tabs data-ref="tabs">`) from being shadowed by a node with the
+      // same ref name inside the nested component's own template.
+      if (name && refs[name] === undefined) refs[name] = node;
     }
 
     this.#refs = refs as TRefs;

@@ -109,6 +109,21 @@ class AdoptElement extends BaseSection {
   }
 }
 
+class NestedRefChild extends BaseElement {
+  static tag = "t-nested-ref-child";
+  static template = new BaseTemplate(template("t-nested-ref-child", `<i data-ref="panel"></i>`));
+}
+
+class NestedRefParent extends BaseElement<unknown, { panel: HTMLElement }> {
+  static tag = "t-nested-ref-parent";
+  static template = new BaseTemplate(
+    template(
+      "t-nested-ref-parent",
+      `<t-nested-ref-child data-ref="panel"></t-nested-ref-child>`,
+    ),
+  );
+}
+
 for (const element of [
   AttrElement,
   DataElement,
@@ -116,6 +131,8 @@ for (const element of [
   ChildElement,
   ParentElement,
   AdoptElement,
+  NestedRefChild,
+  NestedRefParent,
 ]) {
   BaseElement.define(element);
 }
@@ -146,6 +163,14 @@ describe("BaseElement", () => {
     await element.updateComplete;
 
     expect(element.built).toBe(1);
+  });
+
+  test("keeps the host ref over a same-named ref inside a nested component", async () => {
+    const element = document.createElement("t-nested-ref-parent") as NestedRefParent;
+    document.body.append(element);
+    await element.updateComplete;
+
+    expect(element.refs.panel.tagName.toLowerCase()).toBe("t-nested-ref-child");
   });
 
   test("parses, reflects and batches attribute/property updates", async () => {

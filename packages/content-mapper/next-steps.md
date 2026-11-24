@@ -22,8 +22,8 @@ Phase 0 (baseline and extraction), phase 1 (`@kerpa/core` runtime) and phase 2
 - `Pages.check()` is the single validation pass and implements `1004`–`1008`
   and `1010`–`1014`; `TemplateMapper` reports the per-file codes through the
   content-mapper protocol.
-- The Vite plugin runs that pass on `configureServer` and `buildStart`; there is
-  no CLI or bin.
+- The Vite plugin runs that pass on `configureServer` and `buildStart`, and
+  `kerpa types` runs it before writing ambient declarations.
 - `bin/extract-templates.js` plus `src/extract.js` split a single-file corpus
   into one template per file. The Mocho `index.html` fixture is in
   `test/fixtures/mocho.html` and exercises all 134 templates.
@@ -36,8 +36,17 @@ Phase 0 (baseline and extraction), phase 1 (`@kerpa/core` runtime) and phase 2
   walkthrough in `packages/core/test/fixtures/counter`, including generated
   `*Data` / `*Refs` type gates.
 
-Still open: phases 3–8 (the Mocho migration). The phases below remain the plan
-of record.
+Phases 3–8 have landed in Mocho as one big-bang migration. The conversion
+removed the transitional `MochoElement` entirely and moved every one of the 132
+templates out of `index.html` into a `.template.html` file with a sibling
+`.template.ts` module; `index.html` now holds only the document shell and four
+root custom elements. The phases below record what each phase delivered.
+
+One acceptance criterion remains open. Components and sections still read the
+application store, subscribed through `liveUpdates()` in
+`src/lib/ui/runtime.ts`, instead of taking injected `Reader` handles. Success
+criterion 5 and the `Reader`/`Transport` half of phases 5–6 are therefore
+future work; the class layering and template contracts are complete.
 
 Companion documents:
 
@@ -50,27 +59,28 @@ Companion documents:
 
 ## Current vs. target
 
-The desktop app still contains the transitional implementation. Do not read it
-as the final architecture.
+The Mocho port is complete for classes and templates. The table records the
+gap the migration closed; the state row is the one deliberate difference that
+remains.
 
-| Concern            | Today                                                   | Target (developer doc)                                                     |
+| Concern            | Before migration                                        | Landed                                                                     |
 | ------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Template base      | `src/app/lib/templates/base.ts`, `BaseTemplate<TData>`  | `BaseTemplate<TData>` from `@kerpa/core`, with default `patch()`           |
 | Element base       | `KerpaElement` reads the global `store`                 | `BaseElement<TData, TRefs>` with `attrs`/`props`, effects and typed events |
 | Middle layers      | `BaseComponent` only                                    | `BaseComponent`, `BaseSection`, `BaseLayout`                               |
-| Page base          | `src/app/lib/pages/base.ts`                             | `BasePage<TData, TRefs>` with `Reader` + `Transport`                       |
+| Page base          | `src/app/lib/pages/base.ts`                             | `BasePage<TData, TRefs>` with `Reader` + `Transport` hooks                  |
 | Generated contract | `*Data` **and** `*Refs`                                 | `*Data` **and** `*Refs`                                                    |
 | `data-ref` typing  | Typed by tag, e.g. `inc: HTMLButtonElement`             | Typed by tag, e.g. `inc: HTMLButtonElement`                                |
 | Diagnostics        | `1001`–`1014` in the mapper and `kerpa check`           | Developer doc `1004`–`1009` + mapper-local `1010`–`1014`                   |
 | Filenames          | `UserCardTemplate.ts`                                   | `user-card.template.ts`                                                    |
 | Binding            | Hand-written `querySelector` in classes                 | `BaseTemplate.patch()` applies `data-bind`                                 |
-| State              | Global `store` import in elements                       | `Reader` / `Loader` / `Writer` / `Transport` handles                       |
+| State              | Global `store` import in elements                       | `store` subscribed through `liveUpdates()`; `Reader` handles still open     |
 | Events             | Ad-hoc `CustomEvent`s                                   | `BaseEvent` / `BaseUiEvent<T>` + `static emits`                            |
 | Lists              | Manual rendering                                        | `data-each` + `data-item` + `data-key` reconciliation                      |
 | Validation         | `kerpa check` in the Vite plugin (`vp dev`, `vp build`) | `kerpa check` inside the Vite plugin, on `vp dev` and `vp build`; no bin   |
 
-Transitional code stays until the prerequisite phases land. Renaming it early
-would create churn without changing behaviour.
+The transitional `MochoElement` and `src/lib/ui/element.ts` are deleted;
+`index.html` no longer carries templates.
 
 ## Why Mocho is the test
 
@@ -678,7 +688,7 @@ See [`../core/README.md`](../core/README.md) for the runtime contract.
 - Emit `createTemplate()` / element factory metadata needed for keyed rows.
 - Gate: every directive table row has a unit test.
 
-### 3. Primitives and controls (1–2 days)
+### 3. Primitives and controls (1–2 days) — landed
 
 - Migrate `mocho-badge`, `mocho-sep`, `mocho-empty`, `mocho-stat`,
   `mocho-button`, `mocho-input`, `mocho-checkbox`, `mocho-select`.
@@ -689,7 +699,12 @@ See [`../core/README.md`](../core/README.md) for the runtime contract.
 - Gate: `typecheck`, `vp build`, visual diff, and `*Refs` used instead of
   `querySelector` in each class.
 
-### 4. Rows and lists (1–2 days)
+Every control above now imports its generated `*Data` / `*Refs`, reads through
+`this.refs`, and stamps a `templates/elements/*.template.html` file. The old
+`lib/ui/empty.ts` and the four hand-written `components/{button,input,checkbox,
+select}.ts` files are gone. `index.html` no longer carries those templates.
+
+### 4. Rows and lists (1–2 days) — landed for the four row types
 
 - Migrate `mocho-product-card`, `mocho-cart-line`, `mocho-nav-item`,
   `mocho-workflow-step`.
@@ -699,7 +714,13 @@ See [`../core/README.md`](../core/README.md) for the runtime contract.
 - Gate: reordering a list reuses the same DOM nodes; focus stays in the moved
   row; removed rows dispose effects exactly once.
 
-### 5. Sections (2–3 days)
+The four rows are `BaseElement`s with their own template files. `patchList()`
+now creates a registered custom element when the id is defined, assigns
+`el.data`, and reorders with `insertBefore` only when the position changes;
+rows without a registered tag still fall back to cloned markup. The remaining
+`data-each` sites belong to the section and page templates in phases 5 and 6.
+
+### 5. Sections (2–3 days) — landed
 
 - Migrate `mocho-cart`, `mocho-panel`, `mocho-dialog`, `mocho-workflow`,
   `mocho-product-form`, `mocho-checkout`.
@@ -708,7 +729,15 @@ See [`../core/README.md`](../core/README.md) for the runtime contract.
 - Keep cross-template references as custom-element tags; never inline.
 - Gate: no section imports a global store; `static on` covers bubbled events.
 
-### 6. Pages (2–3 days)
+All six are now `BaseSection`s with their own template files. Panel and dialog
+emit `PanelClose` / `DialogClose`, dialog adopts authored children, and workflow
+and receipt reconcile their lists through generated `data-each` fields. Cart,
+checkout and product-form keep the existing store and emit intent events upward.
+The store is reached through `liveUpdates()` and the panel helpers in
+`src/lib/ui/runtime.ts`, not through the base class; replacing it with injected
+`Reader` handles is the remaining work noted above.
+
+### 6. Pages (2–3 days) — landed
 
 - Migrate the eight page templates onto `BasePage<...>`.
 - Wire `Reader` handles in `build()` and invoke `this.do(Command, payload)` from
@@ -716,19 +745,38 @@ See [`../core/README.md`](../core/README.md) for the runtime contract.
 - Gate: each page typechecks against generated types and renders empty and
   populated states.
 
-### 7. App, layout and shell (half a day)
+All eight pages are `BasePage`s. Each imports its generated `*Data` / `*Refs`,
+patches through `this.refs`, subscribes with `liveUpdates(this)`, and keeps its
+panel switching in the shared helpers. The `Reader` / `this.do()` half is still
+open with the store work above.
+
+### 7. App, layout and shell (half a day) — landed
 
 - Migrate `mocho-app`, `mocho-appbar`, `mocho-sidebar`, `mocho-paneltabs`.
 - Reduce `index.html` to document shell + `<mocho-app>`; templates are
   discovered from `templates/`.
 - Verify injection formatting in both `transformIndexHtml` and `writeBundle`.
 
-### 8. Cleanup (half a day)
+`mocho-app` is a `BaseApp` that keeps the login and shell branches in one
+template and toggles them, instead of replacing its children through
+`useTemplate()`. Appbar, sidebar and paneltabs are `BaseLayout`s. `index.html`
+contains no `<template>` elements, and the Vite plugin injects all 132 templates
+into both the dev response and the build output. The browser registry is ordered
+children-first so each parent template upgrades its nested elements.
+
+### 8. Cleanup (half a day) — landed
 
 - Delete transitional `KerpaElement`, local template/page bases and global store
   imports.
 - Remove all remaining `<template>` elements from `pos-app/src/index.html`.
 - Gate: the success criteria below.
+
+`src/lib/ui/element.ts` and `MochoElement` are deleted, as are the four
+hand-written control files and `lib/ui/empty.ts`. `grep` finds no `MochoElement`,
+`useTemplate`, `this.ref(`, `this.$(`, `this.$$(` or `this.live` in the app
+sources. `index.html` is the document shell plus four root custom elements.
+Criterion 5 (no global store in components) is the one success criterion left
+open.
 
 ## Tooling work items
 
@@ -741,19 +789,21 @@ See [`../core/README.md`](../core/README.md) for the runtime contract.
 | `data-each` / `data-item` array inference             | P1       | Done   | Full template id, typed import                  |
 | `1008`: list import cycle detection                   | P1       | Done   | Only with inference                             |
 | `1011`–`1014`: key, ref, binding and item diagnostics | P1       | Done   | Build-time only; no deferral                    |
-| `kerpa check` inside the Vite plugin                  | P1       | Done   | Dev and build; no CLI, bin or wrapper           |
+| `kerpa check` inside the Vite plugin                  | P1       | Done   | Dev and build; `kerpa types` reuses the pass    |
 | `@kerpa/core` runtime base classes                    | P0       | Done   | `packages/core`; see its README                 |
-| Ambient declarations from the Vite plugin             | P2       | Open   | Retires the `generate-types` bin                |
+| Ambient declarations from the CLI                     | P2       | Done   | `kerpa types` writes `src/types/templates.d.ts` |
 | `generate-types` CLI                                  | Done     | Done   | Fallback for tools without content mappers      |
 | Re-indent injected markup                             | Done     | Done   | `Template.format` + `inject`                    |
 | Format-on-write for templates                         | P2       | Open   | Separate from injection formatting              |
 | Mapping-free supplemental modules                     | P2       | Open   | Only if a template needs a second module        |
 
-Validation is not a CLI or an npm script. The Kerpa Vite plugin
-(`@kerpa/content-mapper/vite`) runs the `kerpa check` pass in `buildStart` and on
-`configureServer` for dev. It validates **every discovered template**, not only
-the ones imported by the current build, reports each problem with file, code and
-position, and fails the build. `vp dev` and `vp build` are the only entry points.
+Validation is a shared pass, not a second implementation. The Kerpa Vite plugin
+(`@kerpa/content-mapper/vite`) runs `Pages.check()` in `buildStart` and on
+`configureServer` for dev; `kerpa types` runs the same pass before writing
+`src/types/templates.d.ts`. The pass validates **every discovered template**,
+not only the ones imported by the current build, reports each problem with file,
+code and position, and fails the build. `vp dev`, `vp build` and `kerpa types`
+are the entry points.
 
 `1009` stays out of the Vite pass. The mapper does not parse TypeScript source;
 `BaseElement.define()` and `emit()` enforce declared events at startup. This is
@@ -761,8 +811,8 @@ the one deliberate exception to build-time failure: static source scanning canno
 prove every dynamic `emit()` call.
 
 The pass shares `Template`/`Pages` with the mapper, so dev, build and type
-generation cannot disagree about what is valid. There is no validation `bin`,
-`npx`, `vp exec` or wrapper script.
+generation cannot disagree about what is valid. There is no second validator:
+the Vite plugin, `kerpa types` and the CLI all call `Pages.check()`.
 
 ## Testing strategy and acceptance tests
 
