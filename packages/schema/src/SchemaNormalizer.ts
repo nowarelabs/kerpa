@@ -4,7 +4,7 @@
 // if migrations listed tables or constraints in a different order. Columns keep
 // their declared order because `SELECT *` and positional inserts care about it.
 
-import type { SchemaBody, TableSchema } from "./types";
+import type { SchemaBody, TableSchema } from "./types.js";
 
 type ForeignKey = TableSchema["foreignKeys"][number];
 

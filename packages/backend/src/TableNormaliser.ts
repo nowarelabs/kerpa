@@ -1,12 +1,12 @@
 // Applies a table's declared normaliser tags before values are bound.
 
-import type { DefaultProblemCode } from "./DefaultProblems";
-import type { NormaliserRegistry } from "./NormaliserRegistry";
-import { PlanStage } from "./PlanStage";
-import type { ProblemFactory } from "./ProblemFactory";
-import { Results } from "./Results";
-import type { TableMeta } from "./table";
-import type { Result } from "./types";
+import type { DefaultProblemCode } from "./DefaultProblems.js";
+import type { NormaliserRegistry } from "./NormaliserRegistry.js";
+import { PlanStage } from "./PlanStage.js";
+import type { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import type { TableMeta } from "./table.js";
+import type { Result } from "./types.js";
 
 export class TableNormaliser extends PlanStage {
   constructor(
@@ -29,10 +29,7 @@ export class TableNormaliser extends PlanStage {
   }
 
   /** Normalises a row without mutating the caller's object. */
-  row(
-    meta: TableMeta,
-    row: Record<string, unknown>,
-  ): Result<Record<string, unknown>> {
+  row(meta: TableMeta, row: Record<string, unknown>): Result<Record<string, unknown>> {
     if (meta.normalisers === undefined) return Results.ok(row);
 
     const next: Record<string, unknown> = { ...row };

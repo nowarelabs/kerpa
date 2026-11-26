@@ -1,11 +1,11 @@
 // Tables whose writes belong to a use case rather than generic CRUD.
 
-import type { DefaultProblemCode } from "./DefaultProblems";
-import { PlanStage } from "./PlanStage";
-import type { ProblemFactory } from "./ProblemFactory";
-import { Results } from "./Results";
-import type { TableMeta } from "./table";
-import type { Result } from "./types";
+import type { DefaultProblemCode } from "./DefaultProblems.js";
+import { PlanStage } from "./PlanStage.js";
+import type { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import type { TableMeta } from "./table.js";
+import type { Result } from "./types.js";
 
 export class WriteGate extends PlanStage {
   constructor(

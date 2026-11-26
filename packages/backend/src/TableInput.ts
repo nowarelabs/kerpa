@@ -1,14 +1,14 @@
 // Validates caller input against one table's metadata.
 
-import { PlanStage } from "./PlanStage";
-import type { ProblemFactory } from "./ProblemFactory";
-import type { DefaultProblemCode } from "./DefaultProblems";
-import { Results } from "./Results";
-import { RpcInput } from "./RpcInput";
-import { SqlIdentifier } from "./SqlIdentifier";
-import type { SqlValue } from "./SqlTypes";
-import type { TableMeta } from "./table";
-import type { Result } from "./types";
+import { PlanStage } from "./PlanStage.js";
+import type { ProblemFactory } from "./ProblemFactory.js";
+import type { DefaultProblemCode } from "./DefaultProblems.js";
+import { Results } from "./Results.js";
+import { RpcInput } from "./RpcInput.js";
+import { SqlIdentifier } from "./SqlIdentifier.js";
+import type { SqlValue } from "./SqlTypes.js";
+import type { TableMeta } from "./table.js";
+import type { Result } from "./types.js";
 
 export class TableInput extends PlanStage {
   constructor(
@@ -26,10 +26,7 @@ export class TableInput extends PlanStage {
   object(input: unknown, label: string): Result<Record<string, unknown>> {
     if (input === undefined) return Results.ok({});
     if (!RpcInput.isRecord(input)) {
-      return this.reject(
-        "VALIDATION_ERROR",
-        `${this.meta.name}: ${label} must be an object.`,
-      );
+      return this.reject("VALIDATION_ERROR", `${this.meta.name}: ${label} must be an object.`);
     }
     return Results.ok(input);
   }
@@ -65,12 +62,8 @@ export class TableInput extends PlanStage {
 
     // Emit columns in declared order, not property order, so a plan is identical
     // regardless of how the caller built the object.
-    const position = new Map(
-      this.meta.columns.map((name, index) => [name, index]),
-    );
-    return Results.ok(
-      keys.sort((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0)),
-    );
+    const position = new Map(this.meta.columns.map((name, index) => [name, index]));
+    return Results.ok(keys.sort((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0)));
   }
 
   /** A bindable value. Non-finite numbers and unsupported types are rejected. */
@@ -109,35 +102,22 @@ export class TableInput extends PlanStage {
   key(id: unknown): Result<SqlValue> {
     const key = this.primaryKey;
     if (id === undefined || id === null) {
-      return this.rejectField(
-        key,
-        "MISSING_REQUIRED_FIELD",
-        `"${key}" is required.`,
-      );
+      return this.rejectField(key, "MISSING_REQUIRED_FIELD", `"${key}" is required.`);
     }
     if (typeof id === "string") {
       if (id.length === 0) {
-        return this.rejectField(
-          key,
-          "INVALID_FORMAT",
-          `"${key}" must not be empty.`,
-        );
+        return this.rejectField(key, "INVALID_FORMAT", `"${key}" must not be empty.`);
       }
       return Results.ok(id);
     }
     if (typeof id === "number" && Number.isFinite(id)) return Results.ok(id);
-    return this.rejectField(
-      key,
-      "INVALID_FORMAT",
-      `"${key}" must be a string or number.`,
-    );
+    return this.rejectField(key, "INVALID_FORMAT", `"${key}" must be a string or number.`);
   }
 
   /** Rejects a row that lacks a NOT NULL column. */
   complete(row: Record<string, unknown>): Result<true> {
     const missing = this.meta.columns.filter(
-      (column) =>
-        !this.meta.nullable.includes(column) && row[column] === undefined,
+      (column) => !this.meta.nullable.includes(column) && row[column] === undefined,
     );
     if (missing.length === 0) return Results.ok(true);
 
@@ -145,11 +125,7 @@ export class TableInput extends PlanStage {
       "MISSING_REQUIRED_FIELD",
       `${this.meta.name}: missing required ${missing.length === 1 ? "field" : "fields"}: ${missing.join(", ")}.`,
       missing.map((field) =>
-        this.problems.fieldProblem(
-          field,
-          "MISSING_REQUIRED_FIELD",
-          `"${field}" is required.`,
-        ),
+        this.problems.fieldProblem(field, "MISSING_REQUIRED_FIELD", `"${field}" is required.`),
       ),
     );
   }

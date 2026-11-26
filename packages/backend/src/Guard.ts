@@ -3,9 +3,9 @@
 // A Cap'n Web call that throws becomes a rejected promise on the client. A guard
 // turns every throw into a failed `Result` instead.
 
-import { ProblemFactory } from "./ProblemFactory";
-import { Results } from "./Results";
-import type { Result } from "./types";
+import { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import type { Result } from "./types.js";
 
 export class Guard {
   static readonly standard = new Guard(ProblemFactory.standard);

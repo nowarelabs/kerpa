@@ -1,10 +1,10 @@
 // Validates page options and clamps them to the configured ceiling.
 
-import type { DefaultProblemCode } from "./DefaultProblems";
-import { PlanStage } from "./PlanStage";
-import type { ProblemFactory } from "./ProblemFactory";
-import { Results } from "./Results";
-import type { Result } from "./types";
+import type { DefaultProblemCode } from "./DefaultProblems.js";
+import { PlanStage } from "./PlanStage.js";
+import type { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import type { Result } from "./types.js";
 
 export class PageWindow extends PlanStage {
   static readonly DEFAULT_LIMIT = 50;
@@ -21,9 +21,7 @@ export class PageWindow extends PlanStage {
   /** At least 1, at most `maxLimit`. */
   limit(value: unknown): Result<number> {
     const checked = this.integer(value, this.defaultLimit, "limit", 1);
-    return checked.ok
-      ? Results.ok(Math.min(checked.value, this.maxLimit))
-      : checked;
+    return checked.ok ? Results.ok(Math.min(checked.value, this.maxLimit)) : checked;
   }
 
   /** At least 0. */
@@ -38,11 +36,7 @@ export class PageWindow extends PlanStage {
     minimum: number,
   ): Result<number> {
     if (value === undefined) return Results.ok(fallback);
-    if (
-      typeof value !== "number" ||
-      !Number.isInteger(value) ||
-      value < minimum
-    ) {
+    if (typeof value !== "number" || !Number.isInteger(value) || value < minimum) {
       return this.rejectField(
         field,
         "VALIDATION_ERROR",

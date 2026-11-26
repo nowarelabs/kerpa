@@ -110,9 +110,7 @@ export class TableIntrospector {
     return keys;
   }
 
-  private async indexes(
-    name: string,
-  ): Promise<{ uniques: string[][]; indexes: IndexSchema[] }> {
+  private async indexes(name: string): Promise<{ uniques: string[][]; indexes: IndexSchema[] }> {
     const uniques: string[][] = [];
     const indexes: IndexSchema[] = [];
 

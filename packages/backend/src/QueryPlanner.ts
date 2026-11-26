@@ -1,18 +1,18 @@
 // Count + page queries: equality filters and a whitelisted ORDER BY.
 
-import type { DefaultProblemCode } from "./DefaultProblems";
-import { PageWindow } from "./PageWindow";
-import { PlanStage } from "./PlanStage";
-import type { ProblemFactory } from "./ProblemFactory";
-import { Results } from "./Results";
-import { RpcInput } from "./RpcInput";
-import { SqlIdentifier } from "./SqlIdentifier";
-import type { SqlValue } from "./SqlTypes";
-import { TableInput } from "./TableInput";
-import { TableNormaliser } from "./TableNormaliser";
-import type { QueryPlans } from "./plans";
-import type { QueryInput, TableMeta } from "./table";
-import type { Result } from "./types";
+import type { DefaultProblemCode } from "./DefaultProblems.js";
+import { PageWindow } from "./PageWindow.js";
+import { PlanStage } from "./PlanStage.js";
+import type { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import { RpcInput } from "./RpcInput.js";
+import { SqlIdentifier } from "./SqlIdentifier.js";
+import type { SqlValue } from "./SqlTypes.js";
+import { TableInput } from "./TableInput.js";
+import { TableNormaliser } from "./TableNormaliser.js";
+import type { QueryPlans } from "./plans.js";
+import type { QueryInput, TableMeta } from "./table.js";
+import type { Result } from "./types.js";
 
 interface Filter {
   sql: string;
@@ -28,10 +28,7 @@ export class QueryPlanner extends PlanStage {
     super(problems);
   }
 
-  plan<Row>(
-    meta: TableMeta,
-    input: QueryInput<Row> | null | undefined,
-  ): Result<QueryPlans> {
+  plan<Row>(meta: TableMeta, input: QueryInput<Row> | null | undefined): Result<QueryPlans> {
     const table = new TableInput(meta, this.problems);
 
     const object = table.object(input ?? {}, "input");
@@ -59,11 +56,7 @@ export class QueryPlanner extends PlanStage {
     });
   }
 
-  private filter(
-    meta: TableMeta,
-    table: TableInput,
-    where: unknown,
-  ): Result<Filter> {
+  private filter(meta: TableMeta, table: TableInput, where: unknown): Result<Filter> {
     const names = table.columns(where, "where");
     if (!names.ok) return names;
 
@@ -94,9 +87,7 @@ export class QueryPlanner extends PlanStage {
 
   private order(table: TableInput, orderBy: unknown): Result<string> {
     if (orderBy === undefined) {
-      return Results.ok(
-        ` ORDER BY ${SqlIdentifier.quote(table.primaryKey)} ASC`,
-      );
+      return Results.ok(` ORDER BY ${SqlIdentifier.quote(table.primaryKey)} ASC`);
     }
 
     const column =

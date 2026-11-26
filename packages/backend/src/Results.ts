@@ -1,6 +1,6 @@
 // Builds the two shapes of `Result`. Results never throw across an RPC boundary.
 
-import type { ProblemDetails, Result } from "./types";
+import type { ProblemDetails, Result } from "./types.js";
 
 export class Results {
   static ok<T>(value: T): Result<T> {

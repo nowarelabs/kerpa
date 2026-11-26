@@ -4,7 +4,7 @@
 // agree on a small affinity set so `INTEGER`, `BIGINT` and `INT` behave the
 // same way.
 
-import type { SqlAffinity } from "./types";
+import type { SqlAffinity } from "./types.js";
 
 export class Affinity {
   static of(declaredType: string): SqlAffinity {

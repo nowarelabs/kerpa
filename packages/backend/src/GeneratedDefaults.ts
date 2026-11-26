@@ -1,6 +1,6 @@
 // Fills the columns the caller does not need to supply.
 
-import type { TableMeta } from "./table";
+import type { TableMeta } from "./table.js";
 
 export interface FilledRow {
   row: Record<string, unknown>;

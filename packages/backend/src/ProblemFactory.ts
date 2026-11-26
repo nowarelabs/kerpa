@@ -4,8 +4,8 @@
 // cannot accidentally share problem types or an error logger. `standard` is the
 // catalog every Kerpa project starts with.
 
-import { DefaultProblems, type DefaultProblemCode } from "./DefaultProblems";
-import { ErrorMapper } from "./ErrorMapper";
+import { DefaultProblems, type DefaultProblemCode } from "./DefaultProblems.js";
+import { ErrorMapper } from "./ErrorMapper.js";
 import type {
   ProblemCatalog,
   ProblemDefinition,
@@ -13,14 +13,13 @@ import type {
   ProblemFieldError,
   ProblemInit,
   ProblemSink,
-} from "./types";
+} from "./types.js";
 
 export class ProblemFactory<P extends string = string> implements ProblemSink {
-  static readonly standard: ProblemFactory<DefaultProblemCode> =
-    new ProblemFactory({
-      prefix: DefaultProblems.prefix,
-      problems: DefaultProblems.catalog,
-    });
+  static readonly standard: ProblemFactory<DefaultProblemCode> = new ProblemFactory({
+    prefix: DefaultProblems.prefix,
+    problems: DefaultProblems.catalog,
+  });
 
   private readonly mapper: ErrorMapper;
 
@@ -42,8 +41,7 @@ export class ProblemFactory<P extends string = string> implements ProblemSink {
     if (init.instance !== undefined) document.instance = init.instance;
     if (errors !== undefined && errors.length > 0) document.errors = errors;
     for (const [key, value] of Object.entries(extensions)) {
-      if (key !== "instance" && key !== "errors" && value !== undefined)
-        document[key] = value;
+      if (key !== "instance" && key !== "errors" && value !== undefined) document[key] = value;
     }
     return document;
   }
@@ -66,9 +64,7 @@ export class ProblemFactory<P extends string = string> implements ProblemSink {
 
   private definition(code: P): ProblemDefinition {
     const found = this.catalog.problems[code] as ProblemDefinition | undefined;
-    const fallback = this.catalog.problems["INTERNAL_ERROR" as P] as
-      | ProblemDefinition
-      | undefined;
+    const fallback = this.catalog.problems["INTERNAL_ERROR" as P] as ProblemDefinition | undefined;
     return (
       found ??
       fallback ?? {

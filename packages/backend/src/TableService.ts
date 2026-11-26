@@ -7,8 +7,8 @@
 // The base is deliberately not tied to an RPC framework. A generated adapter
 // can expose the same service over Cap'n Web or any other transport.
 
-import { Guarded } from "./Guarded";
-import type { Result } from "./types";
+import { Guarded } from "./Guarded.js";
+import type { Result } from "./types.js";
 
 export abstract class TableService extends Guarded {
   protected abstract handle(input: unknown): Promise<Result<unknown>>;

@@ -4,7 +4,7 @@
 // `batch()` as the atomic unit, and no replica/sync concepts. A driver for D1,
 // a local SQLite process or an HTTP SQL endpoint implements `SqlClient`.
 
-import type { Result } from "./types";
+import type { Result } from "./types.js";
 
 /** Values the database returns from a query. */
 export type Value = null | string | number | ArrayBuffer;

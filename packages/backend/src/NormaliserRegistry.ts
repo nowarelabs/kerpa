@@ -4,7 +4,7 @@
 // registers the implementation. `builtIn` carries the four rules every project
 // gets, and `extend()` layers an application's own rules over a registry.
 
-import { Normalisers } from "./Normalisers";
+import { Normalisers } from "./Normalisers.js";
 
 export type Normaliser = (value: unknown) => unknown;
 

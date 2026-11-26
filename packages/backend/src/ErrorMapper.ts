@@ -4,7 +4,7 @@
 // maps to a stable code with a message that is safe to show, and anything
 // unrecognised is reported to `onUnhandled` and surfaced as INTERNAL_ERROR.
 
-import type { ProblemDetails, ProblemSink } from "./types";
+import type { ProblemDetails, ProblemSink } from "./types.js";
 
 interface Rule {
   pattern: RegExp;
@@ -13,10 +13,8 @@ interface Rule {
 }
 
 export class ErrorMapper {
-  private static readonly UNIQUE =
-    /UNIQUE constraint failed: ([A-Za-z0-9_.,\s]+)/i;
-  private static readonly NOT_NULL =
-    /NOT NULL constraint failed: (?:[^.\s]+\.)?([A-Za-z0-9_]+)/i;
+  private static readonly UNIQUE = /UNIQUE constraint failed: ([A-Za-z0-9_.,\s]+)/i;
+  private static readonly NOT_NULL = /NOT NULL constraint failed: (?:[^.\s]+\.)?([A-Za-z0-9_]+)/i;
 
   private static readonly RULES: readonly Rule[] = [
     {
@@ -65,8 +63,7 @@ export class ErrorMapper {
   ) {}
 
   map(error: unknown): ProblemDetails {
-    const message =
-      error instanceof Error ? error.message : String(error ?? "");
+    const message = error instanceof Error ? error.message : String(error ?? "");
     const name = error instanceof Error ? error.name : "";
 
     return (
@@ -138,9 +135,6 @@ export class ErrorMapper {
 
   private unhandled(error: unknown): ProblemDetails {
     this.onUnhandled(error);
-    return this.problems.problem(
-      "INTERNAL_ERROR",
-      "An unexpected error occurred.",
-    );
+    return this.problems.problem("INTERNAL_ERROR", "An unexpected error occurred.");
   }
 }

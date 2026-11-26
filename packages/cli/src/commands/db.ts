@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import { consola } from "consola";
-import { diffSchemas, type Schema } from "@kerpa/schema";
+import { RelationGraph, SchemaDiffer } from "@kerpa/schema";
 
 import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
@@ -117,7 +117,7 @@ class DbCheckCommand extends BaseCommand {
     }
 
     const source = await readSchemaFromSource(context, config.schema);
-    const differences = diffSchemas(committed.schema, source.schema);
+    const differences = new SchemaDiffer(committed.schema).compare(source.schema);
 
     if (differences.length > 0) {
       for (const difference of differences) consola.log(`- ${difference.detail}`);
@@ -150,7 +150,7 @@ class DbRelationsCommand extends BaseCommand {
       json: typeof args.schema === "string" && args.schema !== "" ? args.schema : undefined,
     });
 
-    const edges = edgesOf(schema);
+    const edges = new RelationGraph(schema).edges;
 
     if (args.json === true) {
       consola.log(JSON.stringify(edges, null, 2));
@@ -182,31 +182,4 @@ class DbVerifyCommand extends BaseCommand {
   async run(context: ProjectContext, args: CommandArgs) {
     await checkGeneratedProject(context, { ...args, _: [] });
   }
-}
-
-interface Edge {
-  from: string;
-  columns: string[];
-  to: string;
-  toColumns: string[];
-}
-
-function edgesOf(schema: Schema): Edge[] {
-  const edges: Edge[] = [];
-  for (const table of schema.tables) {
-    for (const foreignKey of table.foreignKeys) {
-      edges.push({
-        from: table.name,
-        columns: [...foreignKey.columns],
-        to: foreignKey.table,
-        toColumns: [...foreignKey.toColumns],
-      });
-    }
-  }
-  return edges.sort(
-    (a, b) =>
-      a.from.localeCompare(b.from) ||
-      a.columns.join("\u0000").localeCompare(b.columns.join("\u0000")) ||
-      a.to.localeCompare(b.to),
-  );
 }

@@ -1,0 +1,104 @@
+// Validates what the application configured and resolves the defaults.
+//
+// The schema fixes names and shapes. The application fixes policy: which
+// normaliser tag a column gets, which columns the planner fills in, and which
+// tables generic CRUD must not write. Resolution is the one place those policy
+// functions are normalised into signatures the emitters can rely on.
+
+import type { Schema, TableSchema } from "@kerpa/schema";
+
+import { DefaultInference } from "./DefaultInference.js";
+import { GenerateError } from "./GenerateError.js";
+import { NormaliserInference } from "./NormaliserInference.js";
+import type { GenerateConfig, ProjectLayout, ResolvedConfig } from "./types.js";
+
+export class ConfigResolver {
+  static readonly defaultLayout: ProjectLayout = {
+    schemaFile: "src/db/schema.generated.ts",
+    relationsFile: "src/db/relations.generated.ts",
+    plannerFile: "src/db/planner.generated.ts",
+    normalisersFile: "src/db/normalisers.ts",
+    servicesDir: "src/services",
+    rpcDir: "src/rpcs",
+    useCasesDir: "src/use_cases",
+    cellsDir: "src/cells",
+    registryFile: "src/services/registry.generated.ts",
+    registryIndexFile: "src/services/registry.ts",
+    apiFile: "src/api.generated.ts",
+    apiIndexFile: "src/api.ts",
+  };
+
+  static readonly defaultTags = ["text", "email", "sku", "phone"];
+
+  static resolve(config: GenerateConfig): ResolvedConfig {
+    this.assertSchema(config.schema);
+    this.assertKnownTables(config);
+
+    const layout = { ...ConfigResolver.defaultLayout, ...config.layout };
+    for (const [key, value] of Object.entries(layout)) {
+      if (typeof value !== "string" || value.trim() === "") {
+        throw new GenerateError("INVALID_LAYOUT", `layout.${key} must be a non-empty path.`);
+      }
+    }
+
+    const tags = [...(config.normaliserTags ?? ConfigResolver.defaultTags)].sort();
+    const normaliser =
+      config.normaliser ?? ((table, column) => NormaliserInference.of(tags, table, column));
+    const defaults = config.defaults ?? DefaultInference.of;
+
+    return {
+      schema: config.schema,
+      layout,
+      backendImport: config.backendImport ?? "@kerpa/backend",
+      normaliserTags: tags,
+      normaliser: (table, column) => normaliser(table, column) ?? null,
+      defaults: (table, column) => defaults(table, column) ?? null,
+      blockedWrites: config.blockedWrites ?? {},
+      types: config.types ?? {},
+      include: config.include,
+      exclude: config.exclude ?? [],
+      header: config.header,
+    };
+  }
+
+  /** Tables the generator emits, in schema order (already alphabetical). */
+  static included(config: ResolvedConfig): TableSchema[] {
+    return config.schema.tables.filter((table) => {
+      if (config.exclude.includes(table.name)) return false;
+      if (config.include !== undefined && !config.include.includes(table.name)) return false;
+      return true;
+    });
+  }
+
+  private static assertSchema(schema: Schema): void {
+    if (!schema || !Array.isArray(schema.tables)) {
+      throw new GenerateError(
+        "INVALID_CONFIG",
+        "GenerateConfig.schema must be a canonical Schema.",
+      );
+    }
+  }
+
+  private static assertKnownTables(config: GenerateConfig): void {
+    const known = new Set(config.schema.tables.map((table) => table.name));
+
+    for (const table of Object.keys(config.blockedWrites ?? {})) {
+      this.assertKnown(known, table, "blockedWrites");
+    }
+    for (const table of config.include ?? []) {
+      this.assertKnown(known, table, "include");
+    }
+    for (const table of config.exclude ?? []) {
+      this.assertKnown(known, table, "exclude");
+    }
+  }
+
+  private static assertKnown(known: Set<string>, table: string, field: string): void {
+    if (!known.has(table)) {
+      throw new GenerateError(
+        "UNKNOWN_TABLE",
+        `${field} names ${table}, which is not in the schema.`,
+      );
+    }
+  }
+}

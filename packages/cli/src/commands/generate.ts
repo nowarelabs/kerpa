@@ -1,12 +1,8 @@
 import { consola } from "consola";
 
 import {
-  applyGenerated,
-  buildCell,
-  buildProject,
-  buildTable,
-  buildUseCase,
-  formatReports,
+  GeneratedWriter,
+  ProjectBuilder,
   type GenerateConfig,
   type GeneratedFile,
 } from "@kerpa/generate";
@@ -54,7 +50,7 @@ export class GenerateCommand extends BaseCommand {
     if (args._.length > 0) return;
 
     const config = await projectConfig(context, args);
-    await applyFiles(context, buildProject(config), args);
+    await applyFiles(context, ProjectBuilder.build(config), args);
   }
 }
 
@@ -81,7 +77,7 @@ class GenerateTableCommand extends BaseCommand {
     if (table === "") throw new Error("Usage: kerpa generate table <name>");
 
     const config = await projectConfig(context, args);
-    await applyFiles(context, buildTable(config, table), args);
+    await applyFiles(context, ProjectBuilder.table(config, table), args);
   }
 }
 
@@ -103,7 +99,7 @@ class GenerateUseCaseCommand extends BaseCommand {
     if (name === "") throw new Error("Usage: kerpa generate usecase <name>");
 
     const config = await projectConfig(context, args);
-    await applyFiles(context, buildUseCase(config, name), args);
+    await applyFiles(context, ProjectBuilder.useCase(config, name), args);
   }
 }
 
@@ -125,7 +121,7 @@ class GenerateCellCommand extends BaseCommand {
     if (name === "") throw new Error("Usage: kerpa generate cell <name>");
 
     const config = await projectConfig(context, args);
-    await applyFiles(context, buildCell(config, name), args);
+    await applyFiles(context, ProjectBuilder.cell(config, name), args);
   }
 }
 
@@ -135,7 +131,7 @@ export async function checkGeneratedProject(
   args: CommandArgs = { _: [] },
 ): Promise<void> {
   const config = await projectConfig(context, args);
-  await applyFiles(context, buildProject(config), { ...args, _: [], check: true });
+  await applyFiles(context, ProjectBuilder.build(config), { ...args, _: [], check: true });
 }
 
 async function projectConfig(context: ProjectContext, args: CommandArgs): Promise<GenerateConfig> {
@@ -155,9 +151,9 @@ async function applyFiles(
 ): Promise<void> {
   const check = args.check === true;
   const dryRun = args["dry-run"] === true;
-  const result = await applyGenerated(files, { root: context.root, check, dryRun });
+  const result = await new GeneratedWriter(context.root, { check, dryRun }).apply(files);
 
-  const details = formatReports(result);
+  const details = GeneratedWriter.format(result);
   if (details !== "") consola.log(details);
 
   if (check) {

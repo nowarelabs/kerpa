@@ -35,9 +35,7 @@ const problems = ProblemFactory.standard;
 
 function validate(input: unknown): Result<string> {
   if (typeof input !== "string") {
-    return Results.fail(
-      problems.problem("VALIDATION_ERROR", "Expected a string."),
-    );
+    return Results.fail(problems.problem("VALIDATION_ERROR", "Expected a string."));
   }
   return Results.ok(input);
 }

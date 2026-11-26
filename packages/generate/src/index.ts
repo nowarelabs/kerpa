@@ -5,55 +5,43 @@
 // seven CRUD services per table, transport-neutral RPC adapters, the registry,
 // the API facade and the relation graph.
 //
-// Generated files are committed. `applyGenerated` writes them, `check` proves
-// they are fresh, and the header states the schema fingerprint they came from.
+// Every behaviour is a class, one per file. Generated files are committed:
+// `GeneratedWriter` writes them, `check` proves they are fresh, and the header
+// states the schema fingerprint they came from.
 
-export {
-  DEFAULT_LAYOUT,
-  GenerateError,
-  apiGetter,
-  includedTables,
-  inferDefault,
-  inferNormaliser,
-  resolveConfig,
-  type GeneratedStrategy,
-  type GenerateConfig,
-  type ProjectLayout,
-  type ResolvedConfig,
-} from "./config.js";
-export { camel, pascal, quoteKey, snake } from "./naming.js";
-export { directoryOf, joinPath, relativeSpecifier } from "./paths.js";
-export { columnType, primaryKeyUnion, shapeTable, type TableShape } from "./table.js";
-export type { GeneratedFile } from "./types.js";
-export {
-  emitApiFile,
-  emitApiIndexFile,
-  emitCellFile,
-  emitNormalisersFile,
-  emitPlannerFile,
-  emitRegistryFile,
-  emitRegistryIndexFile,
-  emitRelationsFile,
-  emitRpcFile,
-  emitSchemaFile,
-  emitServiceFiles,
-  emitTableFile,
-  emitUseCaseFiles,
-  tableOperations,
-} from "./emit.js";
-export {
-  buildCell,
-  buildProject,
-  buildTable,
-  buildUseCase,
-  generatedTableNames,
-  verticalFiles,
-} from "./project.js";
-export {
-  applyGenerated,
-  formatReports,
-  type ApplyOptions,
-  type ApplyResult,
-  type FileReport,
-  type FileStatus,
-} from "./apply.js";
+export { ApiEmitter } from "./ApiEmitter.js";
+export { ApiIndexEmitter } from "./ApiIndexEmitter.js";
+export { Banner } from "./Banner.js";
+export { CellEmitter } from "./CellEmitter.js";
+export { ConfigResolver } from "./ConfigResolver.js";
+export { DefaultInference } from "./DefaultInference.js";
+export { Emitter } from "./Emitter.js";
+export { GenerateError } from "./GenerateError.js";
+export { GeneratedWriter } from "./GeneratedWriter.js";
+export { Naming } from "./Naming.js";
+export { NormaliserInference } from "./NormaliserInference.js";
+export { NormalisersEmitter } from "./NormalisersEmitter.js";
+export { Paths } from "./Paths.js";
+export { PlannerEmitter } from "./PlannerEmitter.js";
+export { ProjectBuilder } from "./ProjectBuilder.js";
+export { RegistryEmitter } from "./RegistryEmitter.js";
+export { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
+export { RelationsEmitter } from "./RelationsEmitter.js";
+export { RpcEmitter } from "./RpcEmitter.js";
+export { SchemaEmitter } from "./SchemaEmitter.js";
+export { ServiceEmitter } from "./ServiceEmitter.js";
+export { TableEmitter } from "./TableEmitter.js";
+export { TableOperations, type OperationFile, type TableOperation } from "./TableOperations.js";
+export { TableShape } from "./TableShape.js";
+export { UseCaseEmitter } from "./UseCaseEmitter.js";
+export type {
+  ApplyOptions,
+  ApplyResult,
+  FileReport,
+  FileStatus,
+  GenerateConfig,
+  GeneratedFile,
+  GeneratedStrategy,
+  ProjectLayout,
+  ResolvedConfig,
+} from "./types.js";

@@ -3,13 +3,8 @@
 // The file carries the fingerprint of its own tables. If the two disagree it
 // was edited by hand, and the reader refuses it.
 
-import { SchemaReader } from "./SchemaReader";
-import {
-  SchemaError,
-  type Schema,
-  type SchemaBody,
-  type TableSchema,
-} from "./types";
+import { SchemaReader } from "./SchemaReader.js";
+import { SchemaError, type Schema, type SchemaBody, type TableSchema } from "./types.js";
 
 export class JsonReader extends SchemaReader {
   private claimed: string | undefined;
@@ -30,20 +25,15 @@ export class JsonReader extends SchemaReader {
     }
 
     if (!JsonReader.isRecord(parsed) || !Array.isArray(parsed.tables)) {
-      throw new SchemaError(
-        "INVALID_SCHEMA",
-        'schema.json must have a "tables" array.',
-      );
+      throw new SchemaError("INVALID_SCHEMA", 'schema.json must have a "tables" array.');
     }
 
-    this.claimed =
-      typeof parsed.fingerprint === "string" ? parsed.fingerprint : undefined;
+    this.claimed = typeof parsed.fingerprint === "string" ? parsed.fingerprint : undefined;
     return { tables: parsed.tables as TableSchema[] };
   }
 
   protected override verify(schema: Schema): void {
-    if (this.claimed === undefined || this.claimed === schema.fingerprint)
-      return;
+    if (this.claimed === undefined || this.claimed === schema.fingerprint) return;
     throw new SchemaError(
       "STALE_FINGERPRINT",
       `schema.json says ${this.claimed} but its tables fingerprint to ${schema.fingerprint}. Regenerate the file instead of editing it.`,

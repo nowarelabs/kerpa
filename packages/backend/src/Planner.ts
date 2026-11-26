@@ -7,21 +7,21 @@
 // The planner composes the stages that each do one thing: `WriteGate`,
 // `TableInput`, `GeneratedDefaults`, `TableNormaliser` and `QueryPlanner`.
 
-import { GeneratedDefaults } from "./GeneratedDefaults";
-import { NormaliserRegistry } from "./NormaliserRegistry";
-import { PageWindow } from "./PageWindow";
-import { PlanStage } from "./PlanStage";
-import { QueryPlanner } from "./QueryPlanner";
-import { Results } from "./Results";
-import { SqlIdentifier } from "./SqlIdentifier";
-import type { SqlValue } from "./SqlTypes";
-import { TableInput } from "./TableInput";
-import { TableNormaliser } from "./TableNormaliser";
-import { Ulid } from "./Ulid";
-import { WriteGate } from "./WriteGate";
-import type { Plan, PlannerOptions, QueryPlans } from "./plans";
-import type { QueryInput, TableMeta } from "./table";
-import type { Result } from "./types";
+import { GeneratedDefaults } from "./GeneratedDefaults.js";
+import { NormaliserRegistry } from "./NormaliserRegistry.js";
+import { PageWindow } from "./PageWindow.js";
+import { PlanStage } from "./PlanStage.js";
+import { QueryPlanner } from "./QueryPlanner.js";
+import { Results } from "./Results.js";
+import { SqlIdentifier } from "./SqlIdentifier.js";
+import type { SqlValue } from "./SqlTypes.js";
+import { TableInput } from "./TableInput.js";
+import { TableNormaliser } from "./TableNormaliser.js";
+import { Ulid } from "./Ulid.js";
+import { WriteGate } from "./WriteGate.js";
+import type { Plan, PlannerOptions, QueryPlans } from "./plans.js";
+import type { QueryInput, TableMeta } from "./table.js";
+import type { Result } from "./types.js";
 
 export class Planner extends PlanStage {
   /** The default planner: built-in normalisers, no blocked writes. */
@@ -46,9 +46,7 @@ export class Planner extends PlanStage {
       options.id ?? (() => Ulid.generate()),
       options.now ?? (() => Date.now()),
     );
-    this.normaliser = new TableNormaliser(
-      options.normalisers ?? NormaliserRegistry.builtIn,
-    );
+    this.normaliser = new TableNormaliser(options.normalisers ?? NormaliserRegistry.builtIn);
     this.query = new QueryPlanner(this.normaliser, window);
   }
 
@@ -76,10 +74,7 @@ export class Planner extends PlanStage {
     const complete = table.complete(normalised.value);
     if (!complete.ok) return complete;
     if (keys.value.length === 0) {
-      return this.reject(
-        "VALIDATION_ERROR",
-        `${meta.name}: no columns to insert.`,
-      );
+      return this.reject("VALIDATION_ERROR", `${meta.name}: no columns to insert.`);
     }
 
     return Results.ok({
@@ -123,26 +118,17 @@ export class Planner extends PlanStage {
       );
     }
     if (keys.value.length === 0) {
-      return this.reject(
-        "VALIDATION_ERROR",
-        `${meta.name}: no columns to update.`,
-      );
+      return this.reject("VALIDATION_ERROR", `${meta.name}: no columns to update.`);
     }
 
-    const normalised = this.normaliser.row(
-      meta,
-      patch as Record<string, unknown>,
-    );
+    const normalised = this.normaliser.row(meta, patch as Record<string, unknown>);
     if (!normalised.ok) return normalised;
 
     return Results.ok({
       sql: `UPDATE ${SqlIdentifier.quote(meta.name)}
                SET ${keys.value.map((name) => `${SqlIdentifier.quote(name)} = ?`).join(", ")}
              WHERE ${SqlIdentifier.quote(key)} = ? RETURNING *`,
-      args: [
-        ...keys.value.map((name) => normalised.value[name] as SqlValue),
-        value.value,
-      ],
+      args: [...keys.value.map((name) => normalised.value[name] as SqlValue), value.value],
     });
   }
 
@@ -167,25 +153,16 @@ export class Planner extends PlanStage {
 
     const key = table.primaryKey;
     if (!keys.value.includes(key)) {
-      return this.rejectField(
-        key,
-        "MISSING_REQUIRED_FIELD",
-        `"${key}" is required for an upsert.`,
-      );
+      return this.rejectField(key, "MISSING_REQUIRED_FIELD", `"${key}" is required for an upsert.`);
     }
 
     // Defaults only seed the INSERT side; an existing row keeps its created_at
     // and any other generated column.
-    const updates = keys.value.filter(
-      (name) => name !== key && !generated.includes(name),
-    );
+    const updates = keys.value.filter((name) => name !== key && !generated.includes(name));
     const quotedKey = SqlIdentifier.quote(key);
     const conflict = updates.length
       ? updates
-          .map(
-            (name) =>
-              `${SqlIdentifier.quote(name)} = excluded.${SqlIdentifier.quote(name)}`,
-          )
+          .map((name) => `${SqlIdentifier.quote(name)} = excluded.${SqlIdentifier.quote(name)}`)
           .join(", ")
       : `${quotedKey} = excluded.${quotedKey}`;
 
@@ -232,8 +209,7 @@ export class Planner extends PlanStage {
     const value = table.value(normalised.value, "value");
     if (!value.ok) return value;
 
-    const match =
-      value.value === null ? `${column.value} IS NULL` : `${column.value} = ?`;
+    const match = value.value === null ? `${column.value} IS NULL` : `${column.value} = ?`;
     return Results.ok({
       sql: `SELECT * FROM ${SqlIdentifier.quote(meta.name)}
              WHERE ${match}
@@ -244,10 +220,7 @@ export class Planner extends PlanStage {
   }
 
   /** Count + page query for equality filters and a whitelisted ORDER BY. */
-  queryPlans<Row>(
-    meta: TableMeta,
-    input: QueryInput<Row> | null | undefined,
-  ): Result<QueryPlans> {
+  queryPlans<Row>(meta: TableMeta, input: QueryInput<Row> | null | undefined): Result<QueryPlans> {
     return this.query.plan(meta, input);
   }
 }

@@ -1,10 +1,10 @@
 // Reads what sits between the parentheses of CREATE TABLE: column definitions
 // and table constraints.
 
-import { ColumnParser } from "./ColumnParser";
-import { ForeignKeyParser } from "./ForeignKeyParser";
-import type { SqlSource } from "./SqlSource";
-import type { ColumnSchema, ForeignKeySchema, TableSchema } from "./types";
+import { ColumnParser } from "./ColumnParser.js";
+import { ForeignKeyParser } from "./ForeignKeyParser.js";
+import type { SqlSource } from "./SqlSource.js";
+import type { ColumnSchema, ForeignKeySchema, TableSchema } from "./types.js";
 
 export class TableBodyParser {
   constructor(
@@ -24,9 +24,7 @@ export class TableBodyParser {
       if (!segment.text.trim()) continue;
 
       const rest = this.withoutConstraintName(segment);
-      const keyword = /^(primary\s+key|unique|foreign\s+key|check)\b/i.exec(
-        rest.masked,
-      );
+      const keyword = /^(primary\s+key|unique|foreign\s+key|check)\b/i.exec(rest.masked);
 
       if (keyword) {
         const kind = keyword[1]!.toLowerCase().replace(/\s+/g, " ");
@@ -53,14 +51,11 @@ export class TableBodyParser {
         });
       }
       if (parsed.unique) uniques.push([parsed.column.name]);
-      if (parsed.column.primaryKey && primaryKey.length === 0)
-        primaryKey = [parsed.column.name];
+      if (parsed.column.primaryKey && primaryKey.length === 0) primaryKey = [parsed.column.name];
     }
 
     if (primaryKey.length === 0) {
-      primaryKey = columns
-        .filter((column) => column.primaryKey)
-        .map((column) => column.name);
+      primaryKey = columns.filter((column) => column.primaryKey).map((column) => column.name);
     }
     for (const column of columns) {
       column.primaryKey = primaryKey.includes(column.name);

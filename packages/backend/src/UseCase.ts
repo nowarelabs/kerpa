@@ -6,6 +6,6 @@
 // does not know which transport will call it. Every public method returns
 // through `run`, so an unexpected throw becomes a problem, not a rejection.
 
-import { Guarded } from "./Guarded";
+import { Guarded } from "./Guarded.js";
 
 export abstract class UseCase extends Guarded {}

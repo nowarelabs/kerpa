@@ -1,7 +1,7 @@
 // What planners produce and accept.
 
-import type { NormaliserRegistry } from "./NormaliserRegistry";
-import type { SqlValue } from "./SqlTypes";
+import type { NormaliserRegistry } from "./NormaliserRegistry.js";
+import type { SqlValue } from "./SqlTypes.js";
 
 export interface Plan {
   sql: string;

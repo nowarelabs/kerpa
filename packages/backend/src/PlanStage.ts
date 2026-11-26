@@ -4,10 +4,10 @@
 // document instead of a throw. This class holds the one thing they share: how a
 // rejection is built.
 
-import type { DefaultProblemCode } from "./DefaultProblems";
-import { ProblemFactory } from "./ProblemFactory";
-import { Results } from "./Results";
-import type { ProblemFieldError, Result } from "./types";
+import type { DefaultProblemCode } from "./DefaultProblems.js";
+import { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import type { ProblemFieldError, Result } from "./types.js";
 
 export abstract class PlanStage {
   constructor(
@@ -20,9 +20,7 @@ export abstract class PlanStage {
     detail: string,
     errors?: ProblemFieldError[],
   ): Result<T> {
-    return Results.fail(
-      this.problems.problem(code, detail, errors ? { errors } : {}),
-    );
+    return Results.fail(this.problems.problem(code, detail, errors ? { errors } : {}));
   }
 
   /** A failed Result with one field error. `detail` defaults to the summary. */
@@ -32,8 +30,6 @@ export abstract class PlanStage {
     summary: string,
     detail: string = summary,
   ): Result<T> {
-    return this.reject(code, summary, [
-      this.problems.fieldProblem(field, code, detail),
-    ]);
+    return this.reject(code, summary, [this.problems.fieldProblem(field, code, detail)]);
   }
 }

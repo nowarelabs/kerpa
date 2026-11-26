@@ -2,9 +2,9 @@
 //
 // A fingerprint lets generated files state which schema produced them.
 
-import { Fnv1a64 } from "./Fnv1a64Bit";
-import { SchemaNormalizer } from "./SchemaNormalizer";
-import type { Schema, SchemaBody } from "./types";
+import { Fnv1a64 } from "./Fnv1a64Bit.js";
+import { SchemaNormalizer } from "./SchemaNormalizer.js";
+import type { Schema, SchemaBody } from "./types.js";
 
 export class SchemaFingerprint {
   static canonicalJson(body: SchemaBody): string {

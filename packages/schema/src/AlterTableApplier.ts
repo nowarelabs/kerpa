@@ -58,7 +58,8 @@ export class AlterTableApplier {
     table.uniques = table.uniques.filter((unique) => !unique.includes(column));
     table.indexes = table.indexes.filter((index) => !index.columns.includes(column));
     table.foreignKeys = table.foreignKeys.filter(
-      (foreignKey) => !foreignKey.columns.includes(column) && !foreignKey.toColumns.includes(column),
+      (foreignKey) =>
+        !foreignKey.columns.includes(column) && !foreignKey.toColumns.includes(column),
     );
     return true;
   }

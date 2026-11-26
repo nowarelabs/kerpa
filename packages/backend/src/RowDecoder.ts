@@ -1,6 +1,6 @@
 // Turns positional driver rows into plain objects keyed by column name.
 
-import type { ResultSet, Row, RowObject } from "./SqlTypes";
+import type { ResultSet, Row, RowObject } from "./SqlTypes.js";
 
 export class RowDecoder {
   static object<T = RowObject>(columns: string[], row: Row): T {

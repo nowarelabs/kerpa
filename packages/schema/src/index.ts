@@ -8,26 +8,18 @@
 // Everything is JSON-serialisable and deterministic. A fingerprint over the
 // canonical form lets generated files state which schema produced them.
 
-export { Affinity } from "./Affinity";
-export { DatabaseReader } from "./DatabaseReader";
-export { DdlReader } from "./DdlReader";
-export { JsonReader } from "./JsonReader";
-export {
-  RelationGraph,
-  type RelationEdge,
-  type RelationStep,
-} from "./RelationGraph";
-export {
-  SchemaDiffer,
-  type DifferenceKind,
-  type SchemaDifference,
-} from "./SchemaDiffer";
-export { SchemaFingerprint } from "./SchemaFingerprint";
-export { SchemaNormalizer } from "./SchemaNormalizer";
-export { SchemaReader } from "./SchemaReader";
-export type { SchemaSource } from "./SchemaSource";
-export { SqliteDatabase } from "./SqliteDatabase";
-export { SqliteFileReader } from "./SqliteFileReader";
+export { Affinity } from "./Affinity.js";
+export { DatabaseReader } from "./DatabaseReader.js";
+export { DdlReader } from "./DdlReader.js";
+export { JsonReader } from "./JsonReader.js";
+export { RelationGraph, type RelationEdge, type RelationStep } from "./RelationGraph.js";
+export { SchemaDiffer, type DifferenceKind, type SchemaDifference } from "./SchemaDiffer.js";
+export { SchemaFingerprint } from "./SchemaFingerprint.js";
+export { SchemaNormalizer } from "./SchemaNormalizer.js";
+export { SchemaReader } from "./SchemaReader.js";
+export type { SchemaSource } from "./SchemaSource.js";
+export { SqliteDatabase } from "./SqliteDatabase.js";
+export { SqliteFileReader } from "./SqliteFileReader.js";
 export {
   SchemaError,
   SchemaLookup,
@@ -38,4 +30,4 @@ export {
   type SchemaBody,
   type SqlAffinity,
   type TableSchema,
-} from "./types";
+} from "./types.js";

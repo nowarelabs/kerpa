@@ -1,8 +1,8 @@
 // Reads REFERENCES clauses: the inline form on a column and the table-level
 // `FOREIGN KEY (...) REFERENCES ...` form.
 
-import type { SqlSource } from "./SqlSource";
-import type { ForeignKeySchema } from "./types";
+import type { SqlSource } from "./SqlSource.js";
+import type { ForeignKeySchema } from "./types.js";
 
 interface Target {
   table: string;
@@ -40,9 +40,7 @@ export class ForeignKeyParser {
     const references = /\breferences\b/i.exec(masked.slice(close + 1));
     if (!references) return null;
 
-    const target = this.target(
-      close + 1 + references.index + references[0].length,
-    );
+    const target = this.target(close + 1 + references.index + references[0].length);
     if (!target) return null;
 
     return this.build(columns, target);
@@ -80,10 +78,7 @@ export class ForeignKeyParser {
     };
   }
 
-  private static action(
-    tail: string,
-    verb: "delete" | "update",
-  ): string | null {
+  private static action(tail: string, verb: "delete" | "update"): string | null {
     const match = new RegExp(
       `\\bon\\s+${verb}\\s+(cascade|restrict|set\\s+null|set\\s+default|no\\s+action)`,
       "i",

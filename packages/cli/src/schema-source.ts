@@ -13,10 +13,10 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 import {
-  parseSchemaFiles,
-  parseSchemaJson,
-  readSqliteSchema,
-  schemaJson,
+  DdlReader,
+  JsonReader,
+  SchemaFingerprint,
+  SqliteFileReader,
   type Schema,
 } from "@kerpa/schema";
 
@@ -48,7 +48,8 @@ export async function readCommittedSchema(
   const absolute = resolve(context.root, path);
 
   try {
-    return { schema: parseSchemaJson(await readFile(absolute, "utf8")), source: path };
+    const schema = await new JsonReader(await readFile(absolute, "utf8")).read();
+    return { schema, source: path };
   } catch (error) {
     if (errorCode(error) === "ENOENT") return null;
     throw error;
@@ -62,7 +63,10 @@ export async function readSchemaFromSource(
 ): Promise<SchemaWithSource> {
   if (config.database !== undefined) {
     const absolute = resolve(context.root, config.database);
-    return { schema: await readSqliteSchema(absolute), source: config.database };
+    return {
+      schema: await new SqliteFileReader(absolute).read(),
+      source: config.database,
+    };
   }
 
   const entries = config.sql ?? [DEFAULT_MIGRATIONS];
@@ -75,7 +79,7 @@ export async function readSchemaFromSource(
   }
 
   return {
-    schema: parseSchemaFiles(files),
+    schema: await DdlReader.fromFiles(files).read(),
     source: files.map((file) => file.name).join(", "),
   };
 }
@@ -96,7 +100,7 @@ export async function loadSchema(
 
 /** The canonical JSON for a schema, ready to write or compare. */
 export function canonicalSchemaFile(schema: Schema): string {
-  return schemaJson(schema);
+  return SchemaFingerprint.toJson(schema);
 }
 
 async function collectSql(

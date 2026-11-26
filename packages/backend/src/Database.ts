@@ -3,10 +3,10 @@
 // Every method returns a Result. Database failures are mapped to RFC 9457
 // problem documents, so callers never receive an exception.
 
-import { BaseExecutor } from "./BaseExecutor";
-import { Guard } from "./Guard";
-import type { InStatement, ResultSet, SqlClient, SqlValue } from "./SqlTypes";
-import type { Result } from "./types";
+import { BaseExecutor } from "./BaseExecutor.js";
+import { Guard } from "./Guard.js";
+import type { InStatement, ResultSet, SqlClient, SqlValue } from "./SqlTypes.js";
+import type { Result } from "./types.js";
 
 export class Database extends BaseExecutor {
   readonly client: SqlClient;

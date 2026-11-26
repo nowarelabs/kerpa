@@ -1,7 +1,7 @@
 // The codes every Kerpa project gets. The catalog is data, not policy:
 // applications extend it by building their own `ProblemFactory`.
 
-import type { ProblemDefinition } from "./types";
+import type { ProblemDefinition } from "./types.js";
 
 export class DefaultProblems {
   static readonly prefix = "https://kerpa.dev/problems/";

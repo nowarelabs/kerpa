@@ -6,20 +6,15 @@
 // projects without a migrated database; `DatabaseReader` is the accurate
 // source when a database exists.
 
-import { AlterTableApplier } from "./AlterTableApplier";
-import { IndexStatements } from "./IndexStatements";
-import { SchemaReader } from "./SchemaReader";
-import { SqlSource } from "./SqlSource";
-import { TableBodyParser } from "./TableBodyParser";
-import { SchemaError, type SchemaBody, type TableSchema } from "./types";
+import { AlterTableApplier } from "./AlterTableApplier.js";
+import { IndexStatements } from "./IndexStatements.js";
+import { SchemaReader } from "./SchemaReader.js";
+import { SqlSource } from "./SqlSource.js";
+import { TableBodyParser } from "./TableBodyParser.js";
+import { SchemaError, type SchemaBody, type TableSchema } from "./types.js";
 
 interface DdlStatement {
-  kind:
-    | "create-table"
-    | "drop-table"
-    | "alter-table"
-    | "create-index"
-    | "drop-index";
+  kind: "create-table" | "drop-table" | "alter-table" | "create-index" | "drop-index";
   /** The offset just past the statement's leading keywords. */
   after: number;
   unique: boolean;
@@ -92,25 +87,16 @@ export class DdlReader extends SchemaReader {
 
     const { name, end } = source.readQualifiedName(pos);
     if (!name) {
-      throw new SchemaError(
-        "INVALID_TABLE",
-        "CREATE TABLE is missing a table name.",
-      );
+      throw new SchemaError("INVALID_TABLE", "CREATE TABLE is missing a table name.");
     }
 
     const open = source.masked.indexOf("(", end);
     if (open === -1) {
-      throw new SchemaError(
-        "INVALID_TABLE",
-        `CREATE TABLE ${name} has no column list.`,
-      );
+      throw new SchemaError("INVALID_TABLE", `CREATE TABLE ${name} has no column list.`);
     }
     const close = source.matchingParen(open);
     if (close === -1) {
-      throw new SchemaError(
-        "INVALID_TABLE",
-        `CREATE TABLE ${name} has an unclosed column list.`,
-      );
+      throw new SchemaError("INVALID_TABLE", `CREATE TABLE ${name} has an unclosed column list.`);
     }
 
     const suffix = source.text.slice(close + 1, source.statementEnd(close));
@@ -122,11 +108,7 @@ export class DdlReader extends SchemaReader {
     ).parse();
   }
 
-  private dropTable(
-    source: SqlSource,
-    tables: Map<string, TableSchema>,
-    after: number,
-  ): void {
+  private dropTable(source: SqlSource, tables: Map<string, TableSchema>, after: number): void {
     let pos = source.skipSpace(after);
     const ifExists = /^if\s+exists\b/i.exec(source.masked.slice(pos));
     if (ifExists) pos += ifExists[0].length;
@@ -136,10 +118,8 @@ export class DdlReader extends SchemaReader {
   }
 
   private static kindOf(keyword: string): DdlStatement["kind"] {
-    if (keyword.startsWith("create") && keyword.includes("table"))
-      return "create-table";
-    if (keyword.startsWith("drop") && keyword.includes("table"))
-      return "drop-table";
+    if (keyword.startsWith("create") && keyword.includes("table")) return "create-table";
+    if (keyword.startsWith("drop") && keyword.includes("table")) return "drop-table";
     if (keyword.startsWith("alter")) return "alter-table";
     if (keyword.startsWith("create")) return "create-index";
     return "drop-index";

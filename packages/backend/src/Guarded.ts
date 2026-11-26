@@ -4,9 +4,9 @@
 // through the guard, so an unexpected throw becomes an RFC 9457 problem instead
 // of a rejected RPC call.
 
-import type { Database } from "./Database";
-import { Guard } from "./Guard";
-import type { Result } from "./types";
+import type { Database } from "./Database.js";
+import { Guard } from "./Guard.js";
+import type { Result } from "./types.js";
 
 export abstract class Guarded {
   protected readonly db: Database;
