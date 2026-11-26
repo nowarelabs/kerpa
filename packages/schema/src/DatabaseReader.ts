@@ -1,0 +1,53 @@
+// Reads the canonical model from a live SQLite database.
+//
+// A migrated database is the accurate schema. `DdlReader` is the portable
+// fallback for CI and for projects that do not keep a database on disk.
+
+import type { SchemaSource } from "./SchemaSource.js";
+import { SchemaReader } from "./SchemaReader.js";
+import { TableIntrospector } from "./TableIntrospector.js";
+import type { SchemaBody, TableSchema } from "./types.js";
+
+interface ObjectRow {
+  name: string;
+  sql: string | null;
+}
+
+export class DatabaseReader extends SchemaReader {
+  constructor(private readonly source: SchemaSource) {
+    super();
+  }
+
+  override async load(): Promise<SchemaBody> {
+    const objects = await this.source.all<ObjectRow>(
+      `SELECT name, sql FROM sqlite_master
+        WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+        ORDER BY name`,
+    );
+
+    const introspector = new TableIntrospector(this.source);
+    const tables: TableSchema[] = [];
+    for (const object of objects) {
+      tables.push(await introspector.introspect(object.name, object.sql ?? ""));
+    }
+
+    this.resolveImplicitTargets(tables);
+    return { tables };
+  }
+
+  /**
+   * `foreign_key_list` leaves `to` null when the reference names no column:
+   * SQLite then targets the referenced table's primary key.
+   */
+  private resolveImplicitTargets(tables: TableSchema[]): void {
+    const byName = new Map(tables.map((table) => [table.name, table]));
+
+    for (const table of tables) {
+      for (const foreignKey of table.foreignKeys) {
+        if (foreignKey.toColumns.length > 0) continue;
+        const target = byName.get(foreignKey.table);
+        if (target) foreignKey.toColumns = [...target.primaryKey];
+      }
+    }
+  }
+}

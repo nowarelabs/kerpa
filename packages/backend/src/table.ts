@@ -1,0 +1,42 @@
+// Metadata the generated table modules carry.
+//
+// `TableMeta` is data, not behaviour: the SQL planner reads it, and a
+// normaliser is named by a tag rather than stored as a function. That keeps
+// generated modules diffable and lets the application own the registry.
+
+/** A value the planner generates when the caller omits a column. */
+export type GeneratedValue = "ulid" | "now";
+
+export interface TableMeta {
+  name: string;
+  primaryKey: string[];
+  columns: string[];
+  nullable: string[];
+  /**
+   * Columns filled in by create/upsert when the caller omits them. Generated
+   * values seed inserts only; an upsert never overwrites an existing row's
+   * `created_at`.
+   */
+  defaults: Record<string, GeneratedValue>;
+  /**
+   * Column -> normaliser tag. The planner applies these before binding a
+   * create, update, upsert or equality filter, so every writer and lookup
+   * agrees on the stored form.
+   */
+  normalisers?: Record<string, string>;
+}
+
+export interface QueryInput<Row> {
+  where?: Partial<Row>;
+  orderBy?: (keyof Row & string) | { column: keyof Row & string; direction?: "asc" | "desc" };
+  limit?: number;
+  offset?: number;
+}
+
+export interface Page<Row> {
+  rows: Row[];
+  total: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}

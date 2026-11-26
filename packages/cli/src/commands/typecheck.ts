@@ -17,11 +17,6 @@ export class TypecheckCommand extends BaseCommand {
     await new TypesCommand().run(context, args);
 
     consola.start("Type-checking");
-    await new Runner(context).exec("tsc", [
-      "--noEmit",
-      "--runExternalCode",
-      "-p",
-      "tsconfig.json",
-    ]);
+    await new Runner(context).exec("tsc", ["--noEmit", "--runExternalCode", "-p", "tsconfig.json"]);
   }
 }

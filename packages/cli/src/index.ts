@@ -14,9 +14,11 @@ import { BuildCommand } from "./commands/build.js";
 import { CheckCommand } from "./commands/check.js";
 import { ClientCommand } from "./commands/client.js";
 import { CssCommand } from "./commands/css.js";
+import { DbCommand } from "./commands/db.js";
 import { DevCommand } from "./commands/dev.js";
 import { DocsCommand } from "./commands/docs.js";
 import { FmtCommand } from "./commands/fmt.js";
+import { GenerateCommand } from "./commands/generate.js";
 import { LintCommand } from "./commands/lint.js";
 import { ServerCommand } from "./commands/server.js";
 import { StartCommand } from "./commands/start.js";
@@ -33,6 +35,8 @@ const commands: BaseCommand[] = [
   new ClientCommand(),
   new ServerCommand(),
   new CssCommand(),
+  new DbCommand(),
+  new GenerateCommand(),
   new CheckCommand(),
   new FmtCommand(),
   new LintCommand(),
@@ -40,9 +44,9 @@ const commands: BaseCommand[] = [
 ];
 
 /** This package's version, read from the manifest next to the built files. */
-const manifest = parseJSON(
-  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-) as { version: string };
+const manifest = parseJSON(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+  version: string;
+};
 
 const version: string = manifest.version;
 
@@ -53,9 +57,7 @@ export async function main(): Promise<void> {
       description: "Build, check and run a Kerpa project.",
       version,
     },
-    subCommands: Object.fromEntries(
-      commands.map((command) => [command.name, command.toCitty()]),
-    ),
+    subCommands: Object.fromEntries(commands.map((command) => [command.name, command.toCitty()])),
   });
 
   await runMain(root);

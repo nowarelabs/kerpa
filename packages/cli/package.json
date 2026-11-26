@@ -4,7 +4,6 @@
   "private": true,
   "description": "The Kerpa command line. One front door to build, check and run a Kerpa project.",
   "license": "UNLICENSED",
-  "type": "module",
   "bin": {
     "kerpa": "./bin/kerpa"
   },
@@ -12,6 +11,7 @@
     "bin",
     "dist"
   ],
+  "type": "module",
   "scripts": {
     "build": "mkdist --ext js",
     "prepare": "mkdist --ext js",
@@ -19,6 +19,8 @@
   },
   "dependencies": {
     "@kerpa/content-mapper": "workspace:*",
+    "@kerpa/generate": "workspace:*",
+    "@kerpa/schema": "workspace:*",
     "@kerpa/typedoc": "workspace:*",
     "citty": "catalog:",
     "confbox": "catalog:",
@@ -27,6 +29,7 @@
     "vite-plus": "catalog:"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "mkdist": "catalog:",
     "typescript": "catalog:"
   }

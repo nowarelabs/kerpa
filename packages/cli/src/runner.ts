@@ -28,11 +28,7 @@ export class Runner {
   }
 
   /** Start a long-lived tool and hand the process back to the caller. */
-  start(
-    name: string,
-    args: string[] = [],
-    env?: Record<string, string>,
-  ): ChildProcess {
+  start(name: string, args: string[] = [], env?: Record<string, string>): ChildProcess {
     const bin = this.context.bin(name) ?? shippedTool(name) ?? name;
     const child = spawn(bin, args, {
       cwd: this.context.root,

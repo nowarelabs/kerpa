@@ -37,6 +37,9 @@ export abstract class BaseCommand {
   /** Flags and positionals, straight through to citty. */
   readonly args: ArgsDef = {};
 
+  /** Nested commands, for a command that groups related work. */
+  readonly subcommands: BaseCommand[] = [];
+
   /** `BuildCommand` becomes `kerpa build`. */
   get name(): string {
     return kebabCase(this.constructor.name.replace(/Command$/, ""));
@@ -56,6 +59,12 @@ export abstract class BaseCommand {
           description: "Project root, defaults to the current directory.",
         },
       },
+      subCommands:
+        this.subcommands.length === 0
+          ? undefined
+          : Object.fromEntries(
+              this.subcommands.map((command) => [command.name, command.toCitty()]),
+            ),
       run: async ({ args }) => {
         const context = loadContext(args.root);
         try {

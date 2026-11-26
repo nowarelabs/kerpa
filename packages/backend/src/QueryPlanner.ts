@@ -1,0 +1,129 @@
+// Count + page queries: equality filters and a whitelisted ORDER BY.
+
+import type { DefaultProblemCode } from "./DefaultProblems";
+import { PageWindow } from "./PageWindow";
+import { PlanStage } from "./PlanStage";
+import type { ProblemFactory } from "./ProblemFactory";
+import { Results } from "./Results";
+import { RpcInput } from "./RpcInput";
+import { SqlIdentifier } from "./SqlIdentifier";
+import type { SqlValue } from "./SqlTypes";
+import { TableInput } from "./TableInput";
+import { TableNormaliser } from "./TableNormaliser";
+import type { QueryPlans } from "./plans";
+import type { QueryInput, TableMeta } from "./table";
+import type { Result } from "./types";
+
+interface Filter {
+  sql: string;
+  args: SqlValue[];
+}
+
+export class QueryPlanner extends PlanStage {
+  constructor(
+    private readonly normaliser: TableNormaliser,
+    private readonly window: PageWindow,
+    problems?: ProblemFactory<DefaultProblemCode>,
+  ) {
+    super(problems);
+  }
+
+  plan<Row>(
+    meta: TableMeta,
+    input: QueryInput<Row> | null | undefined,
+  ): Result<QueryPlans> {
+    const table = new TableInput(meta, this.problems);
+
+    const object = table.object(input ?? {}, "input");
+    if (!object.ok) return object;
+
+    const filter = this.filter(meta, table, object.value.where);
+    if (!filter.ok) return filter;
+
+    const order = this.order(table, object.value.orderBy);
+    if (!order.ok) return order;
+
+    const limit = this.window.limit(object.value.limit);
+    if (!limit.ok) return limit;
+    const offset = this.window.offset(object.value.offset);
+    if (!offset.ok) return offset;
+
+    const from = SqlIdentifier.quote(meta.name);
+    return Results.ok({
+      countSql: `SELECT COUNT(*) AS total FROM ${from}${filter.value.sql}`,
+      countArgs: filter.value.args,
+      selectSql: `SELECT * FROM ${from}${filter.value.sql}${order.value} LIMIT ? OFFSET ?`,
+      selectArgs: [...filter.value.args, limit.value, offset.value],
+      limit: limit.value,
+      offset: offset.value,
+    });
+  }
+
+  private filter(
+    meta: TableMeta,
+    table: TableInput,
+    where: unknown,
+  ): Result<Filter> {
+    const names = table.columns(where, "where");
+    if (!names.ok) return names;
+
+    const row = (where ?? {}) as Record<string, unknown>;
+    const parts: string[] = [];
+    const args: SqlValue[] = [];
+
+    for (const name of names.value) {
+      const normalised = this.normaliser.value(meta, name, row[name]);
+      if (!normalised.ok) return normalised;
+
+      const value = table.value(normalised.value, name);
+      if (!value.ok) return value;
+
+      if (value.value === null) {
+        parts.push(`${SqlIdentifier.quote(name)} IS NULL`);
+      } else {
+        parts.push(`${SqlIdentifier.quote(name)} = ?`);
+        args.push(value.value);
+      }
+    }
+
+    return Results.ok({
+      sql: parts.length ? ` WHERE ${parts.join(" AND ")}` : "",
+      args,
+    });
+  }
+
+  private order(table: TableInput, orderBy: unknown): Result<string> {
+    if (orderBy === undefined) {
+      return Results.ok(
+        ` ORDER BY ${SqlIdentifier.quote(table.primaryKey)} ASC`,
+      );
+    }
+
+    const column =
+      typeof orderBy === "string"
+        ? orderBy
+        : RpcInput.isRecord(orderBy)
+          ? orderBy.column
+          : undefined;
+    const direction =
+      typeof orderBy === "string"
+        ? "asc"
+        : RpcInput.isRecord(orderBy)
+          ? (orderBy.direction ?? "asc")
+          : undefined;
+
+    const quoted = table.column(column);
+    if (!quoted.ok) return quoted;
+
+    if (direction !== "asc" && direction !== "desc") {
+      return this.rejectField(
+        "orderBy.direction",
+        "VALIDATION_ERROR",
+        `"orderBy.direction" must be "asc" or "desc".`,
+        'Expected "asc" or "desc".',
+      );
+    }
+
+    return Results.ok(` ORDER BY ${quoted.value} ${direction.toUpperCase()}`);
+  }
+}
