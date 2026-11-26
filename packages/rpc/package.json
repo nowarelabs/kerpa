@@ -1,0 +1,26 @@
+{
+  "name": "@kerpa/rpc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Network-backed transport: one lazy RPC session, envelope decoding, typed calls, cancellation and reconnect.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kerpa/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

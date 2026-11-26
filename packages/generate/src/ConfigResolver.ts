@@ -26,6 +26,8 @@ export class ConfigResolver {
     registryIndexFile: "src/services/registry.ts",
     apiFile: "src/api.generated.ts",
     apiIndexFile: "src/api.ts",
+    clientFile: "src/client.generated.ts",
+    clientIndexFile: "src/client.ts",
   };
 
   static readonly defaultTags = ["text", "email", "sku", "phone"];
@@ -50,6 +52,7 @@ export class ConfigResolver {
       schema: config.schema,
       layout,
       backendImport: config.backendImport ?? "@kerpa/backend",
+      clientPrefix: ConfigResolver.prefix(config.clientPrefix),
       normaliserTags: tags,
       normaliser: (table, column) => normaliser(table, column) ?? null,
       defaults: (table, column) => defaults(table, column) ?? null,
@@ -68,6 +71,21 @@ export class ConfigResolver {
       if (config.include !== undefined && !config.include.includes(table.name)) return false;
       return true;
     });
+  }
+
+  private static prefix(value: string | undefined): string {
+    const raw = (value ?? "").trim().replace(/\.+$/, "");
+    if (raw === "") return "";
+
+    const segment = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+    if (!raw.split(".").every((part) => segment.test(part))) {
+      throw new GenerateError(
+        "INVALID_CLIENT_PREFIX",
+        `clientPrefix ${JSON.stringify(value)} must be dotted identifiers.`,
+      );
+    }
+
+    return raw;
   }
 
   private static assertSchema(schema: Schema): void {

@@ -4,9 +4,8 @@
 // private database is kept so a project subclass can hand it to a use case or
 // cell without threading it through again.
 
-import { Paths } from "./Paths.js";
-import { GenerateError } from "./GenerateError.js";
 import { Emitter } from "./Emitter.js";
+import { Paths } from "./Paths.js";
 import type { GeneratedFile, ResolvedConfig } from "./types.js";
 import type { TableShape } from "./TableShape.js";
 
@@ -20,7 +19,7 @@ export class ApiEmitter extends Emitter {
 
   emit(): GeneratedFile[] {
     const active = this.shapes.filter((shape) => shape.supportsQuery);
-    this.assertUniqueGetters(active);
+    this.assertUniqueGetters(active, "API");
 
     const imports = active
       .map(
@@ -69,19 +68,5 @@ ${getters.length > 0 ? `\n${getters}\n` : ""}}
 `;
 
     return [{ path: this.config.layout.apiFile, content }];
-  }
-
-  private assertUniqueGetters(shapes: TableShape[]): void {
-    const seen = new Map<string, string>();
-    for (const shape of shapes) {
-      const existing = seen.get(shape.getter);
-      if (existing !== undefined) {
-        throw new GenerateError(
-          "GETTER_COLLISION",
-          `Tables ${existing} and ${shape.table.name} both produce the API getter "${shape.getter}".`,
-        );
-      }
-      seen.set(shape.getter, shape.table.name);
-    }
   }
 }

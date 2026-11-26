@@ -13,6 +13,8 @@ export { ApiEmitter } from "./ApiEmitter.js";
 export { ApiIndexEmitter } from "./ApiIndexEmitter.js";
 export { Banner } from "./Banner.js";
 export { CellEmitter } from "./CellEmitter.js";
+export { ClientEmitter } from "./ClientEmitter.js";
+export { ClientIndexEmitter } from "./ClientIndexEmitter.js";
 export { ConfigResolver } from "./ConfigResolver.js";
 export { DefaultInference } from "./DefaultInference.js";
 export { Emitter } from "./Emitter.js";

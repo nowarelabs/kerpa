@@ -1,0 +1,23 @@
+{
+  "name": "@kerpa/queue",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serializable client mutation queue with idempotency, backoff, offline gating and dead letters.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

@@ -9,6 +9,8 @@ import type { TableSchema } from "@kerpa/schema";
 import { ApiEmitter } from "./ApiEmitter.js";
 import { ApiIndexEmitter } from "./ApiIndexEmitter.js";
 import { CellEmitter } from "./CellEmitter.js";
+import { ClientEmitter } from "./ClientEmitter.js";
+import { ClientIndexEmitter } from "./ClientIndexEmitter.js";
 import { ConfigResolver } from "./ConfigResolver.js";
 import { GenerateError } from "./GenerateError.js";
 import { NormalisersEmitter } from "./NormalisersEmitter.js";
@@ -40,6 +42,8 @@ export class ProjectBuilder {
       ...new RegistryIndexEmitter(config).emit(),
       ...new ApiEmitter(config, shapes).emit(),
       ...new ApiIndexEmitter(config).emit(),
+      ...new ClientEmitter(config, shapes).emit(),
+      ...new ClientIndexEmitter(config).emit(),
     ]);
   }
 

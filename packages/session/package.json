@@ -1,0 +1,23 @@
+{
+  "name": "@kerpa/session",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Session lifecycle, persisted sign-in, directory hydration and expiry for Kerpa clients.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

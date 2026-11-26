@@ -30,6 +30,9 @@ export interface ProjectLayout {
   /** The generated API facade and its stable project-owned entry point. */
   apiFile: string;
   apiIndexFile: string;
+  /** The generated typed client and its stable project-owned entry point. */
+  clientFile: string;
+  clientIndexFile: string;
 }
 
 export interface GenerateConfig {
@@ -38,6 +41,11 @@ export interface GenerateConfig {
   layout?: Partial<ProjectLayout>;
   /** Bare specifier for the backend kernel. */
   backendImport?: string;
+  /**
+   * Dotted prefix the generated client puts before `table.operation`.
+   * Empty by default, so a call is `"products.create"`.
+   */
+  clientPrefix?: string;
   /**
    * Tags the application registers in `normalisers.ts`. Inference never emits
    * a tag outside this set, so generated metadata cannot name an unregistered
@@ -64,6 +72,7 @@ export interface ResolvedConfig {
   schema: Schema;
   layout: ProjectLayout;
   backendImport: string;
+  clientPrefix: string;
   normaliserTags: string[];
   normaliser: (table: TableSchema, column: ColumnSchema) => string | null;
   defaults: (table: TableSchema, column: ColumnSchema) => GeneratedStrategy | null;

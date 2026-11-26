@@ -8,6 +8,7 @@
 import type { RelationEdge } from "@kerpa/schema";
 
 import { Banner } from "./Banner.js";
+import { GenerateError } from "./GenerateError.js";
 import { Naming } from "./Naming.js";
 import { Paths } from "./Paths.js";
 import type { TableShape } from "./TableShape.js";
@@ -56,5 +57,20 @@ export abstract class Emitter {
 
   protected rpcFile(shape: TableShape): string {
     return Paths.join(this.config.layout.rpcDir, `${shape.table.name}.ts`);
+  }
+
+  /** Two tables must not produce the same getter on one facade. */
+  protected assertUniqueGetters(shapes: readonly TableShape[], surface: string): void {
+    const seen = new Map<string, string>();
+    for (const shape of shapes) {
+      const existing = seen.get(shape.getter);
+      if (existing !== undefined) {
+        throw new GenerateError(
+          "GETTER_COLLISION",
+          `Tables ${existing} and ${shape.table.name} both produce the ${surface} getter "${shape.getter}".`,
+        );
+      }
+      seen.set(shape.getter, shape.table.name);
+    }
   }
 }
