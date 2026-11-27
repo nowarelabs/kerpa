@@ -7,7 +7,11 @@ import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
 import { CapnpGenerator } from "../shell/capnp-generator.js";
-import { resolveProjectParts } from "../shell/resolve.js";
+import {
+  resolveProjectParts,
+  resolveShellServerImport,
+  resolveShellWorkerPath,
+} from "../shell/resolve.js";
 import { ShellWorkerGenerator } from "../shell/worker-generator.js";
 
 export class ShellCommand extends BaseCommand {
@@ -25,13 +29,14 @@ export class ShellCommand extends BaseCommand {
     const config = await loadKerpaConfig(context);
     const parts = resolveProjectParts(context, config);
 
-    const workerOut = config.shell?.out ?? config.server?.entry ?? "src/server/index.generated.ts";
+    const workerOut = resolveShellWorkerPath(context, config, parts);
     const workerCode = ShellWorkerGenerator.generate({
       projectName: context.name,
       config,
       hasClient: parts.hasClient,
       hasHtml: parts.hasHtml,
       hasCss: parts.hasCss,
+      serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
     });
 
     const capnpCode = CapnpGenerator.generate({

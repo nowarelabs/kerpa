@@ -11,7 +11,7 @@ export interface DesktopConfig {
   identifier: string;
   /** URL loaded by the desktop webview in dev mode. Defaults to `http://127.0.0.1:3000`. */
   devUrl?: string;
-  /** URL loaded by the main window. Defaults to `devUrl`. */
+  /** URL loaded by the main window. Omit to use the bundled `frontendDist` in production. */
   windowUrl?: string;
   /** Path to `frontendDist` relative to `src-tauri/`. Defaults to `../dist`. */
   frontendDist?: string;
@@ -40,7 +40,6 @@ export interface GeneratedDesktopFile {
 export class TauriPreset {
   static tauriConf(config: DesktopConfig): string {
     const devUrl = config.devUrl ?? "http://127.0.0.1:3000";
-    const windowUrl = config.windowUrl ?? devUrl;
 
     const conf = {
       $schema: "https://schema.tauri.app/config/2",
@@ -55,7 +54,7 @@ export class TauriPreset {
         windows: [
           {
             title: config.productName,
-            url: windowUrl,
+            ...(config.windowUrl === undefined ? {} : { url: config.windowUrl }),
             width: config.width ?? 1280,
             height: config.height ?? 800,
             minWidth: config.minWidth ?? 900,
@@ -77,12 +76,12 @@ export class TauriPreset {
   }
 
   static cargoToml(config: DesktopConfig): string {
-    const pkgName =
-      config.packageName ??
-      config.productName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
+    const pkgName = config.packageName ?? defaultPackageName(config.productName);
+    if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(pkgName)) {
+      throw new Error(
+        `Invalid desktop packageName ${JSON.stringify(pkgName)}. Use letters, numbers, underscores, or hyphens and start with a letter.`,
+      );
+    }
 
     return [
       "[package]",
@@ -146,4 +145,14 @@ function escapeHtml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function defaultPackageName(productName: string): string {
+  const normalized = productName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return /^[a-z]/.test(normalized)
+    ? normalized || "kerpa-desktop"
+    : `kerpa-${normalized || "desktop"}`;
 }

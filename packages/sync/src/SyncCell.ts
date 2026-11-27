@@ -16,7 +16,7 @@ import {
 
 import { AckWindow } from "./AckWindow.js";
 import { BackoffPolicy } from "./BackoffPolicy.js";
-import { SyncFeed } from "./SyncFeed.js";
+import { DEFAULT_PEER, SyncFeed } from "./SyncFeed.js";
 import type { SyncPage, SyncStatus, SyncTransport } from "./types.js";
 
 export interface SyncCellStorage {
@@ -28,6 +28,8 @@ export interface SyncCellStorage {
 }
 
 export interface SyncCellOptions {
+  /** Peer used for every read, send, acknowledgment, and status call. */
+  peer?: string;
   continueDelayMs?: number;
   backoff?: BackoffPolicy;
   guard?: Guard;
@@ -44,6 +46,7 @@ export class SyncCell {
   readonly #storage: SyncCellStorage;
   readonly #backoff: BackoffPolicy;
   readonly #guard: Guard;
+  readonly #peer: string;
   readonly #continueDelayMs: number;
   readonly #onTerminalFailure?: (scope: string, problem: ProblemDetails) => Promise<void> | void;
   readonly #now: () => number;
@@ -62,6 +65,7 @@ export class SyncCell {
     this.#transport = transport;
     this.#backoff = options.backoff ?? new BackoffPolicy();
     this.#guard = options.guard ?? Guard.standard;
+    this.#peer = options.peer?.trim() || DEFAULT_PEER;
     this.#continueDelayMs = options.continueDelayMs ?? 1_000;
     this.#onTerminalFailure = options.onTerminalFailure;
     this.#now = options.now ?? (() => Date.now());
@@ -70,13 +74,17 @@ export class SyncCell {
   status(input: { peer?: string } = {}): Promise<Result<SyncStatus>> {
     const scope = this.#requireScope();
     if (!scope.ok) return Promise.resolve(scope);
-    return this.#feed.status({ scope: scope.value, peer: input.peer });
+    return this.#feed.status({ scope: scope.value, peer: input.peer?.trim() || this.#peer });
   }
 
   readPage(input: { peer?: string; limit?: number } = {}): Promise<Result<SyncPage>> {
     const scope = this.#requireScope();
     if (!scope.ok) return Promise.resolve(scope);
-    return this.#feed.readPage({ scope: scope.value, peer: input.peer, limit: input.limit });
+    return this.#feed.readPage({
+      scope: scope.value,
+      peer: input.peer?.trim() || this.#peer,
+      limit: input.limit,
+    });
   }
 
   arm(): Promise<Result<{ armedAt: number }>> {
@@ -98,7 +106,7 @@ export class SyncCell {
     if (this.#delivering) return;
     this.#delivering = true;
     try {
-      await this.#deliver();
+      await this.#guard.attemptAsync(() => this.#deliver());
     } finally {
       this.#delivering = false;
     }
@@ -109,9 +117,9 @@ export class SyncCell {
     if (!scopeResult.ok) return;
     const scope = scopeResult.value;
 
-    const page = await this.#feed.readPage({ scope });
+    const page = await this.#feed.readPage({ scope, peer: this.#peer });
     if (!page.ok) {
-      await this.#retry(scope, undefined, page.problem);
+      await this.#retry(scope, this.#peer, page.problem);
       return;
     }
 
@@ -133,8 +141,13 @@ export class SyncCell {
           peer: page.value.peer,
           error: `${sent.problem.code}: ${sent.problem.detail}`,
         });
-        await this.#onTerminalFailure?.(scope, sent.problem);
-        await this.#storage.deleteAlarm();
+        try {
+          await this.#onTerminalFailure?.(scope, sent.problem);
+        } catch {
+          // Notification is best effort; the terminal alarm still has to be cleared.
+        } finally {
+          await this.#storage.deleteAlarm();
+        }
         return;
       }
 
@@ -176,7 +189,7 @@ export class SyncCell {
     }
   }
 
-  async #retry(scope: string, peer: string | undefined, problem: ProblemDetails): Promise<void> {
+  async #retry(scope: string, peer: string, problem: ProblemDetails): Promise<void> {
     await this.#feed.fail({
       scope,
       peer,

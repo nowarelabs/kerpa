@@ -127,6 +127,8 @@ execute content mappers. Generate ambient declarations from the same template
 model so those tools see identical types:
 
 ```bash
+kerpa types
+# or, when invoking the package tooling directly:
 vp run types:build
 ```
 
@@ -164,8 +166,9 @@ The plugin:
 - writes the processed pages into the build output (`emitHtml: false` opts out);
 - uses the discovered pages as Rollup inputs for non-library builds.
 
-Validation lives in Vite. There is no `kerpa check` binary or npm wrapper:
-`vp dev` and `vp build` are the entry points.
+The Vite plugin runs the same validation used by the CLI. `vp dev` and
+`vp build` validate through the plugin; `kerpa types`, `kerpa verify`, and
+`kerpa check` expose the validation directly for editor and CI workflows.
 
 Templates are discovered from disk, so `vite.config.ts` never imports the
 application's template modules. Loading the config cannot parse HTML as

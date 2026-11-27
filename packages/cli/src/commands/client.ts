@@ -1,3 +1,6 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+
 import { consola } from "consola";
 
 import { BaseCommand } from "../base.js";
@@ -14,7 +17,11 @@ export class ClientCommand extends BaseCommand {
     const parts = resolveProjectParts(context, config);
 
     if (!parts.hasClient) {
-      consola.info("Skipping client build (no vite.config.ts or client.entry).");
+      if (parts.hasHtml) {
+        await writeHtmlPages(context, parts, config.client?.outDir ?? "build");
+      } else {
+        consola.info("Skipping client build (no vite.config.ts or client.entry).");
+      }
       return;
     }
 
@@ -42,7 +49,7 @@ export class ClientCommand extends BaseCommand {
       plugins,
       build: {
         outDir: config.client?.outDir ?? "build",
-        emptyOutDir: true,
+        emptyOutDir: false,
         target: "es2022",
         lib: {
           entry: parts.clientEntry!,
@@ -51,5 +58,41 @@ export class ClientCommand extends BaseCommand {
         },
       },
     });
+
+    if (parts.hasHtml) await writeHtmlPages(context, parts, config.client?.outDir ?? "build");
+  }
+}
+
+async function writeHtmlPages(
+  context: ProjectContext,
+  parts: ReturnType<typeof resolveProjectParts>,
+  outDir: string,
+): Promise<void> {
+  const [{ Pages }, { formatDiagnostics, inject }] = await Promise.all([
+    import("@kerpa/content-mapper"),
+    import("@kerpa/content-mapper/vite"),
+  ]);
+  const pages = Pages.discover({
+    root: context.root,
+    templatesDir: parts.templatesDir,
+    page: parts.htmlFile,
+  });
+  const diagnostics = pages.check();
+  if (diagnostics.length > 0) {
+    throw new Error(formatDiagnostics(diagnostics, context.root));
+  }
+
+  const outputDir = context.path(outDir);
+  const pagePaths = new Set(pages.pagePaths());
+  pagePaths.add(context.path(parts.htmlFile));
+
+  for (const page of pagePaths) {
+    const source = readFileSync(page, "utf8");
+    const output = pages.templatesFor(page)
+      ? inject(source, (indent) => pages.markupFor(page, indent))
+      : source;
+    const target = join(outputDir, basename(page));
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, output);
   }
 }

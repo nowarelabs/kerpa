@@ -8,11 +8,20 @@ import { join, relative } from "node:path";
 
 import { Pages } from "@kerpa/content-mapper";
 
-import type { Invariant, InvariantContext, InvariantFinding, InvariantResult } from "./invariant.js";
+import type {
+  Invariant,
+  InvariantContext,
+  InvariantFinding,
+  InvariantResult,
+} from "./invariant.js";
 
 export interface FreshnessOptions {
   /** Path to generated ambient template declarations. Defaults to `src/types/templates.d.ts`. */
   templatesOut?: string;
+  /** Directory containing `.template.html` files. Defaults to the content mapper's `src`. */
+  templatesDir?: string;
+  /** HTML page used for templates without a nearer page. Defaults to `src/index.html`. */
+  page?: string;
   /** Additional expected file contents to verify against disk. */
   files?: Array<{ path: string; expected: string }>;
 }
@@ -27,7 +36,11 @@ export class FreshnessCheck implements Invariant {
 
   run(context: InvariantContext): InvariantResult {
     const findings: InvariantFinding[] = [];
-    const pages = Pages.discover({ root: context.root });
+    const pages = Pages.discover({
+      root: context.root,
+      templatesDir: this.options.templatesDir,
+      page: this.options.page,
+    });
     const templates = pages.templates();
 
     if (templates.length > 0) {

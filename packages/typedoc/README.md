@@ -22,13 +22,13 @@ kerpa docs
 When `typedoc.json` is present (and `docs.enabled` is not `false` in
 `kerpa.config.ts`), `kerpa build` automatically includes the docs step.
 
----
+## Upstream TypeDoc reference
 
-# TypeDoc
+The sections below document upstream TypeDoc. Kerpa projects should use the
+vendored `@kerpa/typedoc` through `kerpa docs`; do not replace it with the
+upstream `typedoc` package.
 
-Documentation generator for TypeScript projects.
-
-## Documentation
+### Documentation
 
 For more detailed documentation, the changelog, and TypeDoc documentation rendered with TypeDoc, see https://typedoc.org.
 

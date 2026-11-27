@@ -12,11 +12,20 @@ import { join, relative } from "node:path";
 
 import { Pages } from "@kerpa/content-mapper";
 
-import type { Invariant, InvariantContext, InvariantFinding, InvariantResult } from "./invariant.js";
+import type {
+  Invariant,
+  InvariantContext,
+  InvariantFinding,
+  InvariantResult,
+} from "./invariant.js";
 
 export interface TemplateGraphOptions {
   /** Subdirectory containing source files to scan for template references. Defaults to `src`. */
   srcDir?: string;
+  /** Directory containing `.template.html` files. Defaults to the content mapper's `src`. */
+  templatesDir?: string;
+  /** HTML page used for templates without a nearer page. Defaults to `src/index.html`. */
+  page?: string;
   /** Template IDs allowed to have no static references (e.g. root app shells). */
   allowOrphans?: string[];
   /** Set to false to skip orphan detection. Defaults to true. */
@@ -33,7 +42,11 @@ export class TemplateGraphCheck implements Invariant {
 
   run(context: InvariantContext): InvariantResult {
     const findings: InvariantFinding[] = [];
-    const pages = Pages.discover({ root: context.root });
+    const pages = Pages.discover({
+      root: context.root,
+      templatesDir: this.options.templatesDir,
+      page: this.options.page,
+    });
     const diagnostics = pages.check();
 
     for (const item of diagnostics) {
@@ -78,7 +91,6 @@ export class TemplateGraphCheck implements Invariant {
     const srcRoot = join(context.root, this.options.srcDir ?? "src");
     if (existsSync(srcRoot)) {
       for (const file of walkFiles(srcRoot)) {
-        const rel = relative(context.root, file);
         const content = readFileSync(file, "utf8");
 
         if (file.endsWith(".html")) {
@@ -108,11 +120,14 @@ export class TemplateGraphCheck implements Invariant {
           if (id && defined.has(id)) referenced.add(id);
         }
         for (const id of defined) {
-          if (content.includes(`<${id}`) || content.includes(`'${id}'`) || content.includes(`"${id}"`)) {
+          if (
+            content.includes(`<${id}`) ||
+            content.includes(`'${id}'`) ||
+            content.includes(`"${id}"`)
+          ) {
             referenced.add(id);
           }
         }
-        void rel;
       }
     }
 

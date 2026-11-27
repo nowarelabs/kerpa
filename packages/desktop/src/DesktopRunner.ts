@@ -1,11 +1,16 @@
 // Scaffolds, runs, and packages a Tauri v2 desktop shell for a Kerpa app.
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 import { SdkLocator } from "./SdkLocator.js";
 import { TauriPreset, type DesktopConfig } from "./TauriPreset.js";
+
+export interface DesktopInitOptions {
+  /** Overwrite files that already exist. Defaults to `false`. */
+  force?: boolean;
+}
 
 export interface DesktopBuildOptions {
   target?: string;
@@ -28,31 +33,43 @@ export class DesktopRunner {
     private readonly config: DesktopConfig,
   ) {}
 
-  init(): string[] {
+  init(options: DesktopInitOptions = {}): string[] {
+    const root = resolve(this.root);
+    const targets = TauriPreset.files(this.config).map((file) => ({
+      path: file.path,
+      absolute: resolveInside(root, file.path),
+      content: file.content,
+    }));
+
+    if (options.force !== true) {
+      const existing = targets.filter((file) => existsSync(file.absolute));
+      if (existing.length > 0) {
+        throw new Error(
+          `Refusing to overwrite ${existing.map((file) => file.path).join(", ")}. Pass --force to replace generated desktop files.`,
+        );
+      }
+    }
+
     const written: string[] = [];
-    for (const file of TauriPreset.files(this.config)) {
-      const abs = join(this.root, file.path);
-      mkdirSync(dirname(abs), { recursive: true });
-      writeFileSync(abs, file.content);
+    for (const file of targets) {
+      mkdirSync(dirname(file.absolute), { recursive: true });
+      writeFileSync(file.absolute, file.content);
       written.push(file.path);
     }
     return written;
   }
 
   async dev(options: DesktopDevOptions = {}): Promise<number> {
-    const tauriDir = join(this.root, this.config.tauriDir ?? "src-tauri");
+    const tauriDir = this.tauriDir();
     const healthUrl = options.healthUrl ?? this.config.devUrl ?? "http://127.0.0.1:3000";
     let companion: ChildProcess | undefined;
 
-    if (options.serveCommand && !(await isReachable(healthUrl))) {
-      companion = spawn(options.serveCommand.command, options.serveCommand.args ?? [], {
-        cwd: options.serveCommand.cwd ?? this.root,
-        stdio: "inherit",
-      });
-      await waitForReachable(healthUrl, options.timeoutSeconds ?? 60);
-    }
-
     try {
+      if (options.serveCommand && !(await isReachable(healthUrl))) {
+        companion = await spawnCompanion(options.serveCommand, this.root);
+        await waitForReachable(healthUrl, options.timeoutSeconds ?? 60);
+      }
+
       return await runCargo(["tauri", "dev"], tauriDir);
     } finally {
       if (companion && !companion.killed) companion.kill("SIGTERM");
@@ -60,12 +77,15 @@ export class DesktopRunner {
   }
 
   async package(options: DesktopBuildOptions = {}): Promise<number> {
-    const tauriDir = join(this.root, this.config.tauriDir ?? "src-tauri");
     const args = ["tauri", "build"];
     if (options.debug) args.push("--debug");
     if (options.target) args.push("--target", options.target);
     if (options.bundles) args.push("--bundles", options.bundles);
-    return runCargo(args, tauriDir);
+    return runCargo(args, this.tauriDir());
+  }
+
+  private tauriDir(): string {
+    return resolveInside(resolve(this.root), this.config.tauriDir ?? "src-tauri");
   }
 }
 
@@ -79,6 +99,29 @@ function runCargo(args: string[], cwd: string): Promise<number> {
     child.once("error", reject);
     child.once("exit", (code, signal) => resolve(code ?? (signal ? 1 : 0)));
   });
+}
+
+function spawnCompanion(
+  command: { command: string; args?: string[]; cwd?: string },
+  root: string,
+): Promise<ChildProcess> {
+  return new Promise((resolveChild, reject) => {
+    const child = spawn(command.command, command.args ?? [], {
+      cwd: command.cwd ?? root,
+      stdio: "inherit",
+    });
+    child.once("error", reject);
+    child.once("spawn", () => resolveChild(child));
+  });
+}
+
+function resolveInside(root: string, path: string): string {
+  const absolute = resolve(root, path);
+  const rel = relative(root, absolute);
+  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw new Error(`Desktop path ${JSON.stringify(path)} must stay inside the project root.`);
+  }
+  return absolute;
 }
 
 async function isReachable(url: string): Promise<boolean> {

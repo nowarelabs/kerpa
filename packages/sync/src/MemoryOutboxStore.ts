@@ -1,6 +1,6 @@
 // In-memory `OutboxStore` implementation for unit tests and local prototyping.
 
-import { Results, type Result } from "@kerpa/backend";
+import { ProblemFactory, Results, type Result } from "@kerpa/backend";
 
 import { OutboxAppender, type OutboxEntryInput } from "./OutboxAppender.js";
 import type {
@@ -43,7 +43,9 @@ export class MemoryOutboxStore implements OutboxStore {
 
   async readPage(scope: string, peer: string, limit: number): Promise<Result<SyncPage>> {
     const cursor = this.#getCursor(scope, peer);
-    const matching = this.#events.filter((e) => e.scope === scope && e.seq > cursor.lastSeq && !e.pruned);
+    const matching = this.#events.filter(
+      (e) => e.scope === scope && e.seq > cursor.lastSeq && !e.pruned,
+    );
     const slice = matching.slice(0, limit);
     const lastSeq = slice.length > 0 ? slice[slice.length - 1]!.seq : cursor.lastSeq;
     return Results.ok({
@@ -58,6 +60,25 @@ export class MemoryOutboxStore implements OutboxStore {
   }
 
   async ack(scope: string, peer: string, lastSeq: number): Promise<Result<SyncCursor>> {
+    if (!Number.isInteger(lastSeq) || lastSeq < 0) {
+      return Results.fail(
+        ProblemFactory.standard.problem(
+          "VALIDATION_ERROR",
+          "lastSeq must be a non-negative integer.",
+        ),
+      );
+    }
+
+    const headSeq = this.#headSeq(scope);
+    if (lastSeq > headSeq) {
+      return Results.fail(
+        ProblemFactory.standard.problem(
+          "VALIDATION_ERROR",
+          `Cannot acknowledge ${lastSeq} beyond the current head ${headSeq} for ${scope}.`,
+        ),
+      );
+    }
+
     const cursor = this.#getCursor(scope, peer);
     const updated: SyncCursor = {
       scope,
@@ -104,7 +125,7 @@ export class MemoryOutboxStore implements OutboxStore {
     const scopes = new Set(this.#events.map((e) => e.scope));
     const entries: SyncBacklogEntry[] = [];
     for (const scope of scopes) {
-      const peers = new Set<string>(["primary"]);
+      const peers = new Set<string>();
       for (const cursor of this.#cursors.values()) {
         if (cursor.scope === scope) peers.add(cursor.peer);
       }
@@ -177,7 +198,14 @@ export class MemoryOutboxStore implements OutboxStore {
     );
   }
 
+  #headSeq(scope: string): number {
+    return this.#events.reduce(
+      (head, event) => (event.scope === scope ? Math.max(head, event.seq) : head),
+      0,
+    );
+  }
+
   #cursorKey(scope: string, peer: string): string {
-    return `${scope}:${peer}`;
+    return JSON.stringify([scope, peer]);
   }
 }

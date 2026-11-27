@@ -86,6 +86,13 @@ export interface BindingConfig {
   clientKey?: string;
 }
 
+export interface ShellCellConfig {
+  /** Durable Object class exported by the worker. */
+  className: string;
+  /** Binding name in `Env`. Defaults to `className`. */
+  bindingName?: string;
+}
+
 export interface ShellConfig {
   /** Health check endpoint path. Defaults to `/healthz`. */
   healthPath?: string;
@@ -99,6 +106,8 @@ export interface ShellConfig {
   assets?: AssetRoute[];
   /** Worker bindings declared for `Env` and `workerd.capnp`. */
   bindings?: BindingConfig[];
+  /** Durable Object classes and bindings exported by the worker. */
+  cells?: ShellCellConfig[];
   /** workerd compatibility date. Defaults to `2026-01-20`. */
   compatibilityDate?: string;
   /** Default HTTP port for `workerd.capnp` and `kerpa start`. Defaults to `3000`. */

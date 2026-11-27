@@ -71,6 +71,8 @@ export const guard = new Guard(problems);
 `all`, `get`, `run` and `exec`, each returning a `Result`.
 
 ```ts
+import { Database } from "@kerpa/backend";
+
 const db = new Database(client);
 const rows = await db.all<{ id: string }>('SELECT "id" FROM "products"');
 ```
@@ -86,6 +88,8 @@ columns, generated defaults and normaliser tags. `Planner` validates caller
 input against that metadata and returns SQL plus bound arguments.
 
 ```ts
+import { NormaliserRegistry, Normalisers, Planner } from "@kerpa/backend";
+
 export const planner = new Planner({
   normalisers: NormaliserRegistry.builtIn.extend({
     phone: (value) => Normalisers.phone(value, "254"),
@@ -100,14 +104,24 @@ normaliser tags all become problem documents rather than throws.
 
 ## Services
 
+`@kerpa/generate` creates the table services and RPC adapters. A generated
+service is constructed with the same `Database` and called through `call()`:
+
 ```ts
-export class ProductsCreateService extends TableService {
-  protected async handle(input: ProductsNewRow): Promise<Result<ProductsRow>> {
-    // planner + this.db
-  }
+import { ProductsReadService } from "./services/products/read.service.ts";
+
+const service = new ProductsReadService(db);
+const result = await service.call({ id: "prod_123" });
+
+if (result.ok) {
+  console.log(result.value);
+} else {
+  console.log(result.problem.code, result.problem.detail);
 }
 ```
 
-`call()` is the only public entry point and never rejects. `UseCase` is the same
-guard for logic that is not one table's CRUD. `CellBase` supplies the scope and
-guard a Durable Object-style scheduler needs without importing a platform.
+`TableService` is the base for custom table operations. Implement
+`handle(input)` and return a `Result`; `call()` guards the invocation so even an
+unexpected throw becomes a problem document. `UseCase` provides the same
+boundary for logic that spans tables. `CellBase` supplies the scope and guard a
+Durable Object-style scheduler needs without importing a platform.

@@ -2,7 +2,7 @@
 // workerd during `kerpa dev`.
 
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, watch, writeFileSync, type FSWatcher } from "node:fs";
+import { watch, writeFileSync, type FSWatcher } from "node:fs";
 import { createServer, request as httpRequest, type Server } from "node:http";
 import { dirname, join } from "node:path";
 
@@ -12,6 +12,7 @@ import { pascalCase } from "scule";
 import { BuildCommand } from "../commands/build.js";
 import { ClientCommand } from "../commands/client.js";
 import { CssCommand } from "../commands/css.js";
+import { ServerCommand } from "../commands/server.js";
 import { defaultPort } from "../commands/start.js";
 import { TypesCommand } from "../commands/types.js";
 import type { ProjectContext } from "../context.js";
@@ -31,6 +32,7 @@ export class DevOrchestrator {
   private readonly watchers: FSWatcher[] = [];
   private proxyServer?: Server;
   private shuttingDown = false;
+  private rebuildQueue = Promise.resolve();
 
   constructor(
     private readonly context: ProjectContext,
@@ -44,7 +46,14 @@ export class DevOrchestrator {
     const hasProxy = Object.keys(proxyMap).length > 0;
     const workerPort = hasProxy ? String(Number(externalPort) + 1) : externalPort;
 
-    const cleanup = () => this.stopAll();
+    let resolveWorkerExit!: (code: number) => void;
+    const workerExit = new Promise<number>((resolve) => {
+      resolveWorkerExit = resolve;
+    });
+    const cleanup = () => {
+      this.stopAll();
+      resolveWorkerExit(0);
+    };
     process.once("SIGINT", cleanup);
     process.once("SIGTERM", cleanup);
 
@@ -56,31 +65,59 @@ export class DevOrchestrator {
       }
 
       const capnpPath = this.resolveDevCapnp(parts, injectedEnv);
-      const workerChild = new Runner(this.context).start(
-        "workerd",
-        ["serve", capnpPath, "--socket-addr", `http=*:${workerPort}`],
-        injectedEnv,
-      );
-      this.children.push(workerChild);
-
       let workerStopped: number | undefined;
-      const workerFinished = exit(workerChild).then((code) => (workerStopped = code));
+      let restarting = false;
+      const launchWorker = (): ChildProcess => {
+        const child = new Runner(this.context).start(
+          "workerd",
+          ["serve", capnpPath, "--socket-addr", `http=*:${workerPort}`],
+          injectedEnv,
+        );
+        this.children.push(child);
+        void exit(child).then((code) => {
+          workerStopped = code;
+          if (!restarting && !this.shuttingDown) resolveWorkerExit(code);
+        });
+        return child;
+      };
 
+      let workerChild = launchWorker();
       await waitForHttp(`http://127.0.0.1:${workerPort}${parts.healthPath}`, () => workerStopped);
 
       if (hasProxy) {
         await this.startProxy(Number(externalPort), Number(workerPort), proxyMap);
       }
 
+      const restartWorker = async (): Promise<void> => {
+        if (restarting || this.shuttingDown) return;
+        restarting = true;
+        try {
+          if (!workerChild.killed) workerChild.kill("SIGTERM");
+          await exit(workerChild);
+          workerStopped = undefined;
+          workerChild = launchWorker();
+          await waitForHttp(
+            `http://127.0.0.1:${workerPort}${parts.healthPath}`,
+            () => workerStopped,
+          );
+          consola.success("Worker restarted");
+        } catch (error) {
+          resolveWorkerExit(workerStopped ?? 1);
+          throw error;
+        } finally {
+          restarting = false;
+        }
+      };
+
       if (options.watch && this.config.dev?.watch !== false) {
-        this.startWatchers(parts);
+        this.startWatchers(parts, restartWorker);
       }
 
       consola.success(
         `Kerpa ${pascalCase(this.context.name)} dev -> http://localhost:${externalPort}`,
       );
 
-      process.exitCode = await workerFinished;
+      process.exitCode = await workerExit;
     } finally {
       process.off("SIGINT", cleanup);
       process.off("SIGTERM", cleanup);
@@ -135,16 +172,11 @@ export class DevOrchestrator {
     parts: ReturnType<typeof resolveProjectParts>,
     bindingOverrides: Record<string, string>,
   ): string {
-    if (this.context.has("workerd.capnp") && Object.keys(bindingOverrides).length === 0) {
-      return "workerd.capnp";
-    }
-
     if (!this.config.shell && this.context.has("workerd.capnp")) {
       return "workerd.capnp";
     }
 
-    const out = this.context.path("node_modules", ".cache", "kerpa", "workerd.dev.capnp");
-    mkdirSync(dirname(out), { recursive: true });
+    const out = this.context.path("workerd.dev.capnp");
     writeFileSync(
       out,
       CapnpGenerator.generate({
@@ -156,10 +188,13 @@ export class DevOrchestrator {
         bindingOverrides,
       }),
     );
-    return out;
+    return "workerd.dev.capnp";
   }
 
-  private startWatchers(parts: ReturnType<typeof resolveProjectParts>): void {
+  private startWatchers(
+    parts: ReturnType<typeof resolveProjectParts>,
+    restartWorker: () => Promise<void>,
+  ): void {
     const templateRoot = parts.templatesDir
       ? this.context.path(parts.templatesDir)
       : this.context.has("src")
@@ -172,7 +207,7 @@ export class DevOrchestrator {
         if (!filename || !filename.endsWith(".template.html")) return;
         clearTimeout(timer);
         timer = setTimeout(() => {
-          void this.rebuildTemplates(parts);
+          this.scheduleRebuild(() => this.rebuildTemplates(parts), restartWorker);
         }, 120);
       });
       this.watchers.push(watcher);
@@ -185,22 +220,35 @@ export class DevOrchestrator {
         if (!filename || !join(dirname(cssAbs), filename).endsWith(".css")) return;
         clearTimeout(cssTimer);
         cssTimer = setTimeout(() => {
-          void new CssCommand().run(this.context).catch((err) => {
-            consola.error(err instanceof Error ? err.message : String(err));
-          });
+          this.scheduleRebuild(() => new CssCommand().run(this.context), restartWorker);
         }, 120);
       });
       this.watchers.push(watcher);
     }
   }
 
+  private scheduleRebuild(rebuild: () => Promise<void>, restartWorker: () => Promise<void>): void {
+    this.rebuildQueue = this.rebuildQueue
+      .then(async () => {
+        if (this.shuttingDown) return;
+        await rebuild();
+        await restartWorker();
+      })
+      .catch((error) => {
+        consola.error(error instanceof Error ? error.message : String(error));
+      });
+  }
+
   private async rebuildTemplates(parts: ReturnType<typeof resolveProjectParts>): Promise<void> {
     try {
       await new TypesCommand().run(this.context, { _: [] });
-      if (parts.hasClient) await new ClientCommand().run(this.context);
+      if (parts.hasClient || parts.hasHtml) await new ClientCommand().run(this.context);
+      if (parts.hasServer) await new ServerCommand().run(this.context);
+      if (parts.hasCss) await new CssCommand().run(this.context);
       consola.success("Templates rebuilt");
     } catch (error) {
       consola.error(error instanceof Error ? error.message : String(error));
+      throw error;
     }
   }
 
@@ -210,29 +258,54 @@ export class DevOrchestrator {
     proxyMap: Record<string, string>,
   ): Promise<void> {
     const entries = Object.entries(proxyMap).sort((a, b) => b[0].length - a[0].length);
-    const server = createServer((req, res) => {
-      const urlPath = req.url ?? "/";
+    const targetFor = (urlPath: string): URL => {
       const match = entries.find(([prefix]) => urlPath.startsWith(prefix));
-      const targetBase = match ? match[1] : `http://127.0.0.1:${workerPort}`;
-      const target = new URL(urlPath, targetBase);
-
-      const upstream = httpRequest(
-        target,
-        { method: req.method, headers: req.headers },
-        (upstreamRes) => {
-          res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
-          upstreamRes.pipe(res);
-        },
-      );
-      upstream.on("error", (err) => {
+      return new URL(urlPath, match ? match[1] : `http://127.0.0.1:${workerPort}`);
+    };
+    const server = createServer((req, res) => {
+      const target = targetFor(req.url ?? "/");
+      const upstream = httpRequest(target, {
+        method: req.method,
+        headers: { ...req.headers, host: target.host },
+      });
+      upstream.on("response", (upstreamRes) => {
+        res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.headers);
+        upstreamRes.pipe(res);
+      });
+      upstream.on("error", (error) => {
         if (!res.headersSent) res.writeHead(502);
-        res.end(`Proxy error: ${err.message}`);
+        res.end(`Proxy error: ${error.message}`);
       });
       req.pipe(upstream);
     });
 
+    server.on("upgrade", (req, socket, head) => {
+      const target = targetFor(req.url ?? "/");
+      const upstream = httpRequest(target, {
+        method: req.method,
+        headers: { ...req.headers, host: target.host },
+      });
+      upstream.on("upgrade", (upstreamRes, upstreamSocket, upstreamHead) => {
+        socket.write(
+          `HTTP/1.1 ${upstreamRes.statusCode ?? 101} ${upstreamRes.statusMessage ?? "Switching Protocols"}\r\n` +
+            Object.entries(upstreamRes.headers)
+              .map(([name, value]) => `${name}: ${value}\r\n`)
+              .join("") +
+            "\r\n",
+        );
+        if (upstreamHead.length > 0) upstreamSocket.write(upstreamHead);
+        if (head.length > 0) upstreamSocket.write(head);
+        socket.pipe(upstreamSocket).pipe(socket);
+        socket.on("error", () => upstreamSocket.destroy());
+        upstreamSocket.on("error", () => socket.destroy());
+      });
+      upstream.on("error", () => socket.destroy());
+      upstream.end();
+    });
+
     this.proxyServer = server;
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      server.once("error", reject);
       server.listen(listenPort, "127.0.0.1", () => resolve());
     });
   }

@@ -6,7 +6,11 @@ import { consola } from "consola";
 import { BaseCommand } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
-import { resolveProjectParts } from "../shell/resolve.js";
+import {
+  resolveProjectParts,
+  resolveShellServerImport,
+  resolveShellWorkerPath,
+} from "../shell/resolve.js";
 import { ShellWorkerGenerator } from "../shell/worker-generator.js";
 import { bundle } from "../vite.js";
 
@@ -18,7 +22,9 @@ export class ServerCommand extends BaseCommand {
     const parts = resolveProjectParts(context, config);
 
     if (!parts.hasServer) {
-      consola.info("Skipping server build (no vite.server.config.ts, server.entry, or shell config).");
+      consola.info(
+        "Skipping server build (no vite.server.config.ts, server.entry, or shell config).",
+      );
       return;
     }
 
@@ -29,8 +35,9 @@ export class ServerCommand extends BaseCommand {
     }
 
     let entry = parts.serverEntry;
-    if (!entry) {
-      const generatedPath = context.path("node_modules", ".cache", "kerpa", "server.generated.ts");
+    if (config.shell) {
+      const workerOut = resolveShellWorkerPath(context, config, parts);
+      const generatedPath = context.path(workerOut);
       mkdirSync(dirname(generatedPath), { recursive: true });
       writeFileSync(
         generatedPath,
@@ -40,10 +47,13 @@ export class ServerCommand extends BaseCommand {
           hasClient: parts.hasClient,
           hasHtml: parts.hasHtml,
           hasCss: parts.hasCss,
+          serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
         }),
       );
       entry = generatedPath;
     }
+
+    if (!entry) throw new Error("No server entry is configured.");
 
     const { build } = await import("vite-plus");
     await build({

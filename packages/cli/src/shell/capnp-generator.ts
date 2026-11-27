@@ -22,6 +22,7 @@ export class CapnpGenerator {
   static generate(options: CapnpGeneratorOptions): string {
     const { projectName, config, hasClient, hasHtml, hasCss, bindingOverrides } = options;
     const shell = config.shell ?? {};
+    const cells = shell.cells ?? [];
     const port = shell.port ?? 3000;
     const compatDate = shell.compatibilityDate ?? "2026-01-20";
     const baseName = camelCase(projectName.replace(/^@[^/]+\//, "").replace(/[^a-zA-Z0-9]+/g, "-"));
@@ -33,6 +34,7 @@ export class CapnpGenerator {
     const clientOutDir = config.client?.outDir ?? "build";
     const clientFile = config.client?.fileName ?? "client.js";
     const htmlFile = config.client?.html ?? "src/index.html";
+    const htmlOut = `${clientOutDir.replace(/\/+$/, "")}/${htmlFile.split("/").pop() ?? "index.html"}`;
     const cssOut = config.css?.output ?? "build/tailwind.css";
 
     const modules: string[] = [
@@ -42,7 +44,7 @@ export class CapnpGenerator {
       modules.push(`    (name = "client.js", text = embed "${clientOutDir}/${clientFile}")`);
     }
     if (hasHtml) {
-      modules.push(`    (name = "index.html", text = embed "${htmlFile}")`);
+      modules.push(`    (name = "index.html", text = embed ${JSON.stringify(htmlOut)})`);
     }
     if (hasCss) {
       modules.push(`    (name = "tailwind.css", text = embed "${cssOut}")`);
@@ -57,10 +59,19 @@ export class CapnpGenerator {
     for (const binding of shell.bindings ?? []) {
       const value = bindingOverrides?.[binding.name] ?? binding.value ?? "";
       if (binding.type === "json") {
-        bindings.push(`    (name = ${JSON.stringify(binding.name)}, json = ${JSON.stringify(value)})`);
+        bindings.push(
+          `    (name = ${JSON.stringify(binding.name)}, json = ${JSON.stringify(value)})`,
+        );
       } else {
-        bindings.push(`    (name = ${JSON.stringify(binding.name)}, text = ${JSON.stringify(value)})`);
+        bindings.push(
+          `    (name = ${JSON.stringify(binding.name)}, text = ${JSON.stringify(value)})`,
+        );
       }
+    }
+    for (const cell of cells) {
+      bindings.push(
+        `    (name = ${JSON.stringify(cell.bindingName ?? cell.className)}, durableObjectNamespace = (className = ${JSON.stringify(cell.className)}))`,
+      );
     }
 
     const lines = [
@@ -81,6 +92,13 @@ export class CapnpGenerator {
       modules.join(",\n"),
       "  ],",
       `  compatibilityDate = ${JSON.stringify(compatDate)},`,
+      ...(cells.length > 0
+        ? [
+            "  durableObjectNamespaces = [",
+            ...cells.map((cell) => `    (className = ${JSON.stringify(cell.className)})`),
+            "  ],",
+          ]
+        : []),
       ...(bindings.length > 0
         ? ["  bindings = [", bindings.join(",\n"), "  ]"]
         : ["  bindings = []"]),

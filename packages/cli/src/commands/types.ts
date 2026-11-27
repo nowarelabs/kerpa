@@ -12,6 +12,7 @@ import { consola } from "consola";
 
 import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
+import { loadKerpaConfig } from "../project-config.js";
 
 export const outArg = {
   type: "string" as const,
@@ -26,7 +27,12 @@ export class TypesCommand extends BaseCommand {
 
   async run(context: ProjectContext, args: CommandArgs) {
     const { Pages } = await import("@kerpa/content-mapper");
-    const pages = Pages.discover({ root: context.root });
+    const config = await loadKerpaConfig(context);
+    const pages = Pages.discover({
+      root: context.root,
+      templatesDir: config.client?.templatesDir,
+      page: config.client?.html,
+    });
     const diagnostics = pages.check();
 
     if (diagnostics.length > 0) {

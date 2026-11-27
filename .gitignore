@@ -12,3 +12,4 @@ services/*/node_modules/*
 services/*/dist/*
 services/*/build/*
 services/*/build/docs/*
+workerd.dev.capnp

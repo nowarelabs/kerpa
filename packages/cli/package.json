@@ -7,6 +7,11 @@
   "bin": {
     "kerpa": "./bin/kerpa"
   },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/project-config.d.ts",
@@ -14,14 +19,10 @@
     },
     "./package.json": "./package.json"
   },
-  "files": [
-    "bin",
-    "dist"
-  ],
-  "type": "module",
   "scripts": {
     "build": "mkdist --ext js",
     "prepare": "mkdist --ext js",
+    "test": "vp test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

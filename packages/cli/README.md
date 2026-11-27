@@ -1,12 +1,17 @@
 # `@kerpa/cli`
 
-The Kerpa command line. One front door to configure, generate, verify, build,
-and run a Kerpa application or service.
+The Kerpa command line. It is the front door for configuring, generating,
+verifying, building, and running a Kerpa application or service.
 
-## Configuration (`kerpa.config.ts`)
+## Setup
 
-Create a `kerpa.config.ts` at the root of your service to declare your client,
-server, CSS, static shell, companion dev services, and invariants:
+Use Node.js 24 or newer and a pnpm workspace. `kerpa dev` and `kerpa start` also
+need `workerd` on `PATH`; `kerpa desktop` needs Rust and the Tauri v2
+prerequisites for your platform.
+
+Create `kerpa.config.ts` at the project root. Every section is optional, and
+`kerpa build`, `kerpa dev`, and `kerpa start` run only the steps your project
+declares or provides on disk.
 
 ```ts
 import { defineConfig } from "@kerpa/cli";
@@ -16,22 +21,20 @@ export default defineConfig({
     entry: "src/app/client.ts",
     html: "src/index.html",
     templatesDir: "src/app/lib/templates",
+    outDir: "build",
   },
-  css: {
-    input: "src/styles/tailwind.css",
-    output: "build/tailwind.css",
-  },
+  server: { entry: "src/server.ts" },
+  css: { input: "src/styles/tailwind.css" },
   shell: {
     port: 3000,
-    healthPath: "/healthz",
     bindings: [
       {
         name: "BACKEND_URL",
-        type: "text",
-        value: "ws://localhost:5173/api",
+        value: "http://127.0.0.1:5173",
         exposeToClient: true,
       },
     ],
+    cells: [{ className: "SyncCell", bindingName: "SYNC_CELL" }],
   },
   dev: {
     services: [
@@ -42,39 +45,86 @@ export default defineConfig({
         port: 5173,
         healthUrl: "http://127.0.0.1:5173/healthz",
         urlEnvVar: "BACKEND_URL",
-        urlValue: "ws://127.0.0.1:5173/api",
       },
     ],
+    proxy: { "/api": "http://127.0.0.1:5173" },
   },
-  verify: {
-    allowOrphans: ["app-shell"],
-  },
+  verify: { allowOrphans: ["app-shell"] },
 });
 ```
 
-Every section is optional. `kerpa build`, `kerpa dev`, and `kerpa start` only run
-the steps your project declares or provides on disk.
+## Build and run
 
-## Commands
+```bash
+kerpa build
+kerpa dev
+kerpa dev --port 4000 --no-build --no-watch
+kerpa start
+```
 
-### Build & Run
+- `kerpa build` builds the configured client, HTML pages, docs, server worker,
+  and stylesheet. Default outputs are `build/client.js`, `build/index.html`,
+  `build/server.js`, `build/tailwind.css`, and `docs/`.
+- `kerpa shell` generates the static asset worker and `workerd.capnp`. The
+  default worker source is `src/server/index.generated.ts`; change it with
+  `shell.out`. Pass `--check` to verify both files without writing.
+- `kerpa dev` starts companion services in declaration order, injects their
+  URLs, builds, serves with `workerd`, proxies configured prefixes (including
+  WebSocket upgrades), and rebuilds/restarts when templates or CSS change.
+- `kerpa start` serves the already-built worker and waits for `shell.healthPath`.
 
-- `kerpa build` — builds configured client, docs, server worker, and Tailwind CSS into `build/`.
-- `kerpa shell` — generates the static asset worker and `workerd.capnp` from `kerpa.config.ts` (pass `--check` to verify freshness).
-- `kerpa dev` — starts declared companion services, injects their URLs, builds, serves with `workerd`, proxies configured prefixes, and watches `.template.html` and CSS files for incremental rebuilds.
-- `kerpa start` — serves the built worker with `workerd` and waits on `healthPath`.
+The generated shell serves `/`, `/client.js`, `/tailwind.css`, `/config.json`,
+and the configured health path. A custom `server.entry` handles every route the
+shell does not claim.
 
-### Codegen & Database
+## Code generation and database
 
-- `kerpa types` — validates all `.template.html` files and writes `src/types/templates.d.ts`.
-- `kerpa generate` — emits backend table services, RPC adapters, typed client, and schema module from migrations or SQLite.
-- `kerpa db` — inspects, checks, and diffs `schema.json` against migrations and live SQLite databases.
-- `kerpa docs` — generates API documentation using `@kerpa/typedoc`.
+```bash
+kerpa types
+kerpa db schema
+kerpa generate
+kerpa generate table products
+kerpa generate usecase checkout
+kerpa generate cell cleanup
+kerpa db check
+kerpa docs
+```
 
-### Verification & Quality
+- `kerpa types` validates `.template.html` files and writes
+  `src/types/templates.d.ts`.
+- `kerpa db schema` writes canonical `src/db/schema.json` from migrations or a
+  SQLite database. `kerpa db check` compares the committed schema with its
+  source.
+- `kerpa generate` emits backend services, RPC adapters, the typed client, and
+  schema modules. Use `--check` in CI or `--dry-run` to inspect changes.
+- `kerpa docs` generates API documentation with `@kerpa/typedoc`.
 
-- `kerpa verify` — runs `@kerpa/testing` invariants: template graph checks, `no-innerHTML`, generated-file freshness, `workerd.capnp` / `Env` binding checks, and project-declared `verify.invariants`.
-- `kerpa check` — runs formatting (`oxfmt --check`), linting (`oxlint`), and `kerpa verify`.
-- `kerpa fmt` — formats the project with `oxfmt`.
-- `kerpa lint` — lints the project with `oxlint`.
-- `kerpa typecheck` — generates template declarations and runs `tsc --noEmit --runExternalCode`.
+## Verification and quality
+
+```bash
+kerpa verify
+kerpa check
+kerpa check --no-verify
+kerpa fmt
+kerpa lint
+kerpa typecheck
+```
+
+`kerpa verify` runs template-graph checks, the `no-innerHTML` rule, generated
+schema/shell freshness, `workerd.capnp` and `Env` binding checks, cell
+barrel/export checks, and custom `verify.invariants`. `kerpa check` adds
+formatting and linting; pass `--no-verify` when you only want those two checks.
+
+## Desktop shell
+
+```bash
+kerpa desktop init
+kerpa desktop init --force
+kerpa desktop dev
+kerpa desktop build --bundles dmg
+```
+
+Configure the Tauri shell under `desktop` in `kerpa.config.ts`. Run the web app
+with `kerpa dev` before `kerpa desktop dev`, or supply `serveCommand` when using
+`DesktopRunner` programmatically. Set `client.outDir: "dist"` or
+`desktop.frontendDist: "../build"` so packaged apps load Kerpa's build output.

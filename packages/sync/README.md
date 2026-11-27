@@ -1,63 +1,122 @@
 # `@kerpa/sync`
 
-Domain-neutral outbox, cursor, ack window, archival, rescue sweep, and
-alarm-driven sync cell.
-
-It owns the delivery protocol (`read -> send -> ack`), bounded-page archival
-and retention pruning, exponential backoff with jitter, and rescue sweeps, while
-leaving domain nouns, SQL tables, and network clients to your application.
+Domain-neutral outbox, cursor, acknowledgment, archival, rescue, and alarm-driven
+sync primitives. The package owns the `read -> send -> ack` protocol while your
+application supplies persistence, transport, and domain records.
 
 ## 1. Append outbox events atomically
 
-Build an outbox record or parameterized SQL statement alongside your domain write
-in the same `db.batch()`:
+Build an outbox record or parameterized statement in the same database batch as
+the domain write:
 
 ```ts
 import { OutboxAppender } from "@kerpa/sync";
 
-const stmt = OutboxAppender.toStatement(
-  `INSERT INTO outbound_events (id, scope, entity_type, entity_id, op, payload, created_at)
+const statement = OutboxAppender.toStatement(
+  `INSERT INTO outbound_events
+     (id, scope, entity_type, entity_id, op, payload, created_at)
    VALUES (?, ?, ?, ?, ?, ?, ?)`,
   {
+    id: "evt_123",
     scope: "tenant_1",
     entityType: "order",
-    entityId: "ord_123",
+    entityId: "ord_456",
     op: "insert",
     data: { total: 420 },
+    createdAt: Date.now(),
   },
 );
 ```
 
-## 2. Run the alarm-driven `SyncCell`
+Use `MemoryOutboxStore` in tests and local prototypes. Production applications
+implement `OutboxStore` over their SQL or storage layer.
 
-Implement `OutboxStore` (or use `MemoryOutboxStore` in tests) and `SyncTransport`,
-then wire `SyncCell` into a Durable Object or cell host:
+## 2. Deliver through a `SyncCell`
+
+Choose one peer for the cell and use it for reads, sends, acknowledgments,
+failures, and status. The transport returns the last sequence durably accepted
+by that peer:
 
 ```ts
-import { SyncCell, SyncFeed } from "@kerpa/sync";
+import { ProblemFactory, Results } from "@kerpa/backend";
+import { MemoryOutboxStore, SyncCell, SyncFeed, type SyncTransport } from "@kerpa/sync";
 
-const feed = new SyncFeed(outboxStore);
-const cell = new SyncCell({ id: { name: "tenant_1" } }, storage, feed, transport);
+const store = new MemoryOutboxStore();
+const feed = new SyncFeed(store, "edge");
 
+const transport: SyncTransport = {
+  async send({ scope, peer, events }) {
+    const response = await fetch(`https://sync.example.com/${scope}/events`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ peer, events }),
+    });
+
+    if (!response.ok) {
+      return Results.fail(
+        ProblemFactory.standard.problem("SERVICE_UNAVAILABLE", `Sync returned ${response.status}.`),
+      );
+    }
+
+    const body = (await response.json()) as { ackedSeq: number };
+    return Results.ok({ ackedSeq: body.ackedSeq });
+  },
+};
+
+const cell = new SyncCell(ctx, storage, feed, transport, { peer: "edge" });
 await cell.arm();
-await cell.alarm(); // reads page, sends via transport, validates AckWindow, advances cursor
 ```
 
-- `AckWindow.validate()` ensures the peer acknowledges a sequence inside
-  `(fromSeq, lastSeq]`; out-of-range or zero-progress acks trigger backoff.
-- `BackoffPolicy` backs off exponentially with jitter and stops the alarm on
-  terminal auth failures (`UNAUTHORIZED_ERROR`, `FORBIDDEN_ERROR`).
+`storage` is your host's `SyncCellStorage` implementation. A Durable Object host
+should delegate its alarm to `await cell.alarm()`; Kerpa schedules the alarm, and
+the cell decides whether to continue or back off. `cell.status()` and
+`cell.readPage()` use the same configured peer unless a caller explicitly
+overrides it.
 
-## 3. Archive, prune, and rescue
+`AckWindow.validate()` rejects acknowledgments outside `(fromSeq, lastSeq]` or
+with no progress. `SyncFeed` and `MemoryOutboxStore` also reject acknowledgments
+beyond the current head so a bad peer cannot suppress future events.
+
+## 3. Export and bind the host cell
+
+Export the Durable Object class from the cell barrel and declare it in the
+generated shell:
+
+```ts
+// src/cells/index.ts
+export { TenantSyncCell } from "./tenant-sync.cell.js";
+```
+
+```ts
+// kerpa.config.ts
+import { defineConfig } from "@kerpa/cli";
+
+export default defineConfig({
+  shell: {
+    cells: [{ className: "TenantSyncCell", bindingName: "TENANT_SYNC" }],
+  },
+});
+```
+
+`kerpa shell` adds the namespace and binding to `workerd.capnp`; the generated
+worker re-exports the cell barrel. `kerpa verify` checks all three links.
+
+## 4. Archive, prune, and rescue
 
 ```ts
 import { OutboxArchiver, RescueSweep } from "@kerpa/sync";
 
-// Copy acknowledged events to object storage and prune payloads past retention
-const archiver = new OutboxArchiver(outboxStore);
+const archiver = new OutboxArchiver(store);
 await archiver.sweep(archiveSink);
 
-// Find scopes with pending backlog and non-terminal errors, then arm their cells
-const rescue = new RescueSweep(outboxStore);
-const { value } = await rescue.sweep();
+const rescue = await new RescueSweep(store).sweep();
+if (!rescue.ok) throw new Error(rescue.problem.detail);
+
+for (const entry of rescue.value.entries) {
+  await armCell(entry.scope, entry.peer);
+}
 ```
+
+Archival copies acknowledged events to object storage and prunes payloads after
+the retention window. Rescue sweeps return only scopes with pending backlog and
+non-terminal errors, so the caller can re-arm the corresponding cell.

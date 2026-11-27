@@ -17,9 +17,16 @@ file all end in the same canonical, fingerprinted form.
 | `JsonReader`       | The committed `schema.json`, rejected when its fingerprint is stale      |
 
 ```ts
+import { readFile } from "node:fs/promises";
+
+import { DdlReader, JsonReader, SqliteFileReader } from "@kerpa/schema";
+
+const files = [
+  { name: "001_init.sql", sql: await readFile("src/db/migrations/001_init.sql", "utf8") },
+];
 const schema = await DdlReader.fromFiles(files).read();
 const live = await new SqliteFileReader("app.db").read();
-const committed = await new JsonReader(text).read();
+const committed = await new JsonReader(await readFile("src/db/schema.json", "utf8")).read();
 ```
 
 `SchemaSource` is anything that answers a read-only query, synchronously or not.
@@ -49,9 +56,28 @@ query needs.
 
 ## Checking
 
+Configure the source in `kerpa.config.ts`:
+
+```ts
+import { defineConfig } from "@kerpa/cli";
+
+export default defineConfig({
+  schema: {
+    json: "src/db/schema.json",
+    sql: ["src/db/migrations"],
+    // database: "app.db",
+  },
+});
+```
+
+```bash
+kerpa db schema
+kerpa db check
+```
+
 `new SchemaDiffer(committed).compare(actual)` produces line-oriented differences.
-`kerpa db check` uses it to prove that the committed `schema.json` and the live
-database still describe the same tables.
+`kerpa db check` uses it to prove that the committed `schema.json` and the
+configured source still describe the same tables.
 
 Migrations are the reviewable source; a migrated database is the accurate
 source. `kerpa db check` compares both, so a parser gap is visible instead of

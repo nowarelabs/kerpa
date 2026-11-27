@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import {
   BindingCheck,
+  CellExportCheck,
   DomHarness,
   FreshnessCheck,
   InvariantRunner,
@@ -107,6 +108,36 @@ describe("TemplateGraphCheck & FreshnessCheck", () => {
     const result = graph.run({ root });
     expect(result.ok).toBe(false);
     expect(result.findings.some((f) => f.code === "inverted-boolean-binding")).toBe(true);
+  });
+});
+
+describe("CellExportCheck", () => {
+  it("requires cell barrel, worker, namespace, and binding exports", () => {
+    const root = makeTempProject();
+    mkdirSync(join(root, "src/cells"), { recursive: true });
+    writeFileSync(
+      join(root, "src/cells/sync.cell.ts"),
+      'import { CellBase } from "@kerpa/backend";\nexport class SyncCell extends CellBase<unknown> {}\n',
+    );
+    writeFileSync(join(root, "src/cells/index.ts"), 'export { SyncCell } from "./sync.cell.js";\n');
+    writeFileSync(join(root, "src/index.ts"), 'export * from "./cells/index.js";\n');
+    writeFileSync(
+      join(root, "workerd.capnp"),
+      `const worker :Workerd.Worker = (
+        durableObjectNamespaces = [ (className = "SyncCell") ],
+        bindings = [ (name = "SYNC_CELL", durableObjectNamespace = (className = "SyncCell")) ]
+      );`,
+    );
+
+    const check = new CellExportCheck({ workerEntry: "src/index.ts" });
+    expect(check.run({ root }).ok).toBe(true);
+
+    writeFileSync(join(root, "src/cells/index.ts"), "export {};\n");
+    const result = check.run({ root });
+    expect(result.ok).toBe(false);
+    expect(result.findings.some((finding) => finding.code === "missing-cell-barrel-export")).toBe(
+      true,
+    );
   });
 });
 

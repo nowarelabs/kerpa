@@ -10,6 +10,42 @@ resolved config and a `TableShape` and return `GeneratedFile[]`. Nothing reads
 the filesystem, so the same schema produces the same bytes in a test and in a
 project.
 
+## CLI workflow
+
+Most applications use the generator through `@kerpa/cli`. Declare the schema
+source in `kerpa.config.ts`:
+
+```ts
+import { defineConfig } from "@kerpa/cli";
+
+export default defineConfig({
+  schema: {
+    json: "src/db/schema.json",
+    sql: ["src/db/migrations"],
+  },
+  generate: {
+    blockedWrites: { outbound_events: ["create", "update", "delete"] },
+  },
+});
+```
+
+Then generate and verify the committed files:
+
+```bash
+kerpa db schema
+kerpa generate
+kerpa generate table products
+kerpa generate usecase checkout
+kerpa generate cell cleanup
+kerpa generate --check
+kerpa generate --dry-run
+```
+
+`kerpa db schema` writes the canonical schema from SQL or SQLite.
+`kerpa generate` writes the full project; the `table`, `usecase`, and `cell`
+subcommands scaffold one capability. Use `--check` in CI and `--dry-run` to
+preview changes without writing.
+
 ## Build
 
 ```ts

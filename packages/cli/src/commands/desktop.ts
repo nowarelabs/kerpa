@@ -10,7 +10,7 @@ function resolveDesktopConfig(context: ProjectContext, configured?: DesktopConfi
   const shortName = context.name.replace(/^@[^/]+\//, "");
   return {
     productName: configured?.productName ?? pascalCase(shortName),
-    packageName: configured?.packageName ?? shortName,
+    packageName: configured?.packageName,
     identifier: configured?.identifier ?? `dev.kerpa.${shortName.replace(/[^a-zA-Z0-9]/g, "")}`,
     ...configured,
   };
@@ -19,10 +19,18 @@ function resolveDesktopConfig(context: ProjectContext, configured?: DesktopConfi
 class DesktopInitCommand extends BaseCommand {
   readonly description = "Scaffold a Tauri v2 desktop shell from kerpa.config.ts.";
 
-  async run(context: ProjectContext) {
+  readonly args = {
+    force: {
+      type: "boolean" as const,
+      description: "Replace generated files that already exist.",
+      default: false,
+    },
+  };
+
+  async run(context: ProjectContext, args: CommandArgs) {
     const config = await loadKerpaConfig(context);
     const runner = new DesktopRunner(context.root, resolveDesktopConfig(context, config.desktop));
-    const files = runner.init();
+    const files = runner.init({ force: args.force === true });
     for (const file of files) {
       consola.success(`Wrote ${file}`);
     }

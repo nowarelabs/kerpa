@@ -1,11 +1,8 @@
 // Run all structural and project-declared invariants via `@kerpa/testing`.
-//
-// Combines template graph validation, the no-innerHTML rule, generated-file
-// freshness, workerd.capnp/Env binding checks, and any custom `verify.invariants`
-// declared in `kerpa.config.ts`.
 
 import {
   BindingCheck,
+  CellExportCheck,
   FreshnessCheck,
   InvariantRunner,
   NoInnerHtmlCheck,
@@ -17,32 +14,43 @@ import { consola } from "consola";
 import { BaseCommand } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
+import { readCommittedSchema } from "../schema-source.js";
 import { CapnpGenerator } from "../shell/capnp-generator.js";
-import { resolveProjectParts } from "../shell/resolve.js";
-import { ShellWorkerGenerator } from "../shell/worker-generator.js";
+import {
+  resolveProjectParts,
+  resolveShellServerImport,
+  resolveShellWorkerPath,
+} from "../shell/resolve.js";
+import { assetModuleName, ShellWorkerGenerator } from "../shell/worker-generator.js";
+import { checkGeneratedProject } from "./generate.js";
 
 export class VerifyCommand extends BaseCommand {
-  readonly description = "Run template graph, no-innerHTML, freshness, binding, and project invariants.";
+  readonly description =
+    "Run template graph, no-innerHTML, freshness, binding, and project invariants.";
 
   async run(context: ProjectContext) {
     const config = await loadKerpaConfig(context);
     const parts = resolveProjectParts(context, config);
     const verify = config.verify ?? {};
+    const shellConfigured = config.shell !== undefined;
+    const workerOut = resolveShellWorkerPath(context, config, parts);
+
+    const committedSchema = await readCommittedSchema(context, config.schema);
+    if (config.schema || committedSchema) await checkGeneratedProject(context);
 
     const generatedFiles: Array<{ path: string; expected: string }> = [];
-    if (config.shell?.out) {
+    if (shellConfigured) {
       generatedFiles.push({
-        path: config.shell.out,
+        path: workerOut,
         expected: ShellWorkerGenerator.generate({
           projectName: context.name,
           config,
           hasClient: parts.hasClient,
           hasHtml: parts.hasHtml,
           hasCss: parts.hasCss,
+          serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
         }),
       });
-    }
-    if (config.shell && context.has("workerd.capnp")) {
       generatedFiles.push({
         path: "workerd.capnp",
         expected: CapnpGenerator.generate({
@@ -55,25 +63,44 @@ export class VerifyCommand extends BaseCommand {
       });
     }
 
-    const expectedModules = ["server"];
-    if (parts.hasClient) expectedModules.push("client.js");
-    if (parts.hasHtml) expectedModules.push("index.html");
-    if (parts.hasCss) expectedModules.push("tailwind.css");
+    const expectedModules = [
+      "server",
+      ...(parts.hasClient ? ["client.js"] : []),
+      ...(parts.hasHtml ? ["index.html"] : []),
+      ...(parts.hasCss ? ["tailwind.css"] : []),
+      ...(config.shell?.assets ?? []).map((asset) => assetModuleName(asset.path)),
+    ];
+    const expectedBindings = [
+      ...(config.shell?.bindings ?? []).map((binding) => ({ name: binding.name })),
+      ...(config.shell?.cells ?? []).map((cell) => ({
+        name: cell.bindingName ?? cell.className,
+      })),
+    ];
+    const workerEntry = shellConfigured ? workerOut : parts.serverEntry;
+    const cellsDir = config.generate?.layout?.cellsDir ?? "src/cells";
 
     const invariants: Invariant[] = [
       new TemplateGraphCheck({
         allowOrphans: verify.allowOrphans,
+        templatesDir: parts.templatesDir,
+        page: parts.htmlFile,
       }),
       new NoInnerHtmlCheck({
         ignore: verify.allowInnerHtml,
       }),
       new FreshnessCheck({
+        templatesDir: parts.templatesDir,
+        page: parts.htmlFile,
         files: generatedFiles,
       }),
       new BindingCheck({
-        serverEntry: parts.serverEntry,
-        bindings: config.shell?.bindings,
-        modules: config.shell ? expectedModules : undefined,
+        serverEntry: workerEntry,
+        bindings: shellConfigured ? expectedBindings : undefined,
+        modules: shellConfigured ? expectedModules : undefined,
+      }),
+      new CellExportCheck({
+        cellsDir,
+        workerEntry,
       }),
       ...(verify.invariants ?? []),
     ];
@@ -97,7 +124,7 @@ export class VerifyCommand extends BaseCommand {
     }
 
     if (!ok) {
-      const failed = results.filter((r) => !r.ok).length;
+      const failed = results.filter((result) => !result.ok).length;
       throw new Error(`${failed} invariant ${failed === 1 ? "check" : "checks"} failed.`);
     }
 

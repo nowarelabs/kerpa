@@ -26,21 +26,32 @@ export class SyncFeed {
     return this.store.readPage(scope, peer, limit);
   }
 
-  ack(input: { scope: string; peer?: string; lastSeq: number }): Promise<Result<SyncCursor>> {
+  async ack(input: { scope: string; peer?: string; lastSeq: number }): Promise<Result<SyncCursor>> {
     const scope = input.scope.trim();
     if (!scope) {
-      return Promise.resolve(
-        Results.fail(ProblemFactory.standard.problem("VALIDATION_ERROR", "scope is required.")),
+      return Results.fail(
+        ProblemFactory.standard.problem("VALIDATION_ERROR", "scope is required."),
       );
     }
     if (!Number.isInteger(input.lastSeq) || input.lastSeq < 0) {
-      return Promise.resolve(
-        Results.fail(
-          ProblemFactory.standard.problem("VALIDATION_ERROR", "lastSeq must be a non-negative integer."),
+      return Results.fail(
+        ProblemFactory.standard.problem(
+          "VALIDATION_ERROR",
+          "lastSeq must be a non-negative integer.",
         ),
       );
     }
     const peer = input.peer?.trim() || this.defaultPeer;
+    const status = await this.store.status(scope, peer);
+    if (!status.ok) return status;
+    if (input.lastSeq > status.value.headSeq) {
+      return Results.fail(
+        ProblemFactory.standard.problem(
+          "VALIDATION_ERROR",
+          `Cannot acknowledge ${input.lastSeq} beyond the current head ${status.value.headSeq} for ${scope}.`,
+        ),
+      );
+    }
     return this.store.ack(scope, peer, input.lastSeq);
   }
 

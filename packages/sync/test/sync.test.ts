@@ -69,6 +69,68 @@ describe("OutboxAppender & AckWindow", () => {
   });
 });
 
+describe("MemoryOutboxStore cursor safety", () => {
+  it("rejects future acknowledgments without suppressing later events", async () => {
+    const store = new MemoryOutboxStore();
+    const first = store.append({
+      scope: "s1",
+      entityType: "item",
+      entityId: "1",
+      op: "insert",
+      data: {},
+    });
+
+    expect((await store.ack("s1", "primary", 999)).ok).toBe(false);
+    expect((await new SyncFeed(store).ack({ scope: "s1", lastSeq: 999 })).ok).toBe(false);
+    const status = await store.status("s1", "primary");
+    expect(status.ok && status.value.lastSeq).toBe(0);
+
+    store.append({ scope: "s1", entityType: "item", entityId: "2", op: "insert", data: {} });
+    const page = await store.readPage("s1", "primary", 10);
+    expect(page.ok && page.value.events.map((event) => event.id)).toEqual([
+      first.id,
+      expect.any(String),
+    ]);
+  });
+
+  it("keeps cursor keys distinct when scope and peer contain separators", async () => {
+    const store = new MemoryOutboxStore();
+    const first = store.append({
+      scope: "a:b",
+      entityType: "item",
+      entityId: "1",
+      op: "insert",
+      data: {},
+    });
+    const second = store.append({
+      scope: "a",
+      entityType: "item",
+      entityId: "2",
+      op: "insert",
+      data: {},
+    });
+
+    await store.ack("a:b", "c", first.seq);
+    await store.ack("a", "b:c", second.seq);
+
+    const firstStatus = await store.status("a:b", "c");
+    const secondStatus = await store.status("a", "b:c");
+    expect(firstStatus.ok && firstStatus.value.lastSeq).toBe(first.seq);
+    expect(secondStatus.ok && secondStatus.value.lastSeq).toBe(second.seq);
+  });
+
+  it("reports only peers that have cursor state in backlog", async () => {
+    const store = new MemoryOutboxStore();
+    store.append({ scope: "s1", entityType: "item", entityId: "1", op: "insert", data: {} });
+    await store.fail("s1", "edge", "SERVICE_UNAVAILABLE: Offline");
+
+    const backlog = await store.backlog();
+    expect(backlog.ok && backlog.value).toEqual([
+      { scope: "s1", peer: "edge", backlog: 1, lastError: "SERVICE_UNAVAILABLE: Offline" },
+    ]);
+  });
+});
+
 describe("SyncCell, RescueSweep & OutboxArchiver", () => {
   it("delivers pages, handles partial acks, and resets failures", async () => {
     const store = new MemoryOutboxStore();
@@ -111,6 +173,74 @@ describe("SyncCell, RescueSweep & OutboxArchiver", () => {
     expect(finalStatus.ok && finalStatus.value.backlog).toBe(0);
   });
 
+  it("uses one explicit non-default peer for delivery and status", async () => {
+    const store = new MemoryOutboxStore();
+    const event = store.append({
+      scope: "s1",
+      entityType: "item",
+      entityId: "1",
+      op: "insert",
+      data: {},
+    });
+    const sentPeers: string[] = [];
+    const transport: SyncTransport = {
+      async send({ peer, events }) {
+        sentPeers.push(peer);
+        return Results.ok({ ackedSeq: events[events.length - 1]!.seq });
+      },
+    };
+    const cell = new SyncCell(
+      { id: { name: "s1" } },
+      new MemoryCellStorage(),
+      new SyncFeed(store, "edge"),
+      transport,
+      { peer: "edge" },
+    );
+
+    await cell.alarm();
+    expect(sentPeers).toEqual(["edge"]);
+
+    const edgeStatus = await cell.status();
+    const primaryStatus = await cell.status({ peer: "primary" });
+    expect(edgeStatus.ok && edgeStatus.value).toMatchObject({
+      peer: "edge",
+      lastSeq: event.seq,
+      backlog: 0,
+    });
+    expect(primaryStatus.ok && primaryStatus.value).toMatchObject({
+      peer: "primary",
+      lastSeq: 0,
+      backlog: 1,
+    });
+
+    const page = await cell.readPage();
+    expect(page.ok && page.value).toMatchObject({ peer: "edge", events: [] });
+  });
+
+  it("deletes the alarm even when the terminal failure callback throws", async () => {
+    const store = new MemoryOutboxStore();
+    store.append({ scope: "s2", entityType: "item", entityId: "1", op: "insert", data: {} });
+    const storage = new MemoryCellStorage();
+    const cell = new SyncCell(
+      { id: { name: "s2" } },
+      storage,
+      new SyncFeed(store),
+      {
+        async send() {
+          return Results.fail(ProblemFactory.standard.problem("UNAUTHORIZED_ERROR", "Bad token"));
+        },
+      },
+      {
+        onTerminalFailure() {
+          throw new Error("callback failed");
+        },
+      },
+    );
+
+    await expect(cell.alarm()).resolves.toBeUndefined();
+    expect(storage.alarmAt).toBeNull();
+  });
+
   it("backs off on transient failures and stops alarm on terminal auth errors", async () => {
     const store = new MemoryOutboxStore();
     store.append({ scope: "s2", entityType: "item", entityId: "1", op: "insert", data: {} });
@@ -148,7 +278,13 @@ describe("SyncCell, RescueSweep & OutboxArchiver", () => {
 
   it("archives acknowledged events and prunes after retention window", async () => {
     const store = new MemoryOutboxStore();
-    const e1 = store.append({ scope: "s1", entityType: "item", entityId: "1", op: "insert", data: { a: 1 } });
+    const e1 = store.append({
+      scope: "s1",
+      entityType: "item",
+      entityId: "1",
+      op: "insert",
+      data: { a: 1 },
+    });
     await store.ack("s1", "primary", e1.seq);
 
     const archivedObjects = new Map<string, string>();
