@@ -81,5 +81,27 @@ export class StoreSnapshot {
         throw new StoreError("INVALID_SNAPSHOT", `Snapshot table ${name} has an invalid key.`);
       }
     }
+
+    for (const entry of table.dirty) {
+      if (!Array.isArray(entry) || entry.length !== 2) {
+        throw new StoreError(
+          "INVALID_SNAPSHOT",
+          `Snapshot table ${name} has malformed dirty state.`,
+        );
+      }
+      const [id, kind] = entry as [EntityKey, string];
+      if (typeof id !== "string" && typeof id !== "number") {
+        throw new StoreError(
+          "INVALID_SNAPSHOT",
+          `Snapshot table ${name} has an invalid dirty key.`,
+        );
+      }
+      if (kind !== "created" && kind !== "updated" && kind !== "removed") {
+        throw new StoreError(
+          "INVALID_SNAPSHOT",
+          `Snapshot table ${name} has an unknown dirty kind.`,
+        );
+      }
+    }
   }
 }

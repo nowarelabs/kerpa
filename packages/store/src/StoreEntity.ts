@@ -62,6 +62,36 @@ export class StoreEntity<T> {
     return saved;
   }
 
+  /**
+   * Apply server truth without enqueueing a write.
+   *
+   * A query fetches rows and hydrates them here. A row with a pending local
+   * change is skipped, so a refetch cannot revert an optimistic edit or
+   * resurrect a pending delete. Pass `{ force: true }` when the server has
+   * just confirmed that write and its row must replace the optimistic one.
+   * Applied rows become clean, and views and tags update exactly as they would
+   * for an ordinary write.
+   */
+  hydrate(rows: readonly T[], options: { force?: boolean } = {}): readonly T[] {
+    if (rows.length === 0) return [];
+
+    const saved: T[] = [];
+    const ids: EntityKey[] = [];
+
+    for (const row of rows) {
+      const id = this.definition.id(row);
+      if (options.force !== true && this.#table.dirty.kind(id) !== undefined) continue;
+
+      const current = this.#table.hydrate(row);
+      saved.push(current);
+      ids.push(id);
+    }
+
+    if (ids.length > 0) this.#store.record(this.#change("updated", ids, saved));
+
+    return saved;
+  }
+
   /** Shallow-merge fields into a row; a missing row is a programmer error. */
   patch(id: EntityKey, changes: Partial<T>): T {
     const current = this.#table.get(id);
@@ -92,9 +122,7 @@ export class StoreEntity<T> {
   }
 
   dirty(): Array<{ entity: string; id: EntityKey; kind: MutationKind }> {
-    return this.#table
-      .dirtyEntries()
-      .map(([id, kind]) => ({ entity: this.name, id, kind }));
+    return this.#table.dirtyEntries().map(([id, kind]) => ({ entity: this.name, id, kind }));
   }
 
   clearDirty(ids?: readonly EntityKey[]): void {

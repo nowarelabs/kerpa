@@ -27,8 +27,7 @@ export class EntityDefinition<T> {
 
     const key = options.key;
     this.name = options.name;
-    this.#keyOf =
-      typeof key === "function" ? key : (row) => EntityDefinition.field(row, key);
+    this.#keyOf = typeof key === "function" ? key : (row) => EntityDefinition.field(row, key);
     this.#tagsOf = options.tags;
     this.#merge = options.merge;
   }
@@ -67,9 +66,7 @@ export class EntityDefinition<T> {
 
   private static field(row: unknown, name: string): EntityKey {
     const value =
-      typeof row === "object" && row !== null
-        ? (row as Record<string, unknown>)[name]
-        : undefined;
+      typeof row === "object" && row !== null ? (row as Record<string, unknown>)[name] : undefined;
 
     return value as EntityKey;
   }

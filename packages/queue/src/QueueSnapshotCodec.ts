@@ -42,9 +42,7 @@ export class QueueSnapshotCodec {
       throw new QueueError("INVALID_SNAPSHOT", "Queue snapshot needs savedAt and mutations.");
     }
 
-    const mutations = candidate.mutations.map((mutation) =>
-      QueueSnapshotCodec.mutation(mutation),
-    );
+    const mutations = candidate.mutations.map((mutation) => QueueSnapshotCodec.mutation(mutation));
 
     return {
       version: QueueSnapshotCodec.version,
@@ -73,6 +71,9 @@ export class QueueSnapshotCodec {
     }
     if (!STATES.has(candidate.state as MutationState)) {
       throw new QueueError("INVALID_SNAPSHOT", "Queue mutation has an unknown state.");
+    }
+    if (!("payload" in candidate)) {
+      throw new QueueError("INVALID_SNAPSHOT", "Queue mutation is missing its payload.");
     }
     if (candidate.lastError !== undefined && typeof candidate.lastError !== "string") {
       throw new QueueError("INVALID_SNAPSHOT", "Queue mutation lastError must be a string.");

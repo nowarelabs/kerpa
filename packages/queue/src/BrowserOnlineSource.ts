@@ -24,8 +24,10 @@ export class BrowserOnlineSource implements OnlineSource {
 
   subscribe(listener: (online: boolean) => void): () => void {
     this.#listeners.add(listener);
+    const online = this.online;
+    this.#previous = online;
     this.#watch();
-    listener(this.online);
+    listener(online);
 
     return () => {
       this.#listeners.delete(listener);
@@ -65,6 +67,6 @@ export class BrowserOnlineSource implements OnlineSource {
   #publish(online: boolean): void {
     if (online === this.#previous) return;
     this.#previous = online;
-    for (const listener of [...this.#listeners]) listener(online);
+    for (const listener of Array.from(this.#listeners)) listener(online);
   }
 }

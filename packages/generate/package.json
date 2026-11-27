@@ -2,7 +2,7 @@
   "name": "@kerpa/generate",
   "version": "0.1.0",
   "private": true,
-  "description": "Deterministic emitters for Kerpa schema modules, table verticals, services, RPC adapters and registries.",
+  "description": "Deterministic emitters for Kerpa schema modules, table verticals, services, RPC adapters, registries, facades and typed clients.",
   "license": "UNLICENSED",
   "files": [
     "dist"

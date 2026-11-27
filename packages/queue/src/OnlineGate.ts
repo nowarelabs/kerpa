@@ -8,14 +8,12 @@ import { BrowserOnlineSource } from "./BrowserOnlineSource.js";
 import type { OnlineSource } from "./types.js";
 
 export class OnlineGate implements OnlineSource {
-  readonly #source: OnlineSource;
   readonly #listeners = new Set<(online: boolean) => void>();
   readonly #unsubscribe: () => void;
 
   #online: boolean;
 
   constructor(source: OnlineSource = new BrowserOnlineSource()) {
-    this.#source = source;
     this.#online = source.online;
     this.#unsubscribe = source.subscribe((online) => this.set(online));
   }
@@ -38,7 +36,7 @@ export class OnlineGate implements OnlineSource {
     if (this.#online === online) return;
 
     this.#online = online;
-    for (const listener of [...this.#listeners]) listener(online);
+    for (const listener of Array.from(this.#listeners)) listener(online);
   }
 
   /** Release the source subscription. */

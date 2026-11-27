@@ -1,7 +1,7 @@
 // The generated typed client.
 //
 // One class per queryable table, all sharing a single invoker. The invoker is a
-// two-method interface, so `@kerpa/rpc`'s `RpcClient` satisfies it structurally
+// one-method interface, so `@kerpa/rpc`'s `RpcClient` satisfies it structurally
 // and an HTTP or in-process double can too. Paths default to
 // `"<table>.<operation>"`; `clientPrefix` and `ClientOptions.prefix` mount the
 // whole client under a dotted prefix.
@@ -18,6 +18,14 @@ import type { GeneratedFile, ResolvedConfig } from "./types.js";
 import type { TableShape } from "./TableShape.js";
 
 const RESERVED = new Set(["constructor", "invoker", "paths", "prototype", "__proto__"]);
+
+const RESERVED_CLASSES = new Set([
+  "ClientCallOptions",
+  "ClientInvoker",
+  "ClientOptions",
+  "ClientPaths",
+  "GeneratedClient",
+]);
 
 export class ClientEmitter extends Emitter {
   constructor(
@@ -37,13 +45,18 @@ export class ClientEmitter extends Emitter {
       .filter((line) => line !== "")
       .join("\n");
 
+    const backendImport =
+      active.length === 0
+        ? ""
+        : `import type { Page, QueryInput } from ${JSON.stringify(this.config.backendImport)};\n\n`;
+
     const classes = active.map((shape) => this.clientClass(shape)).join("\n");
     const fields = active
       .map((shape) => `  readonly #${shape.getter}: ${shape.prefix}Client;`)
       .join("\n");
     const init = active
       .map(
-        (shape) => `    this.#${shape.getter} = new ${shape.prefix}Client(invoker, paths);`,
+        (shape) => `    this.#${shape.getter} = new ${shape.prefix}Client(invoker, this.#paths);`,
       )
       .join("\n");
     const getters = active
@@ -54,8 +67,7 @@ export class ClientEmitter extends Emitter {
       )
       .join("\n\n");
 
-    const content = `${this.banner("The generated typed client. Extend it in client.ts; never edit it.")}
-${typeImports.length > 0 ? `${typeImports}\n` : ""}
+    const content = `${this.banner("The generated typed client. Extend it in client.ts; never edit it.")}${backendImport}${typeImports.length > 0 ? `${typeImports}\n` : ""}
 /** Per-call options forwarded to the invoker. */
 export interface ClientCallOptions {
   /** Cancel this call. */
@@ -64,6 +76,8 @@ export interface ClientCallOptions {
   readonly timeoutMs?: number;
   /** Retry a transport failure. Enable for reads, not writes. */
   readonly retry?: boolean;
+  /** Stable key for a write that may be delivered more than once. */
+  readonly idempotencyKey?: string;
 }
 
 /**
@@ -169,15 +183,7 @@ ${getters.length > 0 ? `\n${getters}\n` : ""}}
           row,
         ),
       );
-
-      const query = `query(input: QueryInput<${row}> = {}, options?: ClientCallOptions): Promise<Page<${row}>> {
-    return this.#invoker.call<Page<${row}>>(
-      this.#paths.path(${JSON.stringify(shape.table.name)}, "query"),
-      input,
-      options,
-    );
-  }`;
-      methods.push(query);
+      methods.push(call("query", `input: QueryInput<${row}> = {}`, `Page<${row}>`));
     }
 
     return `
@@ -206,6 +212,12 @@ ${methods.join("\n\n")}
         throw new GenerateError(
           "CLIENT_GETTER_COLLISION",
           `Table ${shape.table.name} produces the reserved client getter "${shape.getter}".`,
+        );
+      }
+      if (RESERVED_CLASSES.has(`${shape.prefix}Client`)) {
+        throw new GenerateError(
+          "CLIENT_CLASS_COLLISION",
+          `Table ${shape.table.name} produces the reserved client class "${shape.prefix}Client".`,
         );
       }
     }

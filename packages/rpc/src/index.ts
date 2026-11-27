@@ -22,6 +22,7 @@ export type {
   ReconnectOptions,
   RpcCallOptions,
   RpcEnvelope,
+  RpcCallMeta,
   RpcProblem,
   RpcSession,
   RpcSessionFactory,

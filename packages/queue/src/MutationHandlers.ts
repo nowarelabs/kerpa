@@ -10,10 +10,7 @@ import type { MutationHandler } from "./MutationHandler.js";
 export class MutationHandlers {
   readonly #handlers = new Map<string, MutationHandler>();
 
-  register<TPayload, TResult>(
-    name: string,
-    handler: MutationHandler<TPayload, TResult>,
-  ): this {
+  register<TPayload, TResult>(name: string, handler: MutationHandler<TPayload, TResult>): this {
     this.#handlers.set(name, handler as MutationHandler);
     return this;
   }

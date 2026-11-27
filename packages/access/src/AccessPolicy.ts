@@ -27,11 +27,7 @@ export class AccessPolicy {
     return this.decide(principal, action).allowed;
   }
 
-  decide(
-    principal: Principal | null | undefined,
-    action: string,
-    amount?: number,
-  ): AccessDecision {
+  decide(principal: Principal | null | undefined, action: string, amount?: number): AccessDecision {
     if (!this.actions.has(action)) {
       return this.deny("unknown-action", action);
     }
@@ -67,10 +63,7 @@ export class AccessPolicy {
     return this.approvals.requiresApproval(action, amount);
   }
 
-  private deny(
-    reason: AccessDecision["reason"],
-    action: string,
-  ): AccessDecision {
+  private deny(reason: AccessDecision["reason"], action: string): AccessDecision {
     return { allowed: false, reason, action, requiresApproval: false };
   }
 }

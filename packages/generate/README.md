@@ -3,7 +3,7 @@
 Deterministic emitters for the files a Kerpa backend would otherwise
 hand-maintain: the canonical schema module, table metadata and row types, seven
 CRUD services per table, transport-neutral RPC adapters, the registry, the API
-facade and the relation graph.
+facade, the typed client and the relation graph.
 
 Every behaviour is a class, one per file. Emitters are pure: they read a
 resolved config and a `TableShape` and return `GeneratedFile[]`. Nothing reads
@@ -22,11 +22,41 @@ const files = ProjectBuilder.build({
 ```
 
 `ProjectBuilder.table(config, name)` emits one table's vertical without touching
-the registry or the API. `ProjectBuilder.useCase` and `ProjectBuilder.cell`
-scaffold the two non-table capabilities.
+the registry, the API facade or the client. `ProjectBuilder.useCase` and
+`ProjectBuilder.cell` scaffold the two non-table capabilities.
 
 A table with a single-column primary key gets full CRUD; a composite key gets
 query and find-by only; a table without a primary key gets metadata only.
+
+## Typed client
+
+`ProjectBuilder.build` also emits `src/client.generated.ts` and a create-once
+`src/client.ts`. One client class exists per queryable table, and every method
+calls `"<table>.<operation>"` through one invoker:
+
+```ts
+import { RpcClient } from "@kerpa/rpc";
+import { Client } from "./client.ts";
+
+const client = new Client(new RpcClient({ sessions }));
+const page = await client.products.query({ limit: 20 });
+const saved = await client.products.create({ name: "Tea", price: 120 }, { signal });
+```
+
+The invoker interface is emitted, not imported, so the client has no runtime
+dependency on `@kerpa/rpc`, Cap'n Web or HTTP. `RpcClient` satisfies it
+structurally. Envelope decoding belongs to the invoker: a method returns the
+row, page or delete result, and a refused envelope has already become a
+`BackendError`.
+
+Every method accepts `signal`, `timeoutMs`, `retry` and `idempotencyKey` as
+per-call options, so a queued write can carry its stable key without changing
+the row type.
+
+`clientPrefix` changes the default path prefix (`"api"` makes it
+`"api.products.create"`), and a caller can override it per client with
+`new Client(invoker, { prefix: "v2" })`. The `delete` operation is exposed as
+the `delete` method, which is a valid class member name.
 
 ## Write
 
@@ -40,9 +70,9 @@ const result = await new GeneratedWriter(root, { check: true }).apply(files);
 statuses without touching disk. The default writes only files whose bytes
 differ.
 
-Some files are `mode: "create"`: `normalisers.ts`, the registry entry point and
-the API entry point belong to the application after the first run, so they are
-created once and then reported as `skipped`.
+Some files are `mode: "create"`: `normalisers.ts`, the registry entry point, the
+API entry point and the client entry point belong to the application after the
+first run, so they are created once and then reported as `skipped`.
 
 ## Policy
 
@@ -54,6 +84,7 @@ The schema fixes names and shapes. The application fixes policy:
 - `blockedWrites` names operations only a use case may perform;
 - `types` overrides a column's TypeScript type;
 - `include` and `exclude` narrow what is generated;
+- `clientPrefix` mounts the generated client under a dotted path prefix;
 - `layout` moves any generated path.
 
 Inference is deliberately conservative: a text `id` primary key becomes a ULID,

@@ -187,7 +187,7 @@ export class SessionManager<TUser = unknown> {
     this.#cancelExpiry = undefined;
     if (session !== null) this.#schedule(session);
 
-    for (const listener of [...this.#listeners]) listener(session);
+    for (const listener of Array.from(this.#listeners)) listener(session);
   }
 
   #schedule(session: SessionData<TUser>): void {
@@ -200,9 +200,17 @@ export class SessionManager<TUser = unknown> {
     }
     if (!Number.isFinite(remaining)) return;
 
-    this.#cancelExpiry = this.clock.after(remaining, () => {
+    // A browser timer overflows past ~24.8 days. Wake early and schedule again.
+    const delay = Math.min(remaining, SessionClock.maxDelay);
+    this.#cancelExpiry = this.clock.after(delay, () => {
       this.#cancelExpiry = undefined;
-      void this.expire();
+      if (this.#session !== session) return;
+
+      if (SessionExpiry.expired(session, this.clock.now())) {
+        void this.expire();
+      } else {
+        this.#schedule(session);
+      }
     });
   }
 }

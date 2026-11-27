@@ -50,25 +50,32 @@ export class RpcClient {
    * Transport failures retry only when `options.retry` is true. A refused
    * envelope (`BackendError`) and a malformed response never retry.
    */
-  async call<T = unknown>(
-    path: string,
-    input?: unknown,
-    options: RpcCallOptions = {},
-  ): Promise<T> {
+  async call<T = unknown>(path: string, input?: unknown, options: RpcCallOptions = {}): Promise<T> {
     const attempts = options.retry === true ? this.retry.attempts : 1;
     const args = input === undefined ? [] : [input];
     let last: unknown;
 
     for (let attempt = 0; attempt < attempts; attempt++) {
-      const session = await this.sessions.open();
+      if (RpcClient.aborted(options.signal)) {
+        throw options.signal?.reason ?? new RpcConnectionError(path);
+      }
+
       const deadline = new RpcDeadline(options.signal, options.timeoutMs ?? this.#timeoutMs);
 
       try {
-        const raw = await session.invoke(path, args, deadline.signal);
+        const session = await this.sessions.open();
+        const raw = await session.invoke(
+          path,
+          args,
+          deadline.signal,
+          options.idempotencyKey === undefined
+            ? undefined
+            : { idempotencyKey: options.idempotencyKey },
+        );
         return this.#decoder.decode<T>(raw);
       } catch (error) {
         if (deadline.timedOut) throw new RpcTimeoutError(path, error);
-        if (options.signal?.aborted === true) throw options.signal.reason ?? error;
+        if (RpcClient.aborted(options.signal)) throw options.signal?.reason ?? error;
         if (error instanceof BackendError || error instanceof RpcProtocolError) throw error;
 
         last = error;
@@ -86,5 +93,9 @@ export class RpcClient {
   /** Drop the session; the next call reconnects. */
   close(): void {
     this.sessions.close();
+  }
+
+  private static aborted(signal?: AbortSignal): boolean {
+    return signal?.aborted === true;
   }
 }

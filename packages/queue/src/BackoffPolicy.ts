@@ -43,9 +43,9 @@ export class BackoffPolicy {
     }
   }
 
-  /** Delay after `attempt` failures; attempt 1 uses `baseDelay * factor`. */
+  /** Delay after `attempt` failures; attempt 1 waits `baseDelay`. */
   delay(attempt: number): number {
-    const step = Math.max(0, attempt);
+    const step = Math.max(0, attempt - 1);
     const raw = Math.min(this.maxDelay, this.baseDelay * this.factor ** step);
 
     if (this.jitter === 0) return Math.floor(raw);

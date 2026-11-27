@@ -55,6 +55,24 @@ export class EntityTable<T> {
     return next;
   }
 
+  /**
+   * Replace a row with server truth without making it dirty.
+   *
+   * Hydration is not a user write: it clears any pending change for that id, so
+   * a fetched row cannot be queued back to the server.
+   */
+  hydrate(row: T): T {
+    const id = this.definition.id(row);
+    const current = this.#rows.get(id);
+    const next = current === undefined ? row : this.definition.merge(current, row);
+
+    this.#rows.set(id, next);
+    this.dirty.clear([id]);
+    this.#cache = undefined;
+
+    return next;
+  }
+
   /** Shallow-merge `changes` into an existing row. */
   patch(id: EntityKey, changes: Partial<T>): T {
     const current = this.#rows.get(id);

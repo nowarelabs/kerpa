@@ -118,9 +118,7 @@ export class MutationQueue {
     this.handlers.get(name);
 
     const idempotencyKey = options.idempotencyKey ?? Idempotency.key(name, payload);
-    const existing = this.#mutations.find(
-      (mutation) => mutation.idempotencyKey === idempotencyKey,
-    );
+    const existing = this.#mutations.find((mutation) => mutation.idempotencyKey === idempotencyKey);
     if (existing !== undefined) return this.#view(existing) as QueueMutation<T>;
 
     const now = this.clock.now();
@@ -240,6 +238,7 @@ export class MutationQueue {
   async clear(): Promise<void> {
     this.#mutations = [];
     this.#cancel();
+    this.#abort?.abort();
     await this.#storage.remove();
     this.#notify();
   }
@@ -298,7 +297,9 @@ export class MutationQueue {
             ...head,
             attempts,
             state,
-            nextAttemptAt: dead ? head.nextAttemptAt : this.clock.now() + this.backoff.delay(attempts),
+            nextAttemptAt: dead
+              ? head.nextAttemptAt
+              : this.clock.now() + this.backoff.delay(attempts),
             lastError: MutationQueue.message(error),
           });
 
@@ -353,7 +354,7 @@ export class MutationQueue {
   }
 
   #notify(): void {
-    for (const listener of [...this.#listeners]) listener(this);
+    for (const listener of Array.from(this.#listeners)) listener(this);
   }
 
   #nextId(): string {

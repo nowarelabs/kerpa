@@ -4,6 +4,9 @@
 // for wall time. Production uses `setTimeout`.
 
 export class SessionClock {
+  /** The largest delay `setTimeout` honours without firing immediately. */
+  static readonly maxDelay = 2_147_483_647;
+
   now(): number {
     return Date.now();
   }

@@ -3,7 +3,7 @@
 // Deterministic emitters for the files a Kerpa backend would otherwise
 // hand-maintain: the canonical schema module, table metadata and row types,
 // seven CRUD services per table, transport-neutral RPC adapters, the registry,
-// the API facade and the relation graph.
+// the API facade, the typed client and the relation graph.
 //
 // Every behaviour is a class, one per file. Generated files are committed:
 // `GeneratedWriter` writes them, `check` proves they are fresh, and the header

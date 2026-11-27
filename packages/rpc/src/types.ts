@@ -18,10 +18,26 @@ export type RpcEnvelope<T> =
   | { readonly ok: false; readonly problem: RpcProblem };
 
 export interface RpcSession {
-  /** Invoke one dotted path, for example `"products.create"`. */
-  invoke(path: string, args: readonly unknown[], signal: AbortSignal): Promise<unknown>;
+  /**
+   * Invoke one dotted path, for example `"products.create"`.
+   *
+   * `meta` carries call-scoped facts the session may need on the wire, such as
+   * an idempotency key supplied by `@kerpa/queue`.
+   */
+  invoke(
+    path: string,
+    args: readonly unknown[],
+    signal: AbortSignal,
+    meta?: RpcCallMeta,
+  ): Promise<unknown>;
   close(): void;
   readonly closed: boolean;
+}
+
+/** Transport-level facts about one call. */
+export interface RpcCallMeta {
+  /** Stable key for a write that may be delivered more than once. */
+  readonly idempotencyKey?: string;
 }
 
 /** Opens a fresh session after a disconnect or a failed call. */
@@ -36,6 +52,8 @@ export interface RpcCallOptions {
   timeoutMs?: number;
   /** Retry transport failures. Off by default; enable for reads. */
   retry?: boolean;
+  /** Forward a queue idempotency key to the session adapter. */
+  idempotencyKey?: string;
 }
 
 export interface ReconnectOptions {

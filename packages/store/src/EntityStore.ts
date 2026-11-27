@@ -14,13 +14,7 @@ import { StoreError } from "./StoreError.js";
 import { StoreSnapshot } from "./StoreSnapshot.js";
 import { StoreTransaction } from "./StoreTransaction.js";
 import { TagRegistry } from "./TagRegistry.js";
-import type {
-  DirtyEntry,
-  EntityKey,
-  StoreChange,
-  StoreSnapshotData,
-  StoreTableSnapshot,
-} from "./types.js";
+import type { DirtyEntry, StoreChange, StoreSnapshotData, StoreTableSnapshot } from "./types.js";
 
 export interface StoreOptions {
   /** Share a registry with other writers, or let the store own one. */
@@ -46,10 +40,7 @@ export class EntityStore {
   /** Register a definition and return its write handle. */
   define<T>(definition: EntityDefinition<T>): StoreEntity<T> {
     if (this.#entities.has(definition.name)) {
-      throw new StoreError(
-        "DUPLICATE_ENTITY",
-        `Entity ${definition.name} is already defined.`,
-      );
+      throw new StoreError("DUPLICATE_ENTITY", `Entity ${definition.name} is already defined.`);
     }
 
     const entity = new StoreEntity(this, definition);
@@ -156,8 +147,22 @@ export class EntityStore {
     return this.entities().flatMap((entity) => entity.dirty());
   }
 
-  clearDirty(ids?: readonly EntityKey[]): void {
-    for (const entity of this.#entities.values()) entity.clearDirty(ids);
+  /**
+   * Clear all dirty state, or exactly the entries that were confirmed.
+   *
+   * Passing `store.dirty()` entries is the safe way to drain a confirmation:
+   * ids are scoped to their entity, so the same id in two tables cannot be
+   * cleared by accident.
+   */
+  clearDirty(entries?: readonly DirtyEntry[]): void {
+    if (entries === undefined) {
+      for (const entity of this.#entities.values()) entity.clearDirty();
+      return;
+    }
+
+    for (const entry of entries) {
+      this.#entities.get(entry.entity)?.clearDirty([entry.id]);
+    }
   }
 
   /** A serialisable snapshot of every table, including dirty state. */
@@ -260,6 +265,6 @@ export class EntityStore {
 
   private emit(change: StoreChange): void {
     if (change.tags.length > 0) this.tags.invalidate(change.tags);
-    for (const listener of [...this.#listeners]) listener(change);
+    for (const listener of Array.from(this.#listeners)) listener(change);
   }
 }
