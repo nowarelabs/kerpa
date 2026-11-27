@@ -1,0 +1,29 @@
+{
+  "name": "@kerpa/testing",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DOM test harness and project invariant checks for Kerpa applications.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kerpa/content-mapper": "workspace:*",
+    "@kerpa/core": "workspace:*",
+    "linkedom": "^0.18.15"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
