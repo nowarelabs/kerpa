@@ -7,6 +7,13 @@
   "bin": {
     "kerpa": "./bin/kerpa"
   },
+  "exports": {
+    ".": {
+      "types": "./dist/project-config.d.ts",
+      "default": "./dist/project-config.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "bin",
     "dist"
@@ -21,6 +28,7 @@
     "@kerpa/content-mapper": "workspace:*",
     "@kerpa/generate": "workspace:*",
     "@kerpa/schema": "workspace:*",
+    "@kerpa/testing": "workspace:*",
     "@kerpa/typedoc": "workspace:*",
     "citty": "catalog:",
     "confbox": "catalog:",

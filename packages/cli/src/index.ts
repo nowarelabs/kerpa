@@ -21,15 +21,18 @@ import { FmtCommand } from "./commands/fmt.js";
 import { GenerateCommand } from "./commands/generate.js";
 import { LintCommand } from "./commands/lint.js";
 import { ServerCommand } from "./commands/server.js";
+import { ShellCommand } from "./commands/shell.js";
 import { StartCommand } from "./commands/start.js";
 import { TypecheckCommand } from "./commands/typecheck.js";
 import { TypesCommand } from "./commands/types.js";
+import { VerifyCommand } from "./commands/verify.js";
 
 /** Listed in the order `kerpa --help` shows them: whole, then part, then check. */
 const commands: BaseCommand[] = [
   new BuildCommand(),
   new DevCommand(),
   new StartCommand(),
+  new ShellCommand(),
   new TypesCommand(),
   new DocsCommand(),
   new ClientCommand(),
@@ -38,6 +41,7 @@ const commands: BaseCommand[] = [
   new DbCommand(),
   new GenerateCommand(),
   new CheckCommand(),
+  new VerifyCommand(),
   new FmtCommand(),
   new LintCommand(),
   new TypecheckCommand(),

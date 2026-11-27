@@ -1,3 +1,29 @@
+# `@kerpa/typedoc`
+
+Kerpa's vendored TypeDoc fork for generating API documentation in Kerpa services.
+
+## Using with Kerpa
+
+Add a `typedoc.json` at your service root:
+
+```json
+{
+  "entryPoints": ["src/index.ts"],
+  "out": "docs"
+}
+```
+
+Then run:
+
+```sh
+kerpa docs
+```
+
+When `typedoc.json` is present (and `docs.enabled` is not `false` in
+`kerpa.config.ts`), `kerpa build` automatically includes the docs step.
+
+---
+
 # TypeDoc
 
 Documentation generator for TypeScript projects.

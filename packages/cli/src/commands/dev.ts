@@ -1,10 +1,11 @@
 import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
-import { BuildCommand } from "./build.js";
-import { portArg, StartCommand } from "./start.js";
+import { DevOrchestrator } from "../dev/orchestrator.js";
+import { loadKerpaConfig } from "../project-config.js";
+import { portArg } from "./start.js";
 
 export class DevCommand extends BaseCommand {
-  readonly description = "Build and serve the service.";
+  readonly description = "Build, supervise companion services, watch templates/CSS, and serve.";
 
   readonly args = {
     port: portArg,
@@ -13,10 +14,20 @@ export class DevCommand extends BaseCommand {
       description: "Build before serving.",
       default: true,
     },
+    watch: {
+      type: "boolean" as const,
+      description: "Watch templates and CSS for changes.",
+      default: true,
+    },
   };
 
   async run(context: ProjectContext, args: CommandArgs) {
-    if (args.build !== false) await new BuildCommand().run(context);
-    await new StartCommand().run(context, args);
+    const config = await loadKerpaConfig(context);
+    const orchestrator = new DevOrchestrator(context, config);
+    await orchestrator.run({
+      port: typeof args.port === "string" ? args.port : undefined,
+      build: args.build !== false,
+      watch: args.watch !== false,
+    });
   }
 }
