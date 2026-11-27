@@ -92,7 +92,7 @@ export class OutboxArchiver {
         }
 
         const marked = await this.store.markArchived(event, {
-          id: Ulid.next(),
+          id: Ulid.generate(),
           objectKey,
           etag: stored.etag,
           sizeBytes: stored.size,

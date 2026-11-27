@@ -6,7 +6,7 @@
 // backoff (`BackoffPolicy`). Never throws from `alarm()`.
 
 import {
-  CellBase,
+  Guard,
   ProblemFactory,
   Results,
   type CellContext,
@@ -30,17 +30,20 @@ export interface SyncCellStorage {
 export interface SyncCellOptions {
   continueDelayMs?: number;
   backoff?: BackoffPolicy;
+  guard?: Guard;
   onTerminalFailure?: (scope: string, problem: ProblemDetails) => Promise<void> | void;
   now?: () => number;
 }
 
 const FAILURES_KEY = "syncFailures";
 
-export class SyncCell extends CellBase {
+export class SyncCell {
+  readonly #ctx: CellContext;
   readonly #feed: SyncFeed;
   readonly #transport: SyncTransport;
   readonly #storage: SyncCellStorage;
   readonly #backoff: BackoffPolicy;
+  readonly #guard: Guard;
   readonly #continueDelayMs: number;
   readonly #onTerminalFailure?: (scope: string, problem: ProblemDetails) => Promise<void> | void;
   readonly #now: () => number;
@@ -53,11 +56,12 @@ export class SyncCell extends CellBase {
     transport: SyncTransport,
     options: SyncCellOptions = {},
   ) {
-    super(ctx);
+    this.#ctx = ctx;
     this.#storage = storage;
     this.#feed = feed;
     this.#transport = transport;
     this.#backoff = options.backoff ?? new BackoffPolicy();
+    this.#guard = options.guard ?? Guard.standard;
     this.#continueDelayMs = options.continueDelayMs ?? 1_000;
     this.#onTerminalFailure = options.onTerminalFailure;
     this.#now = options.now ?? (() => Date.now());
@@ -76,7 +80,7 @@ export class SyncCell extends CellBase {
   }
 
   arm(): Promise<Result<{ armedAt: number }>> {
-    return this.run(async () => {
+    return this.#guard.settle(async () => {
       const armedAt = this.#now();
       await this.#storage.setAlarm(armedAt);
       return Results.ok({ armedAt });
@@ -84,7 +88,7 @@ export class SyncCell extends CellBase {
   }
 
   disarm(): Promise<Result<{ disarmedAt: number }>> {
-    return this.run(async () => {
+    return this.#guard.settle(async () => {
       await this.#storage.deleteAlarm();
       return Results.ok({ disarmedAt: this.#now() });
     });
@@ -196,7 +200,7 @@ export class SyncCell extends CellBase {
   }
 
   #requireScope(): Result<string> {
-    const scope = this.scope;
+    const scope = this.#ctx.id.name ?? null;
     if (!scope) {
       return Results.fail(
         ProblemFactory.standard.problem(

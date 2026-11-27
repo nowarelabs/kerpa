@@ -30,7 +30,7 @@ export interface OutboxRecord {
 export class OutboxAppender {
   static build(input: OutboxEntryInput): OutboxRecord {
     return {
-      id: input.id ?? Ulid.next(),
+      id: input.id ?? Ulid.generate(),
       scope: input.scope,
       entityType: input.entityType,
       entityId: input.entityId,

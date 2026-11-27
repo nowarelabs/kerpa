@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@kerpa/content-mapper": "workspace:*",
+    "@kerpa/desktop": "workspace:*",
     "@kerpa/generate": "workspace:*",
     "@kerpa/schema": "workspace:*",
     "@kerpa/testing": "workspace:*",

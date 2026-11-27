@@ -15,6 +15,7 @@ import { CheckCommand } from "./commands/check.js";
 import { ClientCommand } from "./commands/client.js";
 import { CssCommand } from "./commands/css.js";
 import { DbCommand } from "./commands/db.js";
+import { DesktopCommand } from "./commands/desktop.js";
 import { DevCommand } from "./commands/dev.js";
 import { DocsCommand } from "./commands/docs.js";
 import { FmtCommand } from "./commands/fmt.js";
@@ -39,6 +40,7 @@ const commands: BaseCommand[] = [
   new ServerCommand(),
   new CssCommand(),
   new DbCommand(),
+  new DesktopCommand(),
   new GenerateCommand(),
   new CheckCommand(),
   new VerifyCommand(),

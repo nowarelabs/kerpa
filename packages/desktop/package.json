@@ -1,0 +1,24 @@
+{
+  "name": "@kerpa/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tauri v2 desktop preset, macOS SDK locator, and packaging runner for Kerpa apps.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

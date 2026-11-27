@@ -5,6 +5,7 @@
 // through Vite means the CLI does not need its own transpiler or a separate
 // JSON schema.
 
+import type { DesktopConfig } from "@kerpa/desktop";
 import type { GenerateConfig, ProjectLayout } from "@kerpa/generate";
 import type { Invariant } from "@kerpa/testing";
 
@@ -153,6 +154,7 @@ export interface KerpaConfig {
   css?: CssConfig;
   docs?: DocsConfig;
   shell?: ShellConfig;
+  desktop?: DesktopConfig;
   dev?: DevConfig;
   verify?: VerifyConfig;
 }
