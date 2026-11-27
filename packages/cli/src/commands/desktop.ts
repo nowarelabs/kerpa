@@ -17,7 +17,6 @@ function resolveDesktopConfig(context: ProjectContext, configured?: DesktopConfi
 }
 
 class DesktopInitCommand extends BaseCommand {
-  override readonly name = "init";
   readonly description = "Scaffold a Tauri v2 desktop shell from kerpa.config.ts.";
 
   async run(context: ProjectContext) {
@@ -31,7 +30,6 @@ class DesktopInitCommand extends BaseCommand {
 }
 
 class DesktopDevCommand extends BaseCommand {
-  override readonly name = "dev";
   readonly description = "Launch the Tauri desktop shell in dev mode.";
 
   async run(context: ProjectContext) {
@@ -44,7 +42,6 @@ class DesktopDevCommand extends BaseCommand {
 }
 
 class DesktopBuildCommand extends BaseCommand {
-  override readonly name = "build";
   readonly description = "Package the Tauri desktop application for distribution.";
 
   readonly args = {
@@ -78,11 +75,14 @@ class DesktopBuildCommand extends BaseCommand {
 export class DesktopCommand extends BaseCommand {
   readonly description = "Scaffold, run, and package a Tauri desktop shell.";
 
-  override readonly subCommands = {
-    init: new DesktopInitCommand(),
-    dev: new DesktopDevCommand(),
-    build: new DesktopBuildCommand(),
-  };
+  readonly subcommands = [
+    new DesktopInitCommand(),
+    new DesktopDevCommand(),
+    new DesktopBuildCommand(),
+  ];
 
-  async run() {}
+  async run(_context: ProjectContext, args: CommandArgs) {
+    if (args._.length > 0) return;
+    consola.info("usage: kerpa desktop <init|dev|build>");
+  }
 }
