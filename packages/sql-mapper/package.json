@@ -24,7 +24,8 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@kerpa/schema": "workspace:*"
+    "@kerpa/schema": "workspace:*",
+    "node-sql-parser": "^5.4.0"
   },
   "typescript": {
     "contentMapper": {

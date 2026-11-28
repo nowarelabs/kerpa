@@ -20,6 +20,19 @@ const USERS = `CREATE TABLE users (
   data BLOB
 );`;
 
+const USERS_AND_TEAMS = `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  age INTEGER,
+  score REAL,
+  data BLOB,
+  team_id INTEGER
+);
+CREATE TABLE teams (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);`;
+
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), "kerpa-sql-mapper-"));
   for (const [path, content] of Object.entries(files)) {
@@ -48,7 +61,7 @@ test("infers direct columns, expressions and repeated named parameters", async (
        SELECT id, name AS display_name, age + 1 AS next_age,
               coalesce(name, 'x') AS fallback
        FROM users
-       WHERE id = :id AND name = @name AND id = :id;`,
+       WHERE id = :id AND name = @name AND id = $id;`,
       { fileName: join(root, "src/db/queries/get-user.sql"), schema },
     );
 
@@ -93,6 +106,122 @@ test("maps INSERT parameters by column and infers RETURNING columns", async () =
     assert.equal(query.paramTypes.get("age"), "number | null");
     assert.deepEqual(query.columns.map((column) => column.type), ["number", "string", "number | null"]);
     assert.equal(query.cardinality, "many");
+  });
+});
+
+test("uses ASTs for CTE columns, CASE expressions and nested parameters", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      `WITH adults AS (
+         SELECT id, name, age FROM users WHERE age >= :min
+       )
+       SELECT a.id, a.name,
+              CASE WHEN a.age BETWEEN :low AND :high THEN a.name ELSE 'unknown' END AS label
+       FROM adults a
+       WHERE a.id IN (:first, :second);`,
+      { fileName: join(root, "src/db/queries/adults.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), {
+      min: "number | null",
+      low: "number | null",
+      high: "number | null",
+      first: "number",
+      second: "number",
+    });
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+      ["label", "string"],
+    ]);
+  });
+});
+
+test("uses ASTs for UPDATE assignments", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      "UPDATE users SET name = :name, age = :age WHERE id = :id RETURNING id, name;",
+      { fileName: join(root, "src/db/queries/update-user.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), {
+      name: "string",
+      age: "number | null",
+      id: "number",
+    });
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+    ]);
+  });
+});
+
+test("maps every row of a multi-row INSERT from the AST", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      "INSERT INTO users (name, age) VALUES (:name, :age), (:other_name, :other_age) RETURNING id;",
+      { fileName: join(root, "src/db/queries/create-users.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), {
+      name: "string",
+      age: "number | null",
+      other_name: "string",
+      other_age: "number | null",
+    });
+  });
+});
+
+test("infers scalar subqueries and scopes outer-join nullability", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS_AND_TEAMS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      `SELECT u.id, u.name, t.id AS team_id, t.name AS team_name,
+              (SELECT COUNT(*) FROM teams WHERE teams.id = u.team_id) AS team_count
+       FROM users u LEFT JOIN teams t ON t.id = u.team_id;`,
+      { fileName: join(root, "src/db/queries/team-summary.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+      ["team_id", "number | null"],
+      ["team_name", "string | null"],
+      ["team_count", "number | null"],
+    ]);
+  });
+});
+
+test("falls back to token inference for valid SQLite syntax unsupported by the parser", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      "SELECT [users].[id] FROM [users] WHERE [users].[id] = :id;",
+      { fileName: join(root, "src/db/queries/bracketed.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.equal(query.paramTypes.get("id"), "number");
+    assert.equal(query.columns[0].type, "number");
+  });
+});
+
+test("keeps SQLite prepare as the final validator when AST parsing succeeds", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      "SELECT id FROM missing_table WHERE id = :id;",
+      { fileName: join(root, "src/db/queries/missing.sql"), schema },
+    );
+
+    assert.ok(query.diagnostics.some((item) => item.code === 2001 && item.messageText.includes("missing_table")));
   });
 });
 

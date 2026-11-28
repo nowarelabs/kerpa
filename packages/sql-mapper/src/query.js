@@ -1,3 +1,4 @@
+import { parseSqlAst } from "./ast.js";
 import { inferQuery } from "./inference.js";
 import {
   findTopLevel,
@@ -93,7 +94,8 @@ export class SqlFile {
       }
     }
 
-    const inferred = inferQuery(statement, metadata, schema, content, directives);
+    const ast = parseSqlAst(content, tokens);
+    const inferred = inferQuery(statement, metadata, schema, content, directives, ast);
     diagnostics.push(...inferred.diagnostics.map((item) => diagnostic(fileName, content, item, item.code ?? 2901)));
 
     for (const name of directives.params.keys()) {
