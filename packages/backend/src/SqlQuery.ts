@@ -53,6 +53,66 @@ export interface SqlAnalysisOptions {
   allowMultiple?: boolean;
 }
 
+/** Returns the main statement keyword, skipping any WITH clause definitions. */
+export function statementKeyword(tokens: readonly SqlToken[]): string {
+  const first = tokens[0];
+  if (first?.kind !== "word") return "";
+  const keyword = first.value.toLowerCase();
+  if (keyword !== "with") return keyword;
+
+  let index = 1;
+  if (wordAt(tokens, index) === "recursive") index += 1;
+  while (index < tokens.length) {
+    index = skipCteName(tokens, index);
+    if (wordAt(tokens, index) !== "as") return "";
+    index += 1;
+    if (wordAt(tokens, index) === "not" && wordAt(tokens, index + 1) === "materialized") {
+      index += 2;
+    } else if (wordAt(tokens, index) === "materialized") {
+      index += 1;
+    }
+    if (symbolAt(tokens, index) !== "(") return "";
+    index = skipParenthesized(tokens, index);
+    if (symbolAt(tokens, index) !== ",") break;
+    index += 1;
+  }
+  return wordAt(tokens, index);
+}
+
+function skipCteName(tokens: readonly SqlToken[], start: number): number {
+  let index = start;
+  const token = tokens[index];
+  if (token?.kind !== "word" && !(token?.kind === "quoted" && token.quote === "identifier")) {
+    return index;
+  }
+  index += 1;
+  if (symbolAt(tokens, index) === "(") index = skipParenthesized(tokens, index);
+  return index;
+}
+
+function skipParenthesized(tokens: readonly SqlToken[], start: number): number {
+  let depth = 0;
+  for (let index = start; index < tokens.length; index += 1) {
+    if (tokens[index]?.kind !== "symbol") continue;
+    if (tokens[index]?.value === "(") depth += 1;
+    if (tokens[index]?.value === ")") {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    }
+  }
+  return tokens.length;
+}
+
+function wordAt(tokens: readonly SqlToken[], index: number): string {
+  const token = tokens[index];
+  return token?.kind === "word" ? token.value.toLowerCase() : "";
+}
+
+function symbolAt(tokens: readonly SqlToken[], index: number): string {
+  const token = tokens[index];
+  return token?.kind === "symbol" ? token.value : "";
+}
+
 /**
  * Scans SQL without interpreting quoted text or comments as syntax. Named
  * parameters are rewritten in the returned SQL; tokens let local-only callers

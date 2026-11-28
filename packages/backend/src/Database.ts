@@ -13,7 +13,7 @@ import {
   type Cardinality,
   type Materialize,
   type SqlQuery,
-  type SqlToken,
+  statementKeyword,
 } from "./SqlQuery.js";
 import type { InStatement, ResultSet, SqlClient, SqlValue } from "./SqlTypes.js";
 import type { ProblemDetails, Result } from "./types.js";
@@ -79,12 +79,8 @@ export class Database extends BaseExecutor {
     const last = analysis.tokens.at(-1);
     const end = last?.kind === "semicolon" ? last.start : (last?.end ?? 0);
     const statement = analysis.sql.slice(0, end).trimEnd();
-    const first = analysis.tokens[0];
-    const kind = first?.kind === "word" ? first.value.toLowerCase() : "";
-    if (
-      (kind !== "select" && kind !== "values" && kind !== "with") ||
-      !isReadStatement(analysis.tokens)
-    ) {
+    const kind = statementKeyword(analysis.tokens);
+    if (kind !== "select" && kind !== "values") {
       return this.all<T>(analysis.sql, args);
     }
     return this.all<T>(`SELECT * FROM (${statement}\n) AS _kerpa_probe LIMIT 2`, args);
@@ -121,22 +117,4 @@ function cardinalityProblem(count: number): ProblemDetails {
     "INVALID_STATE_TRANSITION",
     `Expected at most one row, got ${count}.`,
   );
-}
-
-function isReadStatement(tokens: readonly SqlToken[]): boolean {
-  let depth = 0;
-  for (const token of tokens) {
-    if (token.kind === "symbol") {
-      if (token.value === "(") depth += 1;
-      if (token.value === ")") depth -= 1;
-    }
-    if (
-      depth === 0 &&
-      token.kind === "word" &&
-      ["insert", "update", "delete", "replace"].includes(token.value.toLowerCase())
-    ) {
-      return false;
-    }
-  }
-  return true;
 }

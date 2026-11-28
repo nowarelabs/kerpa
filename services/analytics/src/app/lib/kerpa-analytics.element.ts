@@ -11,7 +11,10 @@ import type { Config } from "../../shared/types.ts";
 import { ConfigQuery } from "./queries/config.ts";
 import { PingQuery } from "./queries/ping.ts";
 import { KerpaAnalyticsTemplate } from "./templates/kerpa-analytics.template.ts";
-import type { KerpaAnalyticsData, KerpaAnalyticsRefs } from "./templates/kerpa-analytics.template.html";
+import type {
+  KerpaAnalyticsData,
+  KerpaAnalyticsRefs,
+} from "./templates/kerpa-analytics.template.html";
 
 type Tone = "pending" | "ok" | "bad";
 
@@ -53,7 +56,11 @@ export class KerpaAnalytics extends BaseElement<KerpaAnalyticsData, KerpaAnalyti
     const config = this.#config.data;
     const ping = this.#ping.data;
 
-    const shellTone: Tone = config ? "ok" : this.#configLoader.status === "error" ? "bad" : "pending";
+    const shellTone: Tone = config
+      ? "ok"
+      : this.#configLoader.status === "error"
+        ? "bad"
+        : "pending";
     const apiTone: Tone = ping ? "ok" : this.#pingLoader.status === "error" ? "bad" : "pending";
 
     this.patch({

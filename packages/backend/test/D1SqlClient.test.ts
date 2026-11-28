@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Database } from "../src/Database.js";
+import { RowDecoder } from "../src/RowDecoder.js";
 import {
   D1SqlClient,
   type D1DatabaseLike,
@@ -82,12 +83,14 @@ class FakeD1Session implements D1SessionLike {
 class FakeD1Database implements D1DatabaseLike {
   readonly connection = new DatabaseSync(":memory:");
   readonly sessions: Array<"first-primary" | "first-unconstrained" | undefined> = [];
+  batchCalls = 0;
 
   prepare(sql: string): D1PreparedStatementLike {
     return new FakeD1Statement(this.connection, sql);
   }
 
   async batch(statements: D1PreparedStatementLike[]): Promise<D1ResultLike[]> {
+    this.batchCalls += 1;
     this.connection.exec("BEGIN IMMEDIATE");
     try {
       const results: D1ResultLike[] = [];
@@ -155,6 +158,25 @@ describe("D1SqlClient", () => {
     expect(unwrap(await db.all<{ count: number }>("SELECT COUNT(*) AS count FROM items"))).toEqual([
       { count: 3 },
     ]);
+  });
+
+  it("delegates count and page reads to one D1 session batch", async () => {
+    const database = new FakeD1Database();
+    const db = new Database(new D1SqlClient(database, { session: "first-primary" }));
+    await db.exec(
+      "CREATE TABLE items (id INTEGER PRIMARY KEY); INSERT INTO items VALUES (1), (2), (3);",
+    );
+
+    const results = unwrap(
+      await db.batch([
+        "SELECT COUNT(*) AS total FROM items",
+        "SELECT id FROM items ORDER BY id LIMIT 1",
+      ]),
+    );
+
+    expect(database.batchCalls).toBe(1);
+    expect(RowDecoder.first<{ total: number }>(results[0]!)).toEqual({ total: 3 });
+    expect(RowDecoder.all<{ id: number }>(results[1]!)).toEqual([{ id: 1 }]);
   });
 
   it("rejects unsupported bigint parameters and multi-statement objects", async () => {

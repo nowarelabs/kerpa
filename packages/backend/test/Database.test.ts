@@ -134,6 +134,16 @@ describe("Database typed query cardinality", () => {
       sql: "SELECT * FROM (WITH selected AS (SELECT id FROM items) SELECT id FROM selected\n) AS _kerpa_probe LIMIT 2",
       args: [],
     });
+
+    const replaced = await db.query(
+      sqlQuery("SELECT replace(CAST(id AS TEXT), '1', 'x') FROM items", [], "maybeOne"),
+      {},
+    );
+    expect(replaced.ok).toBe(false);
+    expect(client.statements.at(-1)).toEqual({
+      sql: "SELECT * FROM (SELECT replace(CAST(id AS TEXT), '1', 'x') FROM items\n) AS _kerpa_probe LIMIT 2",
+      args: [],
+    });
   });
 
   it("does not wrap mutation RETURNING statements as subqueries", async () => {
@@ -151,6 +161,16 @@ describe("Database typed query cardinality", () => {
       sql: "UPDATE items SET id = id + 10 RETURNING id",
       args: [],
     });
+  });
+
+  it("does not report an insert rowid for CTE updates using replace", async () => {
+    const db = memoryDatabase();
+    await db.exec("CREATE TABLE items (id INTEGER); INSERT INTO items VALUES (1), (2);");
+
+    const result = await db.run(
+      "WITH changed AS (SELECT 1 AS value) UPDATE items SET id = replace(CAST(id AS TEXT), '1', '10') WHERE id IN (SELECT value FROM changed)",
+    );
+    expect(unwrap(result)).toEqual({ changes: 1 });
   });
 
   it("keeps offset pages stable when ordered values tie", async () => {

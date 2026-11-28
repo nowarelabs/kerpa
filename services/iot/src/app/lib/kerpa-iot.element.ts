@@ -53,7 +53,11 @@ export class KerpaIot extends BaseElement<KerpaIotData, KerpaIotRefs> {
     const config = this.#config.data;
     const ping = this.#ping.data;
 
-    const shellTone: Tone = config ? "ok" : this.#configLoader.status === "error" ? "bad" : "pending";
+    const shellTone: Tone = config
+      ? "ok"
+      : this.#configLoader.status === "error"
+        ? "bad"
+        : "pending";
     const apiTone: Tone = ping ? "ok" : this.#pingLoader.status === "error" ? "bad" : "pending";
 
     this.patch({

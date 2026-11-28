@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { analyseSql, QueryBinder, type SqlQuery } from "../src/SqlQuery.js";
+import { analyseSql, QueryBinder, type SqlQuery, statementKeyword } from "../src/SqlQuery.js";
 import type { SqlValue } from "../src/SqlTypes.js";
 
 function query(
@@ -74,6 +74,23 @@ describe("SQL named-placeholder analysis", () => {
     ["-- only a comment", "executable statement"],
   ])("rejects invalid statement shape: %s", (sql, message) => {
     expect(() => analyseSql(sql)).toThrow(message);
+  });
+});
+
+describe("SQL statement keywords", () => {
+  it.each([
+    ["SELECT replace(name, 'a', 'b') FROM items", "select"],
+    ["REPLACE INTO items (id) VALUES (1)", "replace"],
+    ["WITH x AS (SELECT 1) SELECT replace('a', 'a', 'b')", "select"],
+    ["WITH x AS (SELECT 1) INSERT INTO items (id) SELECT * FROM x", "insert"],
+    ["WITH x AS (SELECT 1) UPDATE items SET id = replace(id, '1', '2')", "update"],
+    ["WITH x AS (SELECT 1) DELETE FROM items WHERE id IN (SELECT * FROM x)", "delete"],
+    [
+      'WITH RECURSIVE "numbers"(n) AS MATERIALIZED (SELECT 1), other AS (SELECT 2) SELECT * FROM numbers',
+      "select",
+    ],
+  ])("identifies the main statement in %s", (sql, expected) => {
+    expect(statementKeyword(analyseSql(sql).tokens)).toBe(expected);
   });
 });
 
