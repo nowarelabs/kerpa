@@ -33,6 +33,14 @@ CREATE TABLE teams (
   name TEXT NOT NULL
 );`;
 
+const USERS_UNIQUE = `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  age INTEGER,
+  score REAL,
+  data BLOB
+);`;
+
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), "kerpa-sql-mapper-"));
   for (const [path, content] of Object.entries(files)) {
@@ -222,6 +230,236 @@ test("keeps SQLite prepare as the final validator when AST parsing succeeds", as
     );
 
     assert.ok(query.diagnostics.some((item) => item.code === 2001 && item.messageText.includes("missing_table")));
+  });
+});
+
+test("infers chained and recursive CTEs", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const chained = await SqlFile.parse(
+      `WITH base AS (
+         SELECT id, name, age FROM users WHERE age >= :min
+       ), adults AS (
+         SELECT id, name FROM base WHERE id <> :excluded
+       )
+       SELECT id, name FROM adults WHERE name LIKE :pattern;`,
+      { fileName: join(root, "src/db/queries/chained.sql"), schema },
+    );
+    assert.deepEqual(chained.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(chained.paramTypes), {
+      min: "number | null",
+      excluded: "number",
+      pattern: "string",
+    });
+    assert.deepEqual(chained.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+    ]);
+
+    const recursive = await SqlFile.parse(
+      `WITH RECURSIVE numbers(n) AS (
+         SELECT 1
+         UNION ALL
+         SELECT n + 1 FROM numbers WHERE n < :max
+       )
+       SELECT n FROM numbers WHERE n > :min;`,
+      { fileName: join(root, "src/db/queries/numbers.sql"), schema },
+    );
+    assert.deepEqual(recursive.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(recursive.paramTypes), {
+      max: "number",
+      min: "number",
+    });
+    assert.deepEqual(recursive.columns.map(({ name, type }) => [name, type]), [["n", "number"]]);
+  });
+});
+
+test("falls back for CTE UPDATE and DELETE without losing parameter types", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const update = await SqlFile.parse(
+      `WITH changed AS (
+         SELECT id FROM users WHERE age >= :min
+       )
+       UPDATE users SET name = :name
+       WHERE id IN (SELECT id FROM changed)
+       RETURNING id, name;`,
+      { fileName: join(root, "src/db/queries/update-changed.sql"), schema },
+    );
+    assert.deepEqual(update.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(update.paramTypes), {
+      min: "number | null",
+      name: "string",
+    });
+    assert.deepEqual(update.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+    ]);
+
+    const remove = await SqlFile.parse(
+      `WITH old AS (
+         SELECT id FROM users WHERE age < :max
+       )
+       DELETE FROM users
+       WHERE id IN (SELECT id FROM old)
+       RETURNING id;`,
+      { fileName: join(root, "src/db/queries/delete-old.sql"), schema },
+    );
+    assert.deepEqual(remove.diagnostics, []);
+    assert.equal(remove.paramTypes.get("max"), "number | null");
+    assert.deepEqual(remove.columns.map(({ name, type }) => [name, type]), [["id", "number"]]);
+  });
+});
+
+test("infers simple CASE parameters and nested CASE results", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      `SELECT CASE age
+         WHEN :threshold THEN
+           CASE WHEN name = :name THEN upper(name) ELSE 'other' END
+         ELSE 'unknown'
+       END AS label
+       FROM users;`,
+      { fileName: join(root, "src/db/queries/case-label.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), {
+      threshold: "number | null",
+      name: "string",
+    });
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [["label", "string | null"]]);
+  });
+});
+
+test("maps INSERT SELECT parameters through token fallback", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      "INSERT INTO users (name, age) SELECT :name, :age RETURNING id;",
+      { fileName: join(root, "src/db/queries/insert-select.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), {
+      name: "string",
+      age: "number | null",
+    });
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [["id", "number"]]);
+  });
+});
+
+test("preserves UPSERT and RETURNING through token fallback", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS_UNIQUE });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      `INSERT INTO users (name, age) VALUES (:name, :age)
+       ON CONFLICT(name) DO UPDATE SET age = excluded.age
+       RETURNING id, name;`,
+      { fileName: join(root, "src/db/queries/upsert-user.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), {
+      name: "string",
+      age: "number | null",
+    });
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+    ]);
+  });
+});
+
+test("infers window functions and keeps JSON scalar extraction conservative", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS_AND_TEAMS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      `SELECT id,
+              row_number() OVER (PARTITION BY team_id ORDER BY name) AS position,
+              sum(age) OVER (PARTITION BY team_id) AS total,
+              data -> :path AS raw,
+              data ->> :path AS extracted
+       FROM users;`,
+      { fileName: join(root, "src/db/queries/window-json.sql"), schema },
+    );
+
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["position", "number"],
+      ["total", "number | null"],
+      ["raw", "string | null"],
+      ["extracted", "null | string | number | ArrayBuffer"],
+    ]);
+    assert.deepEqual(Object.fromEntries(query.paramTypes), { path: "string" });
+    assert.equal(query.diagnostics.length, 1);
+    assert.equal(query.diagnostics[0].code, 2901);
+    assert.match(query.diagnostics[0].messageText, /extracted/);
+  });
+});
+
+test("handles quoted identifiers through AST inference", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      'SELECT "u"."id", `u`.`name` FROM "users" AS "u" WHERE "u"."id" = :id;',
+      { fileName: join(root, "src/db/queries/quoted.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.equal(query.paramTypes.get("id"), "number");
+    assert.deepEqual(query.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number"],
+      ["name", "string"],
+    ]);
+  });
+});
+
+test("falls back for RIGHT and FULL joins", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS_AND_TEAMS });
+  await withSchema(root, async (schema) => {
+    const right = await SqlFile.parse(
+      "SELECT u.id, t.id AS team_id FROM users u RIGHT JOIN teams t ON t.id = u.team_id WHERE u.id = :id;",
+      { fileName: join(root, "src/db/queries/right-join.sql"), schema },
+    );
+    assert.deepEqual(right.diagnostics, []);
+    assert.equal(right.paramTypes.get("id"), "number");
+    assert.deepEqual(right.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number | null"],
+      ["team_id", "number | null"],
+    ]);
+
+    const full = await SqlFile.parse(
+      "SELECT u.id, t.id AS team_id FROM users u FULL OUTER JOIN teams t ON t.id = u.team_id;",
+      { fileName: join(root, "src/db/queries/full-join.sql"), schema },
+    );
+    assert.deepEqual(full.diagnostics, []);
+    assert.deepEqual(full.columns.map(({ name, type }) => [name, type]), [
+      ["id", "number | null"],
+      ["team_id", "number | null"],
+    ]);
+  });
+});
+
+test("preserves named parameter order and widens conflicting inferred types", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const insert = await SqlFile.parse(
+      "INSERT INTO users (name, age) VALUES (:name, :age), (@name, $age) RETURNING id;",
+      { fileName: join(root, "src/db/queries/repeated-insert.sql"), schema },
+    );
+    assert.deepEqual(insert.diagnostics, []);
+    assert.deepEqual(insert.paramNames, ["name", "age"]);
+    assert.match(insert.preparedSql, /VALUES \(\?, \?\), \(\?, \?\)/);
+
+    const conflict = await SqlFile.parse(
+      "SELECT id FROM users WHERE id = :value AND name = @value;",
+      { fileName: join(root, "src/db/queries/conflict.sql"), schema },
+    );
+    assert.deepEqual(conflict.diagnostics, []);
+    assert.equal(conflict.paramTypes.get("value"), "null | string | number | ArrayBuffer | boolean | bigint | Uint8Array | Date");
+    assert.match(conflict.preparedSql, /id = \? AND name = \?/);
   });
 });
 

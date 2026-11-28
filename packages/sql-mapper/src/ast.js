@@ -1,4 +1,4 @@
-import parserPackage from "node-sql-parser";
+import parserPackage from "node-sql-parser/build/sqlite.js";
 
 const { Parser } = parserPackage;
 const parser = new Parser();

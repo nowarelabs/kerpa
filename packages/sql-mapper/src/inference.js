@@ -287,18 +287,32 @@ function inferInsertParameters(tokens, aliases, context, types) {
   const close = tokens.findIndex((token, index) => index > reference.end && token.value === ")");
   if (close === -1) return;
   const columns = splitTopLevel(tokens.slice(reference.end + 1, close)).map((part) => part[0]?.value);
-  const values = findTopLevel(tokens, "VALUES", close + 1);
-  if (values === -1 || tokens[values + 1]?.value !== "(") return;
-  const valuesClose = tokens.findIndex((token, index) => index > values + 1 && token.value === ")");
-  if (valuesClose === -1) return;
-  const args = splitTopLevel(tokens.slice(values + 2, valuesClose));
+  const mapArguments = (args) => {
+    for (let index = 0; index < Math.min(columns.length, args.length); index += 1) {
+      const arg = args[index];
+      const parameter = arg.find((token) => token.type === "parameter");
+      const column = context?.column(table, columns[index]);
+      if (parameter && column) addType(types, parameter.value, columnType(column, false));
+    }
+  };
 
-  for (let index = 0; index < Math.min(columns.length, args.length); index += 1) {
-    const arg = args[index];
-    const parameter = arg.find((token) => token.type === "parameter");
-    const column = context?.column(table, columns[index]);
-    if (parameter && column) addType(types, parameter.value, columnType(column, false));
+  const values = findTopLevel(tokens, "VALUES", close + 1);
+  if (values !== -1) {
+    if (tokens[values + 1]?.value !== "(") return;
+    const valuesClose = tokens.findIndex((token, index) => index > values + 1 && token.value === ")");
+    if (valuesClose === -1) return;
+    mapArguments(splitTopLevel(tokens.slice(values + 2, valuesClose)));
+    return;
   }
+
+  const select = findTopLevel(tokens, "SELECT", close + 1);
+  if (select === -1) return;
+  const from = findTopLevel(tokens, "FROM", select + 1);
+  const returning = findTopLevel(tokens, "RETURNING", select + 1);
+  const end = [from, returning].filter((index) => index !== -1).sort((left, right) => left - right)[0] ?? tokens.length;
+  const selected = tokens.slice(select + 1, end);
+  if (keyword(selected[0], "DISTINCT") || keyword(selected[0], "ALL")) selected.shift();
+  mapArguments(splitTopLevel(selected));
 }
 
 function inferExpression(rawTokens, aliases, context, outerJoin) {
@@ -734,7 +748,7 @@ function inferAstBinary(node, scope, context) {
   if (["=", "==", "!=", "<>", "<", ">", "<=", ">=", "LIKE", "GLOB", "MATCH", "IS", "IS NOT", "IN", "NOT IN", "BETWEEN", "NOT BETWEEN", "AND", "OR"].includes(operator)) {
     return { type: "number | null", fallback: false };
   }
-  if (operator === "||") return { type: "string | null", fallback: false };
+  if (operator === "||" || operator === "->") return { type: "string | null", fallback: false };
   if (["+", "-", "*", "/", "%"].includes(operator)) return { type: "number | null", fallback: false };
   return { type: VALUE, fallback: true };
 }
@@ -744,7 +758,9 @@ function inferAstFunction(node, scope, context) {
   const args = astFunctionArgs(node).map((arg) => inferAstExpression(arg, scope, context));
   const first = args[0] ?? { type: VALUE, fallback: true };
 
-  if (name === "COUNT" || name === "TOTAL") return { type: "number", fallback: false };
+  if (name === "COUNT" || name === "TOTAL" || ["ROW_NUMBER", "RANK", "DENSE_RANK", "PERCENT_RANK", "CUME_DIST", "NTILE"].includes(name)) {
+    return { type: "number", fallback: false };
+  }
   if (name === "SUM" || name === "AVG") return { type: "number | null", fallback: false };
   if (name === "MIN" || name === "MAX") {
     return { type: unionTypes([first.type, "null"]), fallback: first.fallback };
@@ -946,6 +962,7 @@ function inferAstExpressionParameters(node, scope, context, types) {
     return;
   }
   if (node.type === "binary_expr") {
+    if (["->", "->>"].includes(node.operator)) addAstDirectParameters(node.right, types, "string");
     inferAstComparisonParameters(node, scope, context, types);
     inferAstExpressionParameters(node.left, scope, context, types);
     inferAstExpressionParameters(node.right, scope, context, types);
@@ -971,7 +988,13 @@ function inferAstExpressionParameters(node, scope, context, types) {
     return;
   }
   if (node.type === "case") {
-    if (node.expr) inferAstExpressionParameters(node.expr, scope, context, types);
+    if (node.expr) {
+      inferAstExpressionParameters(node.expr, scope, context, types);
+      const type = inferAstExpression(node.expr, scope, context).type;
+      for (const arg of node.args ?? []) {
+        if (arg.type === "when") addAstDirectParameters(arg.cond, types, type);
+      }
+    }
     for (const arg of node.args ?? []) {
       if (arg.cond) inferAstExpressionParameters(arg.cond, scope, context, types);
       if (arg.result) inferAstExpressionParameters(arg.result, scope, context, types);
