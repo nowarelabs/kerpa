@@ -201,6 +201,7 @@ describe("openDatabase", () => {
     expect(backend).not.toHaveProperty("QueryBinder");
     expect(backend).not.toHaveProperty("Migrator");
     expect(backend).not.toHaveProperty("LocalSqliteClient");
+    expect(backend).toHaveProperty("D1SqlClient");
     expect(backend).toHaveProperty("Database");
   });
 });

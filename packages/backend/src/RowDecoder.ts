@@ -19,4 +19,8 @@ export class RowDecoder {
     const row = set.rows[0];
     return row ? RowDecoder.object<T>(set.columns, row) : null;
   }
+
+  static all<T = RowObject>(set: ResultSet): T[] {
+    return set.rows.map((row) => RowDecoder.object<T>(set.columns, row));
+  }
 }

@@ -37,7 +37,7 @@ export class QueryPlanner extends PlanStage {
     const filter = this.filter(meta, table, object.value.where);
     if (!filter.ok) return filter;
 
-    const order = this.order(table, object.value.orderBy);
+    const order = this.order(meta, table, object.value.orderBy);
     if (!order.ok) return order;
 
     const limit = this.window.limit(object.value.limit);
@@ -85,9 +85,10 @@ export class QueryPlanner extends PlanStage {
     });
   }
 
-  private order(table: TableInput, orderBy: unknown): Result<string> {
+  private order(meta: TableMeta, table: TableInput, orderBy: unknown): Result<string> {
+    const primaryKey = this.primaryKeyOrder(meta);
     if (orderBy === undefined) {
-      return Results.ok(` ORDER BY ${SqlIdentifier.quote(table.primaryKey)} ASC`);
+      return Results.ok(` ORDER BY ${primaryKey}`);
     }
 
     const column =
@@ -115,6 +116,15 @@ export class QueryPlanner extends PlanStage {
       );
     }
 
-    return Results.ok(` ORDER BY ${quoted.value} ${direction.toUpperCase()}`);
+    const tieBreakers = meta.primaryKey
+      .filter((name) => name !== column)
+      .map((name) => `${SqlIdentifier.quote(name)} ASC`);
+    return Results.ok(
+      ` ORDER BY ${[`${quoted.value} ${direction.toUpperCase()}`, ...tieBreakers].join(", ")}`,
+    );
+  }
+
+  private primaryKeyOrder(meta: TableMeta): string {
+    return meta.primaryKey.map((name) => `${SqlIdentifier.quote(name)} ASC`).join(", ");
   }
 }

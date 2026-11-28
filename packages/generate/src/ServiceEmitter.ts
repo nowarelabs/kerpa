@@ -165,7 +165,7 @@ export class ${this.shape.prefix}FindByService extends TableService {
 `;
 
       case "query":
-        return `${header}import { Results, TableService, type Page, type QueryInput, type Result } from "${backend}";
+        return `${header}import { Results, RowDecoder, TableService, type Page, type QueryInput, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table, type ${this.shape.rowType} } from "./table.ts";
 
@@ -173,17 +173,20 @@ export class ${this.shape.prefix}QueryService extends TableService {
   protected async handle(input: QueryInput<${this.shape.rowType}> = {}): Promise<Result<Page<${this.shape.rowType}>>> {
     const plan = planner.queryPlans(table, input);
     if (!plan.ok) return plan;
-    const count = await this.db.get<{ total: number }>(plan.value.countSql, plan.value.countArgs);
-    if (!count.ok) return count;
-    const rows = await this.db.all<${this.shape.rowType}>(plan.value.selectSql, plan.value.selectArgs);
-    if (!rows.ok) return rows;
-    const total = Number(count.value?.total ?? 0);
+    const batch = await this.db.batch([
+      { sql: plan.value.countSql, args: plan.value.countArgs },
+      { sql: plan.value.selectSql, args: plan.value.selectArgs },
+    ]);
+    if (!batch.ok) return batch;
+    const count = RowDecoder.first<{ total: number }>(batch.value[0]!);
+    const rows = RowDecoder.all<${this.shape.rowType}>(batch.value[1]!);
+    const total = Number(count?.total ?? 0);
     return Results.ok({
-      rows: rows.value,
+      rows,
       total,
       limit: plan.value.limit,
       offset: plan.value.offset,
-      hasMore: plan.value.offset + rows.value.length < total,
+      hasMore: plan.value.offset + rows.length < total,
     });
   }
 }

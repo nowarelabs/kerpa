@@ -21,6 +21,29 @@ function unwrap<T>(result: Result<T>): T {
   return result.value;
 }
 
+describe("query pagination", () => {
+  it("orders by the complete composite primary key by default", () => {
+    const planner = new Planner();
+    const composite: TableMeta = {
+      ...meta,
+      columns: ["tenant_id", ...meta.columns],
+      primaryKey: ["tenant_id", "id"],
+    };
+    const plan = unwrap(planner.queryPlans(composite, {}));
+
+    expect(plan.selectSql).toContain('ORDER BY "tenant_id" ASC, "id" ASC LIMIT ? OFFSET ?');
+  });
+
+  it("adds primary-key tie-breakers to caller-selected ordering", () => {
+    const planner = new Planner();
+    const plan = unwrap(
+      planner.queryPlans(meta, { orderBy: { column: "title", direction: "desc" } }),
+    );
+
+    expect(plan.selectSql).toContain('ORDER BY "title" DESC, "id" ASC LIMIT ? OFFSET ?');
+  });
+});
+
 describe("write metadata", () => {
   it("requires only caller-supplied NOT NULL columns", () => {
     const input = new TableInput(meta);

@@ -53,6 +53,8 @@ export type Client = SqlClient;
 
 export interface RunResult {
   changes: number;
+  /** Present for inserts when the driver reports the newly created rowid. */
+  lastInsertRowid?: number;
 }
 
 export interface Executor {

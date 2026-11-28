@@ -2,8 +2,11 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Database } from "../src/Database.js";
 import { LocalSqliteClient } from "../src/LocalSqliteClient.js";
+import { Planner } from "../src/Planner.js";
+import { RowDecoder } from "../src/RowDecoder.js";
 import type { Cardinality, SqlQuery } from "../src/SqlQuery.js";
-import type { SqlValue } from "../src/SqlTypes.js";
+import type { InStatement, SqlValue } from "../src/SqlTypes.js";
+import type { TableMeta } from "../src/table.js";
 import type { Result } from "../src/types.js";
 
 const clients: LocalSqliteClient[] = [];
@@ -16,6 +19,15 @@ function memoryDatabase(): Database {
   const client = new LocalSqliteClient(":memory:");
   clients.push(client);
   return new Database(client);
+}
+
+class RecordingSqliteClient extends LocalSqliteClient {
+  readonly statements: InStatement[] = [];
+
+  override execute(stmt: InStatement): ReturnType<LocalSqliteClient["execute"]> {
+    this.statements.push(stmt);
+    return super.execute(stmt);
+  }
 }
 
 function sqlQuery<P, R, C extends Cardinality>(
@@ -71,11 +83,104 @@ describe("Database typed query cardinality", () => {
   it("returns the run result for exec", async () => {
     const db = memoryDatabase();
     await db.exec("CREATE TABLE items (id INTEGER); INSERT INTO items VALUES (1);");
-    const result = await db.query(
-      sqlQuery("UPDATE items SET id = :id", ["id"], "exec"),
-      { id: 2 },
-    );
+    const result = await db.query(sqlQuery("UPDATE items SET id = :id", ["id"], "exec"), { id: 2 });
     expect(unwrap(result)).toEqual({ changes: 1 });
+  });
+
+  it("exposes lastInsertRowid for insert mutations", async () => {
+    const db = memoryDatabase();
+    await db.exec("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT);");
+    const result = await db.query(
+      sqlQuery("INSERT INTO items (name) VALUES (:name)", ["name"], "exec"),
+      { name: "first" },
+    );
+
+    expect(unwrap(result)).toEqual({ changes: 1, lastInsertRowid: 1 });
+
+    const ignored = await db.query(
+      sqlQuery(
+        "INSERT OR IGNORE INTO items (id, name) VALUES (:id, :name)",
+        ["id", "name"],
+        "exec",
+      ),
+      { id: 1, name: "duplicate" },
+    );
+    expect(unwrap(ignored)).toEqual({ changes: 0 });
+  });
+
+  it("limits one and maybeOne read probes to two rows", async () => {
+    const client = new RecordingSqliteClient(":memory:");
+    clients.push(client);
+    const db = new Database(client);
+    await db.exec("CREATE TABLE items (id INTEGER); INSERT INTO items VALUES (1), (2), (3);");
+
+    const maybeOne = await db.query(sqlQuery("SELECT id FROM items;", [], "maybeOne"), {});
+    expect(maybeOne.ok).toBe(false);
+    expect(client.statements.at(-1)).toEqual({
+      sql: "SELECT * FROM (SELECT id FROM items\n) AS _kerpa_probe LIMIT 2",
+      args: [],
+    });
+
+    const one = await db.query(
+      sqlQuery(
+        "WITH selected AS (SELECT id FROM items) SELECT id FROM selected -- trailing",
+        [],
+        "one",
+      ),
+      {},
+    );
+    expect(one.ok).toBe(false);
+    expect(client.statements.at(-1)).toEqual({
+      sql: "SELECT * FROM (WITH selected AS (SELECT id FROM items) SELECT id FROM selected\n) AS _kerpa_probe LIMIT 2",
+      args: [],
+    });
+  });
+
+  it("does not wrap mutation RETURNING statements as subqueries", async () => {
+    const client = new RecordingSqliteClient(":memory:");
+    clients.push(client);
+    const db = new Database(client);
+    await db.exec("CREATE TABLE items (id INTEGER); INSERT INTO items VALUES (1), (2);");
+
+    const result = await db.query(
+      sqlQuery("UPDATE items SET id = id + 10 RETURNING id", [], "maybeOne"),
+      {},
+    );
+    expect(result.ok).toBe(false);
+    expect(client.statements.at(-1)).toEqual({
+      sql: "UPDATE items SET id = id + 10 RETURNING id",
+      args: [],
+    });
+  });
+
+  it("keeps offset pages stable when ordered values tie", async () => {
+    const db = memoryDatabase();
+    await db.exec(`
+      CREATE TABLE posts (id INTEGER PRIMARY KEY, title TEXT);
+      INSERT INTO posts VALUES (1, 'same'), (2, 'same'), (3, 'same');
+    `);
+    const table: TableMeta = {
+      name: "posts",
+      primaryKey: ["id"],
+      columns: ["id", "title"],
+      nullable: [],
+      databaseDefaults: ["id"],
+      generated: [],
+      writable: ["id", "title"],
+      defaults: {},
+    };
+    const planner = new Planner();
+    const first = unwrap(planner.queryPlans(table, { orderBy: "title", limit: 1, offset: 0 }));
+    const second = unwrap(planner.queryPlans(table, { orderBy: "title", limit: 1, offset: 1 }));
+    const batch = unwrap(
+      await db.batch([
+        { sql: first.selectSql, args: first.selectArgs },
+        { sql: second.selectSql, args: second.selectArgs },
+      ]),
+    );
+
+    expect(RowDecoder.all<{ id: number }>(batch[0]!).map((row) => row.id)).toEqual([1]);
+    expect(RowDecoder.all<{ id: number }>(batch[1]!).map((row) => row.id)).toEqual([2]);
   });
 
   it("binds repeated names positionally", () => {

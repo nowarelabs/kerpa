@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { ColumnSchema, Schema, TableSchema } from "@kerpa/schema";
 
 import { ConfigResolver } from "../src/ConfigResolver.js";
+import { ServiceEmitter } from "../src/ServiceEmitter.js";
 import { TableEmitter } from "../src/TableEmitter.js";
 import { TableShape } from "../src/TableShape.js";
 
@@ -80,6 +81,18 @@ describe("TableEmitter", () => {
     const source = emitTable();
 
     expect(source).toContain('export type PostsPatch = Partial<Omit<PostsRow, "id" | "total">>;');
+  });
+
+  it("runs generated count and page reads in one atomic batch", () => {
+    const schema: Schema = { tables: [table], fingerprint: "test" };
+    const config = ConfigResolver.resolve({ schema });
+    const source = new ServiceEmitter(config, new TableShape(config, table)).one("query").content;
+
+    expect(source).toContain("RowDecoder");
+    expect(source).toContain("this.db.batch([");
+    expect(source).toContain("{ sql: plan.value.countSql, args: plan.value.countArgs }");
+    expect(source).toContain("{ sql: plan.value.selectSql, args: plan.value.selectArgs }");
+    expect(source).not.toContain("this.db.get<{ total: number }>");
   });
 
   it("does not treat an INTEGER primary key as database-filled in WITHOUT ROWID tables", () => {

@@ -2,6 +2,7 @@
 // primitives (`execute`, `executeMultiple`); this class supplies `all`, `get`,
 // `run` and `exec`, each returning a `Result`.
 
+import { analyseSql } from "./SqlQuery.js";
 import { Results } from "./Results.js";
 import { RowDecoder } from "./RowDecoder.js";
 import type { Executor, ResultSet, RowObject, RunResult, SqlValue } from "./SqlTypes.js";
@@ -29,10 +30,40 @@ export abstract class BaseExecutor implements Executor {
   async run(sql: string, args: SqlValue[] = []): Promise<Result<RunResult>> {
     const result = await this.execute(sql, args);
     if (!result.ok) return result;
-    return Results.ok({ changes: result.value.rowsAffected });
+    const lastInsertRowid =
+      result.value.rowsAffected > 0 && insertsRows(sql) ? result.value.lastInsertRowid : undefined;
+    return Results.ok({
+      changes: result.value.rowsAffected,
+      ...(lastInsertRowid !== undefined ? { lastInsertRowid } : {}),
+    });
   }
 
   async exec(sql: string): Promise<Result<void>> {
     return this.executeMultiple(sql);
   }
+}
+
+function insertsRows(sql: string): boolean {
+  const { tokens } = analyseSql(sql, { allowPositional: true });
+  const first = tokens[0];
+  if (first?.kind !== "word") return false;
+  const kind = first.value.toLowerCase();
+  if (kind === "insert" || kind === "replace") return true;
+  if (kind !== "with") return false;
+
+  let depth = 0;
+  for (const token of tokens) {
+    if (token.kind === "symbol") {
+      if (token.value === "(") depth += 1;
+      if (token.value === ")") depth -= 1;
+    }
+    if (
+      depth === 0 &&
+      token.kind === "word" &&
+      ["insert", "replace"].includes(token.value.toLowerCase())
+    ) {
+      return true;
+    }
+  }
+  return false;
 }

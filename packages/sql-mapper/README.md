@@ -250,7 +250,8 @@ if (updated.value) console.log(updated.value.email);
 A single-row insert with `RETURNING` can use `one`. Update and delete statements
 use `maybeOne` when matching zero rows is valid. Without `RETURNING`, use
 `cardinality=exec`; the result is a run result whose `changes` property reports
-the affected-row count:
+the affected-row count. Successful insert mutations also expose `lastInsertRowid`
+when the driver reports it:
 
 ```sql
 -- src/db/queries/delete-user.sql
@@ -367,10 +368,10 @@ the values the query can actually return.
 
 The generated `QueryService` is intentionally smaller: it supports equality
 filters, one whitelisted sort column, and offset pagination. It does not generate
-joins, ranges, `OR`, grouped results, or window queries. Its count and page reads
-are separate statements, so concurrent writes can change `total` between them;
-write a custom SQL query or a use case when a stronger consistency contract is
-required.
+joins, ranges, `OR`, grouped results, or window queries. Generated ordering adds
+primary-key tie-breakers, and count plus page execute in one atomic batch so both
+reads share a transaction snapshot. Write a custom SQL query or a use case when
+keyset pagination or a different consistency contract is required.
 
 ## Validation pipeline
 

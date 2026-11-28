@@ -21,6 +21,7 @@ export type {
 } from "./types.js";
 
 export { BaseExecutor } from "./BaseExecutor.js";
+export { D1SqlClient, type D1DatabaseLike, type D1SqlClientOptions } from "./D1SqlClient.js";
 export { Database } from "./Database.js";
 export type { Cardinality, Materialize, SqlQuery } from "./SqlQuery.js";
 export { RowDecoder } from "./RowDecoder.js";
