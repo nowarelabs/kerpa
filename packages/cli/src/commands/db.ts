@@ -15,7 +15,7 @@ import {
   readSchemaFromSource,
 } from "../schema-source.js";
 import { checkGeneratedProject } from "./generate.js";
-import { migrationDirectory } from "../sql.js";
+import { sqlSources } from "../sql.js";
 
 const schemaArg = {
   type: "string" as const,
@@ -147,7 +147,8 @@ class DbMigrateCommand extends BaseCommand {
     const db = await openDatabase({
       root: context.root,
       file: config.db?.file,
-      migrations: migrationDirectory(config),
+      migrations: sqlSources(config),
+      schemaFile: config.schema?.json,
     });
     db.close();
     consola.success(`Local database is up to date (${config.db?.file ?? ".kerpa/db.sqlite3"}).`);

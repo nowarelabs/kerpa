@@ -1,170 +1,33 @@
-const IDENTIFIER_START = /[A-Za-z_\u0080-\uffff]/;
-const IDENTIFIER_PART = /[A-Za-z0-9_$\u0080-\uffff]/;
-
-const MULTI_SYMBOLS = new Set(["<=", ">=", "<>", "!=", "==", "||", "->", "->>", "::"]);
+import { scanSql } from "@kerpa/schema/sql";
 
 export function tokenize(sql) {
-  const tokens = [];
-  const diagnostics = [];
-  let offset = 0;
-
-  while (offset < sql.length) {
-    const char = sql[offset];
-    const next = sql[offset + 1];
-
-    if (/\s/.test(char)) {
-      offset += 1;
-      continue;
-    }
-
-    if (char === "-" && next === "-") {
-      const end = sql.indexOf("\n", offset + 2);
-      offset = end === -1 ? sql.length : end + 1;
-      continue;
-    }
-
-    if (char === "/" && next === "*") {
-      const end = sql.indexOf("*/", offset + 2);
-      if (end === -1) {
-        diagnostics.push({
-          start: offset,
-          length: sql.length - offset,
-          messageText: "Unterminated SQL block comment.",
-        });
-        break;
+  const scan = scanSql(sql);
+  return {
+    tokens: scan.tokens.map((token) => {
+      if (token.kind === "quoted") {
+        return token.quote === "string"
+          ? { type: "string", value: token.content, start: token.start, end: token.end }
+          : {
+              type: "identifier",
+              value: token.content,
+              quoted: true,
+              start: token.start,
+              end: token.end,
+            };
       }
-      offset = end + 2;
-      continue;
-    }
-
-    if (char === "'") {
-      const start = offset;
-      offset += 1;
-      let value = "";
-      let closed = false;
-      while (offset < sql.length) {
-        if (sql[offset] === "'") {
-          if (sql[offset + 1] === "'") {
-            value += "'";
-            offset += 2;
-            continue;
-          }
-          offset += 1;
-          closed = true;
-          break;
-        }
-        value += sql[offset];
-        offset += 1;
+      if (token.kind === "placeholder") {
+        return { type: "parameter", value: token.value, start: token.start, end: token.end };
       }
-      tokens.push({ type: "string", value, start, end: offset });
-      if (!closed) {
-        diagnostics.push({ start, length: offset - start, messageText: "Unterminated SQL string." });
+      if (token.kind === "positional") {
+        return { type: "symbol", value: "?", start: token.start, end: token.end };
       }
-      continue;
-    }
-
-    if (char === '"' || char === "`") {
-      const quote = char;
-      const start = offset;
-      offset += 1;
-      let value = "";
-      let closed = false;
-      while (offset < sql.length) {
-        if (sql[offset] === quote) {
-          if (sql[offset + 1] === quote) {
-            value += quote;
-            offset += 2;
-            continue;
-          }
-          offset += 1;
-          closed = true;
-          break;
-        }
-        value += sql[offset];
-        offset += 1;
+      if (token.kind === "semicolon") {
+        return { type: "symbol", value: ";", start: token.start, end: token.end };
       }
-      tokens.push({ type: "identifier", value, start, end: offset, quoted: true });
-      if (!closed) {
-        diagnostics.push({
-          start,
-          length: offset - start,
-          messageText: "Unterminated quoted SQL identifier.",
-        });
-      }
-      continue;
-    }
-
-    if (char === "[") {
-      const start = offset;
-      const end = sql.indexOf("]", offset + 1);
-      if (end === -1) {
-        diagnostics.push({
-          start,
-          length: sql.length - start,
-          messageText: "Unterminated bracketed SQL identifier.",
-        });
-        break;
-      }
-      tokens.push({
-        type: "identifier",
-        value: sql.slice(offset + 1, end),
-        start,
-        end: end + 1,
-        quoted: true,
-      });
-      offset = end + 1;
-      continue;
-    }
-
-    if ((char === ":" || char === "@" || char === "$") && IDENTIFIER_START.test(sql[offset + 1] ?? "")) {
-      const start = offset;
-      offset += 1;
-      while (offset < sql.length && IDENTIFIER_PART.test(sql[offset])) offset += 1;
-      tokens.push({ type: "parameter", value: sql.slice(start + 1, offset), start, end: offset });
-      continue;
-    }
-
-    if (/\d/.test(char) || (char === "." && /\d/.test(next ?? ""))) {
-      const start = offset;
-      if (char === "0" && (next === "x" || next === "X")) {
-        offset += 2;
-        while (offset < sql.length && /[0-9A-Fa-f]/.test(sql[offset])) offset += 1;
-      } else {
-        while (offset < sql.length && /\d/.test(sql[offset])) offset += 1;
-        if (sql[offset] === ".") {
-          offset += 1;
-          while (offset < sql.length && /\d/.test(sql[offset])) offset += 1;
-        }
-        if (sql[offset] === "e" || sql[offset] === "E") {
-          offset += 1;
-          if (sql[offset] === "+" || sql[offset] === "-") offset += 1;
-          while (offset < sql.length && /\d/.test(sql[offset])) offset += 1;
-        }
-      }
-      tokens.push({ type: "number", value: sql.slice(start, offset), start, end: offset });
-      continue;
-    }
-
-    if (IDENTIFIER_START.test(char)) {
-      const start = offset;
-      offset += 1;
-      while (offset < sql.length && IDENTIFIER_PART.test(sql[offset])) offset += 1;
-      tokens.push({ type: "word", value: sql.slice(start, offset), start, end: offset });
-      continue;
-    }
-
-    const pair = sql.slice(offset, offset + 2);
-    if (MULTI_SYMBOLS.has(pair)) {
-      tokens.push({ type: "symbol", value: pair, start: offset, end: offset + 2 });
-      offset += 2;
-      continue;
-    }
-
-    tokens.push({ type: "symbol", value: char, start: offset, end: offset + 1 });
-    offset += 1;
-  }
-
-  return { tokens, diagnostics };
+      return { type: token.kind, value: token.value, start: token.start, end: token.end };
+    }),
+    diagnostics: scan.diagnostics,
+  };
 }
 
 export function keyword(token, value) {
@@ -179,7 +42,7 @@ export function statementTokens(tokens) {
   const statements = [];
   let current = [];
   for (const token of tokens) {
-    if (token.value === ";") {
+    if (token.type === "symbol" && token.value === ";") {
       if (current.length > 0) statements.push(current);
       current = [];
     } else {
@@ -202,7 +65,9 @@ export function rewriteParameters(sql, tokens) {
 }
 
 export function parameterNames(tokens) {
-  return [...new Set(tokens.filter((token) => token.type === "parameter").map((token) => token.value))];
+  return [
+    ...new Set(tokens.filter((token) => token.type === "parameter").map((token) => token.value)),
+  ];
 }
 
 export function splitTopLevel(tokens, separator = ",") {
@@ -210,10 +75,10 @@ export function splitTopLevel(tokens, separator = ",") {
   let depth = 0;
   let start = 0;
   for (let index = 0; index < tokens.length; index += 1) {
-    const value = tokens[index].value;
-    if (value === "(") depth += 1;
-    else if (value === ")") depth -= 1;
-    else if (value === separator && depth === 0) {
+    const token = tokens[index];
+    if (token.type === "symbol" && token.value === "(") depth += 1;
+    else if (token.type === "symbol" && token.value === ")") depth -= 1;
+    else if (token.type === "symbol" && token.value === separator && depth === 0) {
       parts.push(tokens.slice(start, index));
       start = index + 1;
     }
@@ -226,8 +91,8 @@ export function findTopLevel(tokens, value, from = 0) {
   let depth = 0;
   for (let index = from; index < tokens.length; index += 1) {
     const token = tokens[index];
-    if (token.value === "(") depth += 1;
-    else if (token.value === ")") depth -= 1;
+    if (token.type === "symbol" && token.value === "(") depth += 1;
+    else if (token.type === "symbol" && token.value === ")") depth -= 1;
     else if (depth === 0 && keyword(token, value)) return index;
   }
   return -1;
@@ -237,21 +102,28 @@ export function findTopLevelSymbol(tokens, value, from = 0) {
   let depth = 0;
   for (let index = from; index < tokens.length; index += 1) {
     const token = tokens[index];
-    if (token.value === "(") depth += 1;
-    else if (token.value === ")") depth -= 1;
-    else if (depth === 0 && token.value === value) return index;
+    if (token.type === "symbol" && token.value === "(") depth += 1;
+    else if (token.type === "symbol" && token.value === ")") depth -= 1;
+    else if (depth === 0 && token.type === "symbol" && token.value === value) return index;
   }
   return -1;
 }
 
 export function withoutParentheses(tokens) {
   let current = tokens;
-  while (current.length >= 2 && current[0].value === "(" && current[current.length - 1].value === ")") {
+  while (
+    current.length >= 2 &&
+    current[0].type === "symbol" &&
+    current[0].value === "(" &&
+    current[current.length - 1].type === "symbol" &&
+    current[current.length - 1].value === ")"
+  ) {
     let depth = 0;
     let wraps = true;
     for (let index = 0; index < current.length; index += 1) {
-      if (current[index].value === "(") depth += 1;
-      else if (current[index].value === ")") depth -= 1;
+      const token = current[index];
+      if (token.type === "symbol" && token.value === "(") depth += 1;
+      else if (token.type === "symbol" && token.value === ")") depth -= 1;
       if (depth === 0 && index < current.length - 1) {
         wraps = false;
         break;
@@ -277,7 +149,11 @@ export function projection(tokens) {
 }
 
 export function expressionAlias(tokens) {
-  if (tokens.length >= 2 && keyword(tokens[tokens.length - 2], "AS") && isName(tokens[tokens.length - 1])) {
+  if (
+    tokens.length >= 2 &&
+    keyword(tokens[tokens.length - 2], "AS") &&
+    isName(tokens[tokens.length - 1])
+  ) {
     return { expression: tokens.slice(0, -2), alias: tokens[tokens.length - 1].value };
   }
 

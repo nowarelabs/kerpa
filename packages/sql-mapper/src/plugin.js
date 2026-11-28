@@ -3,11 +3,7 @@ import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 
 import { SqlFile } from "./query.js";
 import { DEFAULT_QUERIES_DIR, Queries } from "./queries.js";
-import {
-  DEFAULT_MIGRATIONS_DIR,
-  DEFAULT_SCHEMA_FILE,
-  SchemaContext,
-} from "./schema.js";
+import { DEFAULT_MIGRATIONS_DIR, DEFAULT_SCHEMA_FILE, SchemaContext } from "./schema.js";
 import { runtimeSource } from "./typing.js";
 
 const VIRTUAL_PREFIX = "\0kerpa-sql:";
@@ -27,6 +23,8 @@ export class SqlPlugin {
       queriesDir: this.options.queriesDir,
       migrationsDir: this.options.migrationsDir,
       schemaFile: this.options.schemaFile,
+      sql: this.options.sql,
+      database: this.options.database,
     });
     return this.queries;
   }
@@ -49,6 +47,8 @@ export class SqlPlugin {
         root: this.root,
         migrationsDir: this.options.migrationsDir,
         schemaFile: this.options.schemaFile,
+        sql: this.options.sql,
+        database: this.options.database,
       });
     }
     const query = await SqlFile.parse(readFileSync(file, "utf8"), {
@@ -62,9 +62,18 @@ export class SqlPlugin {
 
   relevant(file) {
     if (file.endsWith(".sql")) return true;
-    const migrations = resolve(this.root, this.options.migrationsDir ?? DEFAULT_MIGRATIONS_DIR);
+    const sources = this.options.sql ?? [this.options.migrationsDir ?? DEFAULT_MIGRATIONS_DIR];
     const schema = resolve(this.root, this.options.schemaFile ?? DEFAULT_SCHEMA_FILE);
-    return file === schema || file.startsWith(`${migrations}${sep}`);
+    const database =
+      this.options.database === undefined ? undefined : resolve(this.root, this.options.database);
+    return (
+      file === schema ||
+      file === database ||
+      sources.some((source) => {
+        const path = resolve(this.root, source);
+        return file === path || file.startsWith(`${path}${sep}`);
+      })
+    );
   }
 
   invalidate(server, file) {

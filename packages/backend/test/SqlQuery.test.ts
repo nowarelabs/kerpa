@@ -31,7 +31,9 @@ describe("SQL named-placeholder analysis", () => {
       ].join("\n"),
     );
     expect(QueryBinder.bind(query(sql, ["id", "other"]), { id: 7, other: "x" }).args).toEqual([
-      7, 7, "x",
+      7,
+      7,
+      "x",
     ]);
   });
 
@@ -39,6 +41,27 @@ describe("SQL named-placeholder analysis", () => {
     expect(analyseSql("SELECT 1; -- done\n /* still done */").sql).toBe(
       "SELECT 1; -- done\n /* still done */",
     );
+  });
+
+  it("accepts semicolons and question marks inside quoted values", () => {
+    const sql = "SELECT ';' AS semi, '?' AS question, \"?\" AS quoted_identifier;";
+    const analysis = analyseSql(sql);
+
+    expect(analysis.sql).toBe(sql);
+    expect(analysis.paramNames).toEqual([]);
+    expect(analysis.tokens.filter((token) => token.kind === "semicolon")).toHaveLength(1);
+    expect(analysis.tokens.filter((token) => token.kind === "positional")).toHaveLength(0);
+  });
+
+  it("shares Unicode and dollar-containing parameter names with the mapper", () => {
+    const sql = "SELECT :café, @na$me, $id, :café";
+    const analysis = analyseSql(sql);
+
+    expect(analysis.paramNames).toEqual(["café", "na$me", "id"]);
+    expect(analysis.placeholders).toEqual(["café", "na$me", "id", "café"]);
+    expect(
+      QueryBinder.bind(query(sql, analysis.paramNames), { café: "x", na$me: 2, id: 3 }).args,
+    ).toEqual(["x", 2, 3, "x"]);
   });
 
   it.each([
@@ -62,16 +85,18 @@ describe("QueryBinder parameter contract", () => {
   });
 
   it("rejects omitted, unknown and unsupported values", () => {
-    expect(() => QueryBinder.bind(query("SELECT :id", ["id"]), {})).toThrow("Missing SQL parameter");
+    expect(() => QueryBinder.bind(query("SELECT :id", ["id"]), {})).toThrow(
+      "Missing SQL parameter",
+    );
     expect(() => QueryBinder.bind(query("SELECT :id", ["id"]), { id: 1, extra: 2 })).toThrow(
       "Unknown SQL parameter",
     );
     expect(() => QueryBinder.bind(query("SELECT 1"), { toString: "not inherited" })).toThrow(
       "Unknown SQL parameter",
     );
-    expect(() =>
-      QueryBinder.bind(query("SELECT :id", ["id"]), { id: undefined } as never),
-    ).toThrow("Unsupported SQL value");
+    expect(() => QueryBinder.bind(query("SELECT :id", ["id"]), { id: undefined } as never)).toThrow(
+      "Unsupported SQL value",
+    );
     expect(() => QueryBinder.bind(query("SELECT :id", ["id"]), { id: Number.NaN })).toThrow(
       "Unsupported SQL value",
     );

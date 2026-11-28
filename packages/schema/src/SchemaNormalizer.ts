@@ -28,6 +28,9 @@ export class SchemaNormalizer {
         primaryKey: column.primaryKey,
         default: column.default,
         autoIncrement: column.autoIncrement,
+        generated: column.generated
+          ? { expression: column.generated.expression, stored: column.generated.stored }
+          : null,
       })),
       primaryKey: [...table.primaryKey],
       foreignKeys: [...table.foreignKeys]

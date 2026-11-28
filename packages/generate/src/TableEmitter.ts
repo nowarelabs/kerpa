@@ -27,12 +27,12 @@ export class TableEmitter extends Emitter {
       .join("\n");
 
     const newRows = table.columns
+      .filter((column) => this.shape.writable.includes(column.name))
       .map((column) => {
         const optional =
           column.nullable ||
           this.shape.defaults[column.name] !== undefined ||
-          column.default !== null ||
-          (column.primaryKey && column.autoIncrement);
+          this.shape.databaseDefaults.includes(column.name);
         return `  ${Naming.quoteKey(column.name)}${optional ? "?" : ""}: ${TableShape.columnType(this.config, table, column)};`;
       })
       .join("\n");
@@ -65,6 +65,9 @@ export const table: TableMeta = {
   primaryKey: ${this.stringList(table.primaryKey)},
   columns: ${this.stringList(this.shape.columns)},
   nullable: ${this.stringList(this.shape.nullable)},
+  databaseDefaults: ${this.stringList(this.shape.databaseDefaults)},
+  generated: ${this.stringList(this.shape.generated)},
+  writable: ${this.stringList(this.shape.writable)},
   defaults: ${defaults},${normalisers}
 };
 

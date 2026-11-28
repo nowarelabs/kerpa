@@ -3,7 +3,11 @@
 // `@kerpa/sql-mapper` emits `SqlQuery` modules for `.sql` files at build and
 // typecheck time; `Database.query()` and `Database.bind()` consume them.
 
+import { scanSql, type SqlToken } from "@kerpa/schema/sql";
+
 import type { InStatement, RowObject, RunResult, SqlValue } from "./SqlTypes.js";
+
+export type { SqlToken } from "@kerpa/schema/sql";
 
 export type Cardinality = "many" | "one" | "maybeOne" | "exec";
 
@@ -35,10 +39,6 @@ export class SqlContractError extends Error {
   }
 }
 
-export type SqlToken =
-  | { kind: "word" | "quoted"; value: string }
-  | { kind: "placeholder" | "positional" | "semicolon" | "symbol"; value: string };
-
 export interface SqlAnalysis {
   readonly sql: string;
   readonly paramNames: readonly string[];
@@ -63,112 +63,12 @@ export function analyseSql(sql: string, options: SqlAnalysisOptions = {}): SqlAn
     throw new SqlContractError("SQL must be a string.");
   }
 
-  const output: string[] = [];
-  const tokens: SqlToken[] = [];
-  const paramNames: string[] = [];
-  const placeholders: string[] = [];
-  const seen = new Set<string>();
-  let offset = 0;
+  const scan = scanSql(sql);
+  const diagnostic = scan.diagnostics[0];
+  if (diagnostic) throw new SqlContractError(diagnostic.messageText);
 
-  while (offset < sql.length) {
-    const char = sql[offset]!;
-
-    if (/\s/.test(char)) {
-      const start = offset;
-      offset += 1;
-      while (offset < sql.length && /\s/.test(sql[offset]!)) offset += 1;
-      output.push(sql.slice(start, offset));
-      continue;
-    }
-
-    if (char === "-" && sql[offset + 1] === "-") {
-      const start = offset;
-      offset += 2;
-      while (offset < sql.length && sql[offset] !== "\n" && sql[offset] !== "\r") offset += 1;
-      output.push(sql.slice(start, offset));
-      continue;
-    }
-
-    if (char === "/" && sql[offset + 1] === "*") {
-      const start = offset;
-      offset += 2;
-      while (offset < sql.length && !(sql[offset] === "*" && sql[offset + 1] === "/")) {
-        offset += 1;
-      }
-      if (offset >= sql.length) {
-        throw new SqlContractError("SQL contains an unterminated block comment.");
-      }
-      offset += 2;
-      output.push(sql.slice(start, offset));
-      continue;
-    }
-
-    if (char === "'" || char === '"' || char === "`" || char === "[") {
-      const start = offset;
-      const closing = char === "[" ? "]" : char;
-      offset += 1;
-      let closed = false;
-      while (offset < sql.length) {
-        if (sql[offset] === closing) {
-          if (sql[offset + 1] === closing) {
-            offset += 2;
-            continue;
-          }
-          offset += 1;
-          closed = true;
-          break;
-        }
-        offset += 1;
-      }
-      if (!closed) {
-        throw new SqlContractError("SQL contains an unterminated quoted value or identifier.");
-      }
-      const value = sql.slice(start, offset);
-      tokens.push({ kind: "quoted", value });
-      output.push(value);
-      continue;
-    }
-
-    if (char === "?") {
-      tokens.push({ kind: "positional", value: char });
-      output.push(char);
-      offset += 1;
-      continue;
-    }
-
-    if ((char === ":" || char === "@" || char === "$") && isNameStart(sql[offset + 1])) {
-      const start = offset + 1;
-      offset = start + 1;
-      while (offset < sql.length && isNamePart(sql[offset]!)) offset += 1;
-      const name = sql.slice(start, offset);
-      placeholders.push(name);
-      if (!seen.has(name)) {
-        seen.add(name);
-        paramNames.push(name);
-      }
-      tokens.push({ kind: "placeholder", value: name });
-      output.push("?");
-      continue;
-    }
-
-    if (isNameStart(char)) {
-      const start = offset;
-      offset += 1;
-      while (offset < sql.length && (isNamePart(sql[offset]!) || sql[offset] === "$")) {
-        offset += 1;
-      }
-      const value = sql.slice(start, offset);
-      tokens.push({ kind: "word", value });
-      output.push(value);
-      continue;
-    }
-
-    tokens.push({ kind: char === ";" ? "semicolon" : "symbol", value: char });
-    output.push(char);
-    offset += 1;
-  }
-
-  if (tokens.length === 0 || tokens.every((token) => token.kind === "semicolon")) {
+  const { tokens, paramNames, placeholders } = scan;
+  if (tokens.every((token) => token.kind === "semicolon")) {
     throw new SqlContractError("SQL must contain an executable statement.");
   }
 
@@ -180,11 +80,13 @@ export function analyseSql(sql: string, options: SqlAnalysisOptions = {}): SqlAn
     const semicolons = tokens.filter((token) => token.kind === "semicolon");
     const firstSemicolon = tokens.findIndex((token) => token.kind === "semicolon");
     if (semicolons.length > 1 || (firstSemicolon >= 0 && firstSemicolon < tokens.length - 1)) {
-      throw new SqlContractError("SQL must contain exactly one statement; multiple statements are not allowed.");
+      throw new SqlContractError(
+        "SQL must contain exactly one statement; multiple statements are not allowed.",
+      );
     }
   }
 
-  return { sql: output.join(""), paramNames, placeholders, tokens };
+  return { sql: scan.sql, paramNames, placeholders, tokens };
 }
 
 export class QueryBinder {
@@ -197,7 +99,10 @@ export class QueryBinder {
     }
 
     const analysis = analyseSql(query.sql);
-    if (!Array.isArray(query.paramNames) || query.paramNames.some((name) => typeof name !== "string")) {
+    if (
+      !Array.isArray(query.paramNames) ||
+      query.paramNames.some((name) => typeof name !== "string")
+    ) {
       throw new SqlContractError("SQL query paramNames must be an array of names.");
     }
     if (
@@ -269,12 +174,4 @@ function plainParams(params: unknown): Record<string, SqlValue> {
     throw new SqlContractError("SQL parameters must be a plain, non-array object.");
   }
   return params as Record<string, SqlValue>;
-}
-
-function isNameStart(char: string | undefined): boolean {
-  return char !== undefined && /[A-Za-z_]/.test(char);
-}
-
-function isNamePart(char: string): boolean {
-  return /[A-Za-z0-9_]/.test(char);
 }

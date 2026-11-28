@@ -18,7 +18,7 @@ export class GeneratedDefaults {
     const filled = { ...row };
     const generated: string[] = [];
     for (const [column, strategy] of Object.entries(meta.defaults)) {
-      if (filled[column] !== undefined) continue;
+      if (!meta.writable.includes(column) || filled[column] !== undefined) continue;
       filled[column] = strategy === "now" ? this.now() : this.id();
       generated.push(column);
     }

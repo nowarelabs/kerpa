@@ -17,7 +17,9 @@ export { SchemaDiffer, type DifferenceKind, type SchemaDifference } from "./Sche
 export { SchemaFingerprint } from "./SchemaFingerprint.js";
 export { SchemaNormalizer } from "./SchemaNormalizer.js";
 export { SchemaReader } from "./SchemaReader.js";
+export { schemaDdl } from "./SchemaDdl.js";
 export type { SchemaSource } from "./SchemaSource.js";
+export { readSqlFiles, type ReadSqlFilesOptions, type SqlFile } from "./SqlFiles.js";
 export { SqliteDatabase } from "./SqliteDatabase.js";
 export { SqliteFileReader } from "./SqliteFileReader.js";
 export {

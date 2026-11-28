@@ -14,7 +14,20 @@ import {
 
 const SQL_VALUE = "null | string | number | ArrayBuffer | boolean | bigint | Uint8Array | Date";
 const VALUE = "null | string | number | ArrayBuffer";
-const COMPARISONS = new Set(["=", "==", "!=", "<>", "<", ">", "<=", ">=", "LIKE", "GLOB", "MATCH", "IS"]);
+const COMPARISONS = new Set([
+  "=",
+  "==",
+  "!=",
+  "<>",
+  "<",
+  ">",
+  "<=",
+  ">=",
+  "LIKE",
+  "GLOB",
+  "MATCH",
+  "IS",
+]);
 const RESERVED_ALIASES = new Set([
   "WHERE",
   "GROUP",
@@ -50,7 +63,8 @@ function inferTokenQuery(tokens, metadata, context, source, directives) {
   const outerJoin = hasOuterJoin(tokens);
   const expressions = splitTopLevel(projection(tokens)).map(expressionAlias);
   const canPairExpressions =
-    expressions.length === metadata.length && expressions.every((item) => !item.expression.some((token) => token.value === "*"));
+    expressions.length === metadata.length &&
+    expressions.every((item) => !item.expression.some((token) => token.value === "*"));
   const columns = [];
   const names = new Set();
 
@@ -86,7 +100,7 @@ function inferTokenQuery(tokens, metadata, context, source, directives) {
         start,
         length: Math.max(1, meta.name.length),
         severity: "warning",
-        messageText: `Cannot infer the type of result column "${meta.name}"; using ${VALUE}. Add -- @kerpa column:${meta.name}=<type> to override it.`,
+        messageText: `Cannot infer the type of result column "${meta.name}"; using ${inferred.type}. Add -- @kerpa column:${meta.name}=<type> to override it.`,
       });
     }
 
@@ -162,7 +176,9 @@ function readTableReference(tokens, start) {
 function hasOuterJoin(tokens) {
   return tokens.some((token, index) => {
     if (!["LEFT", "RIGHT", "FULL"].includes(token.value.toUpperCase())) return false;
-    return keyword(tokens[index + 1], "OUTER") ? keyword(tokens[index + 2], "JOIN") : keyword(tokens[index + 1], "JOIN");
+    return keyword(tokens[index + 1], "OUTER")
+      ? keyword(tokens[index + 2], "JOIN")
+      : keyword(tokens[index + 1], "JOIN");
   });
 }
 
@@ -194,19 +210,24 @@ function inferParameter(token, tokens, aliases, context, types) {
 
   const left = readColumnBefore(tokens, index - 1);
   if (left && isComparisonBefore(tokens, left.end, index)) {
-    addType(types, token.value, resolvedColumnType(left.reference, aliases, context));
+    const type = resolvedColumnType(left.reference, aliases, context);
+    if (type !== SQL_VALUE) addType(types, token.value, type);
     return;
   }
 
   const right = readColumnAfter(tokens, index + 1);
   if (right && isComparisonAfter(tokens, index, right.start)) {
-    addType(types, token.value, resolvedColumnType(right.reference, aliases, context));
+    const type = resolvedColumnType(right.reference, aliases, context);
+    if (type !== SQL_VALUE) addType(types, token.value, type);
     return;
   }
 
   if (keyword(tokens[index - 1], "BETWEEN")) {
     const column = readColumnBefore(tokens, index - 2);
-    if (column) addType(types, token.value, resolvedColumnType(column.reference, aliases, context));
+    if (column) {
+      const type = resolvedColumnType(column.reference, aliases, context);
+      if (type !== SQL_VALUE) addType(types, token.value, type);
+    }
   }
 }
 
@@ -215,9 +236,16 @@ function isComparisonBefore(tokens, columnEnd, parameterIndex) {
   if (!operator) return false;
   if (COMPARISONS.has(operator.value.toUpperCase())) return parameterIndex === columnEnd + 1;
   if (keyword(operator, "NOT") && parameterIndex === columnEnd + 2) {
-    return ["IN", "LIKE", "GLOB", "MATCH", "BETWEEN"].includes(tokens[columnEnd + 1].value.toUpperCase());
+    return ["IN", "LIKE", "GLOB", "MATCH", "BETWEEN"].includes(
+      tokens[columnEnd + 1].value.toUpperCase(),
+    );
   }
-  if (keyword(operator, "IN") && parameterIndex === columnEnd + 2 && tokens[columnEnd + 1].value === "(") return true;
+  if (
+    keyword(operator, "IN") &&
+    parameterIndex === columnEnd + 2 &&
+    tokens[columnEnd + 1].value === "("
+  )
+    return true;
   return false;
 }
 
@@ -226,7 +254,9 @@ function isComparisonAfter(tokens, parameterIndex, columnStart) {
   if (!operator) return false;
   if (COMPARISONS.has(operator.value.toUpperCase())) return columnStart === parameterIndex + 2;
   if (keyword(operator, "NOT") && columnStart === parameterIndex + 3) {
-    return ["IN", "LIKE", "GLOB", "MATCH", "BETWEEN"].includes(tokens[parameterIndex + 2].value.toUpperCase());
+    return ["IN", "LIKE", "GLOB", "MATCH", "BETWEEN"].includes(
+      tokens[parameterIndex + 2].value.toUpperCase(),
+    );
   }
   return false;
 }
@@ -286,7 +316,9 @@ function inferInsertParameters(tokens, aliases, context, types) {
   const table = aliases.get(reference.table.toLowerCase()) ?? reference.table;
   const close = tokens.findIndex((token, index) => index > reference.end && token.value === ")");
   if (close === -1) return;
-  const columns = splitTopLevel(tokens.slice(reference.end + 1, close)).map((part) => part[0]?.value);
+  const columns = splitTopLevel(tokens.slice(reference.end + 1, close)).map(
+    (part) => part[0]?.value,
+  );
   const mapArguments = (args) => {
     for (let index = 0; index < Math.min(columns.length, args.length); index += 1) {
       const arg = args[index];
@@ -299,7 +331,9 @@ function inferInsertParameters(tokens, aliases, context, types) {
   const values = findTopLevel(tokens, "VALUES", close + 1);
   if (values !== -1) {
     if (tokens[values + 1]?.value !== "(") return;
-    const valuesClose = tokens.findIndex((token, index) => index > values + 1 && token.value === ")");
+    const valuesClose = tokens.findIndex(
+      (token, index) => index > values + 1 && token.value === ")",
+    );
     if (valuesClose === -1) return;
     mapArguments(splitTopLevel(tokens.slice(values + 2, valuesClose)));
     return;
@@ -309,7 +343,9 @@ function inferInsertParameters(tokens, aliases, context, types) {
   if (select === -1) return;
   const from = findTopLevel(tokens, "FROM", select + 1);
   const returning = findTopLevel(tokens, "RETURNING", select + 1);
-  const end = [from, returning].filter((index) => index !== -1).sort((left, right) => left - right)[0] ?? tokens.length;
+  const end =
+    [from, returning].filter((index) => index !== -1).sort((left, right) => left - right)[0] ??
+    tokens.length;
   const selected = tokens.slice(select + 1, end);
   if (keyword(selected[0], "DISTINCT") || keyword(selected[0], "ALL")) selected.shift();
   mapArguments(splitTopLevel(selected));
@@ -330,7 +366,8 @@ function inferExpression(rawTokens, aliases, context, outerJoin) {
     if (token.type === "number") return { type: "number", fallback: false };
     if (token.type === "string") return { type: "string", fallback: false };
     if (keyword(token, "NULL")) return { type: "null", fallback: false };
-    if (keyword(token, "TRUE") || keyword(token, "FALSE")) return { type: "number", fallback: false };
+    if (keyword(token, "TRUE") || keyword(token, "FALSE"))
+      return { type: "number", fallback: false };
   }
 
   if (keyword(tokens[0], "CAST") && tokens[1]?.value === "(") {
@@ -350,25 +387,56 @@ function inferExpression(rawTokens, aliases, context, outerJoin) {
     const name = tokens[0].value.toUpperCase();
     const close = matchingParen(tokens, 1);
     if (close !== -1) {
-      const args = splitTopLevel(tokens.slice(2, close)).map((arg) => inferExpression(arg, aliases, context, outerJoin));
+      const args = splitTopLevel(tokens.slice(2, close)).map((arg) =>
+        inferExpression(arg, aliases, context, outerJoin),
+      );
       if (name === "COUNT") return { type: "number", fallback: false };
       if (name === "TOTAL") return { type: "number", fallback: false };
       if (name === "SUM" || name === "AVG") return { type: "number | null", fallback: false };
       if (name === "MIN" || name === "MAX") {
-        return { type: unionTypes([args[0]?.type ?? VALUE, "null"]), fallback: args[0]?.fallback ?? true };
+        return {
+          type: unionTypes([args[0]?.type ?? VALUE, "null"]),
+          fallback: args[0]?.fallback ?? true,
+        };
       }
       if (name === "COALESCE") {
-        const nonNull = args.map((arg) => arg.type).filter((type) => !type.split("|").map((part) => part.trim()).includes("null"));
-        return { type: nonNull.length ? unionTypes(nonNull) : "null", fallback: nonNull.length === 0 };
+        const nonNull = args
+          .map((arg) => arg.type)
+          .filter(
+            (type) =>
+              !type
+                .split("|")
+                .map((part) => part.trim())
+                .includes("null"),
+          );
+        return {
+          type: nonNull.length ? unionTypes(nonNull) : "null",
+          fallback: nonNull.length === 0,
+        };
       }
       if (name === "IFNULL") {
         const types = args.map((arg) => arg.type);
         return { type: unionTypes(types), fallback: args.some((arg) => arg.fallback) };
       }
-      if (["LOWER", "UPPER", "TRIM", "LTRIM", "RTRIM", "SUBSTR", "SUBSTRING", "REPLACE", "PRINTF", "QUOTE", "UNICODE"].includes(name)) {
+      if (
+        [
+          "LOWER",
+          "UPPER",
+          "TRIM",
+          "LTRIM",
+          "RTRIM",
+          "SUBSTR",
+          "SUBSTRING",
+          "REPLACE",
+          "PRINTF",
+          "QUOTE",
+          "UNICODE",
+        ].includes(name)
+      ) {
         return { type: "string | null", fallback: args.some((arg) => arg.fallback) };
       }
-      if (["LENGTH", "ABS", "ROUND"].includes(name)) return { type: "number | null", fallback: false };
+      if (["LENGTH", "ABS", "ROUND"].includes(name))
+        return { type: "number | null", fallback: false };
       if (["DATE", "TIME", "DATETIME", "JULIANDAY", "STRFTIME"].includes(name)) {
         return { type: "string | null", fallback: false };
       }
@@ -428,16 +496,19 @@ function inferAstQuery(ast, tokens, metadata, context, directives) {
   const diagnostics = [];
   const environment = buildAstEnvironment(ast, context);
   const expressions = astProjection(ast);
+  const setShape = ast?._next ? inferAstSelectShape(ast, environment.scope, context) : [];
   const tokenExpressions = splitTopLevel(projection(tokens)).map(expressionAlias);
   const canPairExpressions =
-    expressions.length === metadata.length && expressions.every((column) => !isAstStar(astExpression(column)));
+    expressions.length === metadata.length &&
+    expressions.every((column) => !isAstStar(astExpression(column)));
   const columns = [];
   const names = new Set();
 
   for (let index = 0; index < metadata.length; index += 1) {
     const meta = metadata[index];
     const expression = canPairExpressions ? astExpression(expressions[index]) : undefined;
-    const start = expressions[index]?.loc?.start ?? tokenExpressions[index]?.expression[0]?.start ?? 0;
+    const start =
+      expressions[index]?.loc?.start ?? tokenExpressions[index]?.expression[0]?.start ?? 0;
     const duplicateKey = meta.name.toLowerCase();
     if (names.has(duplicateKey)) {
       diagnostics.push({
@@ -451,8 +522,13 @@ function inferAstQuery(ast, tokens, metadata, context, directives) {
 
     const origin = meta.table && meta.column ? context?.column(meta.table, meta.column) : undefined;
     let inferred;
-    if (origin) {
-      inferred = { type: columnType(origin, isAstOriginOuter(environment.scope, meta.table)), fallback: false };
+    if (setShape[index]) {
+      inferred = { type: setShape[index].valueType, fallback: setShape[index].fallback };
+    } else if (origin) {
+      inferred = {
+        type: columnType(origin, isAstOriginOuter(environment.scope, meta.table)),
+        fallback: false,
+      };
     } else if (expression) {
       inferred = inferAstExpression(expression, environment.scope, context);
     } else {
@@ -466,7 +542,7 @@ function inferAstQuery(ast, tokens, metadata, context, directives) {
         start,
         length: Math.max(1, meta.name.length),
         severity: "warning",
-        messageText: `Cannot infer the type of result column "${meta.name}"; using ${VALUE}. Add -- @kerpa column:${meta.name}=<type> to override it.`,
+        messageText: `Cannot infer the type of result column "${meta.name}"; using ${inferred.type}. Add -- @kerpa column:${meta.name}=<type> to override it.`,
       });
     }
 
@@ -549,7 +625,11 @@ function buildAstEnvironment(ast, context, parent) {
     const scope = createAstScope(select, context, ctes, parent?.scope);
     const shape = inferAstSelectShape(select, scope, context);
     const declared = Array.isArray(cte.columns) ? cte.columns.map(astName) : [];
-    const columns = shape.map((column, index) => ({ name: declared[index] ?? column.name, valueType: column.valueType }));
+    const columns = shape.map((column, index) => ({
+      name: declared[index] ?? column.name,
+      valueType: column.valueType,
+      fallback: column.fallback,
+    }));
     ctes.set(name.toLowerCase(), { name, columns });
     cteQueries.push({
       ast: select,
@@ -572,7 +652,8 @@ function createAstScope(ast, context, ctes, parent) {
 function statementSources(ast) {
   if (ast?.type === "select") return normaliseAstReferences(ast.from);
   if (ast?.type === "update") return normaliseAstReferences(ast.table);
-  if (ast?.type === "delete") return ast.from?.length ? normaliseAstReferences(ast.from) : normaliseAstReferences(ast.table);
+  if (ast?.type === "delete")
+    return ast.from?.length ? normaliseAstReferences(ast.from) : normaliseAstReferences(ast.table);
   if (ast?.type === "insert") return normaliseAstReferences(ast.table);
   return [];
 }
@@ -599,7 +680,11 @@ function addAstReference(scope, reference, context, ctes) {
   if (!table) return;
   const cte = ctes.get(table.toLowerCase());
   const alias = astName(reference.as) ?? table;
-  const outer = ["LEFT", "RIGHT", "FULL"].some((word) => String(reference.join ?? "").toUpperCase().includes(word));
+  const outer = ["LEFT", "RIGHT", "FULL"].some((word) =>
+    String(reference.join ?? "")
+      .toUpperCase()
+      .includes(word),
+  );
   const entry = cte
     ? { kind: "columns", name: alias, columns: cte.columns, outer }
     : { kind: "table", name: alias, table, outer };
@@ -612,8 +697,8 @@ function isAstOriginOuter(scope, table) {
   const name = String(table).toLowerCase();
   let current = scope;
   while (current) {
-    const matches = current.references.filter((reference) =>
-      reference.kind === "table" && reference.table.toLowerCase() === name,
+    const matches = current.references.filter(
+      (reference) => reference.kind === "table" && reference.table.toLowerCase() === name,
     );
     if (matches.length > 0) return matches.some((reference) => reference.outer);
     current = current.parent;
@@ -626,15 +711,34 @@ function inferAstSelectShape(select, scope, context) {
   for (const column of astProjection(select)) {
     const expression = astExpression(column);
     if (isAstStar(expression)) {
-      const references = expression.type === "column_ref" && expression.table
-        ? [scope.aliases.get(String(expression.table).toLowerCase())].filter(Boolean)
-        : scope.references;
+      const references =
+        expression.type === "column_ref" && expression.table
+          ? [scope.aliases.get(String(expression.table).toLowerCase())].filter(Boolean)
+          : scope.references;
       for (const reference of references) shape.push(...astReferenceColumns(reference, context));
       continue;
     }
     const inferred = inferAstExpression(expression, scope, context);
-    shape.push({ name: astOutputName(column, expression), valueType: inferred.type });
+    shape.push({
+      name: astOutputName(column, expression),
+      valueType: inferred.type,
+      fallback: inferred.fallback,
+    });
   }
+
+  if (select?._next) {
+    const environment = buildAstEnvironment(select._next, context, { ctes: scope.ctes });
+    const next = inferAstSelectShape(select._next, environment.scope, context);
+    for (let index = 0; index < shape.length; index += 1) {
+      const other = next[index];
+      shape[index] = {
+        name: shape[index].name,
+        valueType: other ? unionTypes([shape[index].valueType, other.valueType]) : SQL_VALUE,
+        fallback: shape[index].fallback || !other || other.fallback,
+      };
+    }
+  }
+
   return shape;
 }
 
@@ -646,6 +750,7 @@ function astReferenceColumns(reference, context) {
   return [...columns.values()].map((column) => ({
     name: column.name,
     valueType: columnType(column, reference.outer),
+    fallback: false,
   }));
 }
 
@@ -653,7 +758,7 @@ function findAstReferenceColumn(reference, name, context) {
   if (!reference || !name) return undefined;
   if (reference.kind === "columns") {
     const column = reference.columns.find((item) => item.name.toLowerCase() === name.toLowerCase());
-    return column ? { valueType: column.valueType } : undefined;
+    return column ? { valueType: column.valueType, fallback: column.fallback } : undefined;
   }
   const column = context?.column(reference.table, name);
   return column ? { column } : undefined;
@@ -670,18 +775,26 @@ function resolveAstColumn(reference, scope, context) {
       const found = findAstReferenceColumn(source, name, context);
       if (found) {
         const type = found.valueType ?? columnType(found.column, false);
-        return { type: source.outer ? unionTypes([type, "null"]) : type, fallback: false };
+        return {
+          type: source.outer ? unionTypes([type, "null"]) : type,
+          fallback: found.fallback ?? false,
+        };
       }
     } else {
       const matches = current.references
         .map((source) => findAstReferenceColumn(source, name, context))
         .filter(Boolean);
       if (matches.length === 1) {
-        const index = current.references.findIndex((source) => findAstReferenceColumn(source, name, context));
+        const index = current.references.findIndex((source) =>
+          findAstReferenceColumn(source, name, context),
+        );
         const source = current.references[index];
         const found = matches[0];
         const type = found.valueType ?? columnType(found.column, false);
-        return { type: source.outer ? unionTypes([type, "null"]) : type, fallback: false };
+        return {
+          type: source.outer ? unionTypes([type, "null"]) : type,
+          fallback: found.fallback ?? false,
+        };
       }
       if (matches.length > 1) return { type: SQL_VALUE, fallback: true };
     }
@@ -690,7 +803,8 @@ function resolveAstColumn(reference, scope, context) {
 
   if (!qualifier && context) {
     const matches = context.columnNames(name);
-    if (matches.length === 1) return { type: columnType(matches[0].column, false), fallback: false };
+    if (matches.length === 1)
+      return { type: columnType(matches[0].column, false), fallback: false };
   }
   return { type: SQL_VALUE, fallback: true };
 }
@@ -701,7 +815,11 @@ function inferAstExpression(node, scope, context) {
 
   if (node.type === "column_ref") return resolveAstColumn(node, scope, context);
   if (["number", "bigint"].includes(node.type)) return { type: "number", fallback: false };
-  if (["single_quote_string", "double_quote_string", "natural_string", "regex_string"].includes(node.type)) {
+  if (
+    ["single_quote_string", "double_quote_string", "natural_string", "regex_string"].includes(
+      node.type,
+    )
+  ) {
     return { type: "string", fallback: false };
   }
   if (["boolean", "bool"].includes(node.type)) return { type: "number", fallback: false };
@@ -712,9 +830,12 @@ function inferAstExpression(node, scope, context) {
     return { type: declaredType(declared, operand.type.includes("null")), fallback: false };
   }
   if (node.type === "binary_expr") return inferAstBinary(node, scope, context);
-  if (node.type === "aggr_func" || node.type === "function") return inferAstFunction(node, scope, context);
+  if (node.type === "aggr_func" || node.type === "function")
+    return inferAstFunction(node, scope, context);
   if (node.type === "case") {
-    const results = (node.args ?? []).filter((arg) => arg.result).map((arg) => inferAstExpression(arg.result, scope, context));
+    const results = (node.args ?? [])
+      .filter((arg) => arg.result)
+      .map((arg) => inferAstExpression(arg.result, scope, context));
     const hasElse = (node.args ?? []).some((arg) => arg.type === "else");
     const types = results.map((result) => result.type);
     if (!hasElse) types.push("null");
@@ -728,7 +849,7 @@ function inferAstExpression(node, scope, context) {
     const shape = inferAstSelectShape(node.ast, environment.scope, context);
     const first = shape[0];
     return first
-      ? { type: unionTypes([first.valueType, "null"]), fallback: first.valueType === VALUE }
+      ? { type: unionTypes([first.valueType, "null"]), fallback: first.fallback }
       : { type: VALUE, fallback: true };
   }
   if (node.type === "collate") {
@@ -745,11 +866,34 @@ function inferAstExpression(node, scope, context) {
 
 function inferAstBinary(node, scope, context) {
   const operator = String(node.operator ?? "").toUpperCase();
-  if (["=", "==", "!=", "<>", "<", ">", "<=", ">=", "LIKE", "GLOB", "MATCH", "IS", "IS NOT", "IN", "NOT IN", "BETWEEN", "NOT BETWEEN", "AND", "OR"].includes(operator)) {
+  if (
+    [
+      "=",
+      "==",
+      "!=",
+      "<>",
+      "<",
+      ">",
+      "<=",
+      ">=",
+      "LIKE",
+      "GLOB",
+      "MATCH",
+      "IS",
+      "IS NOT",
+      "IN",
+      "NOT IN",
+      "BETWEEN",
+      "NOT BETWEEN",
+      "AND",
+      "OR",
+    ].includes(operator)
+  ) {
     return { type: "number | null", fallback: false };
   }
   if (operator === "||" || operator === "->") return { type: "string | null", fallback: false };
-  if (["+", "-", "*", "/", "%"].includes(operator)) return { type: "number | null", fallback: false };
+  if (["+", "-", "*", "/", "%"].includes(operator))
+    return { type: "number | null", fallback: false };
   return { type: VALUE, fallback: true };
 }
 
@@ -758,35 +902,70 @@ function inferAstFunction(node, scope, context) {
   const args = astFunctionArgs(node).map((arg) => inferAstExpression(arg, scope, context));
   const first = args[0] ?? { type: VALUE, fallback: true };
 
-  if (name === "COUNT" || name === "TOTAL" || ["ROW_NUMBER", "RANK", "DENSE_RANK", "PERCENT_RANK", "CUME_DIST", "NTILE"].includes(name)) {
+  if (
+    name === "COUNT" ||
+    name === "TOTAL" ||
+    ["ROW_NUMBER", "RANK", "DENSE_RANK", "PERCENT_RANK", "CUME_DIST", "NTILE"].includes(name)
+  ) {
     return { type: "number", fallback: false };
   }
   if (name === "SUM" || name === "AVG") return { type: "number | null", fallback: false };
   if (name === "MIN" || name === "MAX") {
     return { type: unionTypes([first.type, "null"]), fallback: first.fallback };
   }
-  if (name === "GROUP_CONCAT") return { type: "string | null", fallback: args.some((arg) => arg.fallback) };
+  if (name === "GROUP_CONCAT")
+    return { type: "string | null", fallback: args.some((arg) => arg.fallback) };
   if (name === "COALESCE") {
-    const nonNull = args.flatMap((arg) => withoutNullType(arg.type).split("|").map((part) => part.trim())).filter(Boolean);
+    const nonNull = args
+      .flatMap((arg) =>
+        withoutNullType(arg.type)
+          .split("|")
+          .map((part) => part.trim()),
+      )
+      .filter(Boolean);
     return {
       type: nonNull.length ? unionTypes(nonNull) : "null",
       fallback: args.some((arg) => arg.fallback),
     };
   }
   if (name === "IFNULL") {
-    return { type: args.length ? unionTypes(args.map((arg) => arg.type)) : "null", fallback: args.some((arg) => arg.fallback) };
+    return {
+      type: args.length ? unionTypes(args.map((arg) => arg.type)) : "null",
+      fallback: args.some((arg) => arg.fallback),
+    };
   }
   if (name === "IF" || name === "IIF") {
     const branches = args.slice(1);
-    return { type: branches.length ? unionTypes(branches.map((arg) => arg.type)) : "null", fallback: branches.some((arg) => arg.fallback) };
+    return {
+      type: branches.length ? unionTypes(branches.map((arg) => arg.type)) : "null",
+      fallback: branches.some((arg) => arg.fallback),
+    };
   }
   if (name === "NULLIF") {
-    return { type: args.length ? unionTypes([...args.map((arg) => arg.type), "null"]) : "null", fallback: args.some((arg) => arg.fallback) };
+    return {
+      type: args.length ? unionTypes([...args.map((arg) => arg.type), "null"]) : "null",
+      fallback: args.some((arg) => arg.fallback),
+    };
   }
-  if (["LOWER", "UPPER", "TRIM", "LTRIM", "RTRIM", "SUBSTR", "SUBSTRING", "REPLACE", "PRINTF", "FORMAT", "QUOTE"].includes(name)) {
+  if (
+    [
+      "LOWER",
+      "UPPER",
+      "TRIM",
+      "LTRIM",
+      "RTRIM",
+      "SUBSTR",
+      "SUBSTRING",
+      "REPLACE",
+      "PRINTF",
+      "FORMAT",
+      "QUOTE",
+    ].includes(name)
+  ) {
     return { type: "string | null", fallback: args.some((arg) => arg.fallback) };
   }
-  if (["LENGTH", "ABS", "ROUND", "UNICODE"].includes(name)) return { type: "number | null", fallback: false };
+  if (["LENGTH", "ABS", "ROUND", "UNICODE"].includes(name))
+    return { type: "number | null", fallback: false };
   if (["DATE", "TIME", "DATETIME", "JULIANDAY", "STRFTIME"].includes(name)) {
     return { type: "string | null", fallback: false };
   }
@@ -805,7 +984,13 @@ function astFunctionArgs(node) {
 }
 
 function withoutNullType(type) {
-  return type.split("|").map((part) => part.trim()).filter((part) => part !== "null").join(" | ") || "null";
+  return (
+    type
+      .split("|")
+      .map((part) => part.trim())
+      .filter((part) => part !== "null")
+      .join(" | ") || "null"
+  );
 }
 
 function inferAstStatementParameters(ast, environment, context, types) {
@@ -874,16 +1059,17 @@ function inferAstInsertParameters(ast, environment, context, types) {
   const alias = astName(table?.as) ?? tableName;
   const source = alias ? environment.scope.aliases.get(alias.toLowerCase()) : undefined;
   const columns = ast.columns ?? astReferenceColumns(source, context).map((column) => column.name);
-  const rows = ast.values?.type === "values" ? ast.values.values ?? [] : [];
+  const rows = ast.values?.type === "values" ? (ast.values.values ?? []) : [];
 
   for (const row of rows) {
     const values = row.value ?? [];
     for (let index = 0; index < Math.min(columns.length, values.length); index += 1) {
       const expression = values[index];
       const found = findAstReferenceColumn(source, columns[index], context);
-      if (found) {
+      if (found && !found.fallback) {
         const type = found.valueType ?? columnType(found.column, false);
-        for (const parameter of astDirectParameters(expression)) addType(types, parameter.value, type);
+        for (const parameter of astDirectParameters(expression))
+          addType(types, parameter.value, type);
       }
       inferAstExpressionParameters(expression, environment.scope, context, types);
     }
@@ -904,9 +1090,10 @@ function inferAstUpdateParameters(ast, environment, context, types) {
 
   for (const item of ast.set ?? []) {
     const found = findAstReferenceColumn(source, item.column, context);
-    if (found) {
+    if (found && !found.fallback) {
       const type = found.valueType ?? columnType(found.column, false);
-      for (const parameter of astDirectParameters(item.value)) addType(types, parameter.value, type);
+      for (const parameter of astDirectParameters(item.value))
+        addType(types, parameter.value, type);
     }
     inferAstExpressionParameters(item.value, environment.scope, context, types);
   }
@@ -971,7 +1158,23 @@ function inferAstExpressionParameters(node, scope, context, types) {
   if (node.type === "function" || node.type === "aggr_func") {
     const name = String(astFunctionName(node) ?? "").toUpperCase();
     const args = astFunctionArgs(node);
-    if (["LOWER", "UPPER", "TRIM", "LTRIM", "RTRIM", "SUBSTR", "SUBSTRING", "REPLACE", "PRINTF", "FORMAT", "QUOTE", "LENGTH", "UNICODE"].includes(name)) {
+    if (
+      [
+        "LOWER",
+        "UPPER",
+        "TRIM",
+        "LTRIM",
+        "RTRIM",
+        "SUBSTR",
+        "SUBSTRING",
+        "REPLACE",
+        "PRINTF",
+        "FORMAT",
+        "QUOTE",
+        "LENGTH",
+        "UNICODE",
+      ].includes(name)
+    ) {
       addAstDirectParameters(args[0], types, "string");
     }
     if (["ABS", "ROUND"].includes(name)) {
@@ -1007,7 +1210,8 @@ function inferAstExpressionParameters(node, scope, context, types) {
     return;
   }
   if (node.type === "expr_list") {
-    for (const value of node.value ?? []) inferAstExpressionParameters(value, scope, context, types);
+    for (const value of node.value ?? [])
+      inferAstExpressionParameters(value, scope, context, types);
     return;
   }
   if (["unary_expr", "collate"].includes(node.type)) {
@@ -1019,17 +1223,44 @@ function inferAstExpressionParameters(node, scope, context, types) {
 
 function inferAstComparisonParameters(node, scope, context, types) {
   const operator = String(node.operator ?? "").toUpperCase();
-  if (!["=", "==", "!=", "<>", "<", ">", "<=", ">=", "LIKE", "GLOB", "MATCH", "IS", "IS NOT", "IN", "NOT IN", "BETWEEN", "NOT BETWEEN"].includes(operator)) return;
+  if (
+    ![
+      "=",
+      "==",
+      "!=",
+      "<>",
+      "<",
+      ">",
+      "<=",
+      ">=",
+      "LIKE",
+      "GLOB",
+      "MATCH",
+      "IS",
+      "IS NOT",
+      "IN",
+      "NOT IN",
+      "BETWEEN",
+      "NOT BETWEEN",
+    ].includes(operator)
+  )
+    return;
 
   const leftColumn = isAstColumnReference(node.left);
   const rightColumn = isAstColumnReference(node.right);
   if (leftColumn) {
-    const type = inferAstExpression(node.left, scope, context).type;
-    for (const parameter of astDirectParameters(node.right)) addType(types, parameter.value, type);
+    const inferred = inferAstExpression(node.left, scope, context);
+    if (!inferred.fallback) {
+      for (const parameter of astDirectParameters(node.right))
+        addType(types, parameter.value, inferred.type);
+    }
   }
   if (rightColumn) {
-    const type = inferAstExpression(node.right, scope, context).type;
-    for (const parameter of astDirectParameters(node.left)) addType(types, parameter.value, type);
+    const inferred = inferAstExpression(node.right, scope, context);
+    if (!inferred.fallback) {
+      for (const parameter of astDirectParameters(node.left))
+        addType(types, parameter.value, inferred.type);
+    }
   }
 }
 
@@ -1080,7 +1311,8 @@ function inferAstGenericParameters(node, scope, context, types) {
     if (["loc", "type", "tableList", "columnList"].includes(key)) continue;
     if (Array.isArray(value)) {
       for (const item of value) {
-        if (item && typeof item === "object") inferAstExpressionParameters(item, scope, context, types);
+        if (item && typeof item === "object")
+          inferAstExpressionParameters(item, scope, context, types);
       }
     } else if (value && typeof value === "object") {
       inferAstExpressionParameters(value, scope, context, types);

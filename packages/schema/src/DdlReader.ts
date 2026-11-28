@@ -28,14 +28,9 @@ export class DdlReader extends SchemaReader {
     super();
   }
 
-  /** Several migration files, replayed in filename order. */
+  /** Several migration files, replayed in supplied source order. */
   static fromFiles(files: Array<{ name: string; sql: string }>): DdlReader {
-    return new DdlReader(
-      [...files]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .map((file) => file.sql)
-        .join("\n"),
-    );
+    return new DdlReader(files.map((file) => file.sql).join("\n"));
   }
 
   override load(): SchemaBody {

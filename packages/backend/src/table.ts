@@ -12,6 +12,12 @@ export interface TableMeta {
   primaryKey: string[];
   columns: string[];
   nullable: string[];
+  /** Columns SQLite fills when an insert omits them. */
+  databaseDefaults: string[];
+  /** Computed columns, which are readable but never writable. */
+  generated: string[];
+  /** Columns accepted by create, update and upsert input. */
+  writable: string[];
   /**
    * Columns filled in by create/upsert when the caller omits them. Generated
    * values seed inserts only; an upsert never overwrites an existing row's

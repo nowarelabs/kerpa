@@ -6,6 +6,11 @@
 
 export type SqlAffinity = "integer" | "text" | "real" | "blob" | "numeric" | "any";
 
+export interface GeneratedColumnSchema {
+  expression: string;
+  stored: boolean;
+}
+
 export interface ColumnSchema {
   name: string;
   /** The declared type, exactly as written, or an empty string. */
@@ -16,6 +21,7 @@ export interface ColumnSchema {
   /** The SQL default expression, or null when the column has none. */
   default: string | null;
   autoIncrement: boolean;
+  generated: GeneratedColumnSchema | null;
 }
 
 export interface ForeignKeySchema {

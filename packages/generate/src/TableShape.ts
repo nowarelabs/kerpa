@@ -33,6 +33,9 @@ export class TableShape {
   readonly idType: string;
   readonly columns: string[];
   readonly nullable: string[];
+  readonly databaseDefaults: string[];
+  readonly generated: string[];
+  readonly writable: string[];
   readonly defaults: Record<string, GeneratedStrategy>;
   readonly normalisers: Record<string, string>;
   /** Query needs a primary key to order by. */
@@ -59,6 +62,12 @@ export class TableShape {
     for (const column of table.columns) {
       const strategy = config.defaults(table, column);
       if (strategy !== null && strategy !== undefined) {
+        if (column.generated !== null) {
+          throw new GenerateError(
+            "INVALID_DEFAULT",
+            `defaults(${table.name}.${column.name}) cannot generate a computed column.`,
+          );
+        }
         if (strategy !== "ulid" && strategy !== "now") {
           throw new GenerateError(
             "INVALID_DEFAULT",
@@ -89,8 +98,27 @@ export class TableShape {
     this.idType = TableShape.idType(table);
     this.columns = table.columns.map((column) => column.name);
     this.nullable = table.columns.filter((column) => column.nullable).map((column) => column.name);
+    this.generated = table.columns
+      .filter((column) => column.generated !== null)
+      .map((column) => column.name);
+    this.writable = table.columns
+      .filter((column) => column.generated === null)
+      .map((column) => column.name);
+    this.databaseDefaults = table.columns
+      .filter((column) => TableShape.hasDatabaseDefault(table, column))
+      .map((column) => column.name);
     this.supportsQuery = table.primaryKey.length >= 1;
     this.supportsCrud = table.primaryKey.length === 1;
+  }
+
+  private static hasDatabaseDefault(table: TableSchema, column: ColumnSchema): boolean {
+    return (
+      column.default !== null ||
+      column.autoIncrement ||
+      (table.primaryKey.length === 1 &&
+        table.primaryKey[0] === column.name &&
+        column.type.toUpperCase() === "INTEGER")
+    );
   }
 
   /** The TypeScript type for a column, honouring `types` overrides. */

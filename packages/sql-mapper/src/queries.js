@@ -2,11 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { SqlFile } from "./query.js";
-import {
-  DEFAULT_MIGRATIONS_DIR,
-  DEFAULT_SCHEMA_FILE,
-  SchemaContext,
-} from "./schema.js";
+import { DEFAULT_MIGRATIONS_DIR, DEFAULT_SCHEMA_FILE, SchemaContext } from "./schema.js";
 import { queryTypeName } from "./typing.js";
 
 export const DEFAULT_QUERIES_DIR = "src/db/queries";
@@ -32,6 +28,8 @@ export class Queries {
         root,
         migrationsDir: options.migrationsDir,
         schemaFile: options.schemaFile,
+        sql: options.sql,
+        database: options.database,
       });
     } catch (error) {
       queries.localDiagnostics.push({
@@ -88,11 +86,12 @@ export class Queries {
         names.set(name, query);
       }
     }
-    return diagnostics.sort((left, right) =>
-      compare(left.file, right.file) ||
-      left.start - right.start ||
-      left.code - right.code ||
-      compare(left.messageText, right.messageText),
+    return diagnostics.sort(
+      (left, right) =>
+        compare(left.file, right.file) ||
+        left.start - right.start ||
+        left.code - right.code ||
+        compare(left.messageText, right.messageText),
     );
   }
 

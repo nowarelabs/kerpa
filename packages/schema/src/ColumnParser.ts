@@ -15,7 +15,7 @@ export interface ParsedColumn {
 export class ColumnParser {
   /** Words that end the declared type and begin the constraints. */
   private static readonly CONSTRAINT =
-    /^(primary|not|null|unique|default|check|references|collate|generated|deferrable|constraint)\b/i;
+    /^(primary|not|null|unique|default|check|references|collate|generated|as|deferrable|constraint)\b/i;
 
   /** The same words, as they follow a bare default value. */
   private static readonly AFTER_DEFAULT =
@@ -44,6 +44,7 @@ export class ColumnParser {
         primaryKey,
         default: this.readDefault(constraints),
         autoIncrement: /\bautoincrement\b/i.test(constraints.masked),
+        generated: this.readGenerated(constraints),
       },
       foreignKey: new ForeignKeyParser(constraints).inline(),
       unique: /\bunique\b/i.test(constraints.masked),
@@ -61,6 +62,19 @@ export class ColumnParser {
       }
     }
     return masked.length;
+  }
+
+  private readGenerated(constraints: SqlSource): ColumnSchema["generated"] {
+    const match = /\b(?:generated\s+always\s+)?as\s*\(/i.exec(constraints.masked);
+    if (!match) return null;
+
+    const open = match.index + match[0].length - 1;
+    const close = constraints.matchingParen(open);
+    if (close === -1) return null;
+    return {
+      expression: constraints.text.slice(open + 1, close).trim(),
+      stored: /\bstored\b/i.test(constraints.masked.slice(close + 1)),
+    };
   }
 
   private readDefault(constraints: SqlSource): string | null {

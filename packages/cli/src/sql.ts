@@ -11,9 +11,15 @@ export async function discoverSql(context: ProjectContext, config: KerpaConfig) 
 
 export function sqlOptions(config: KerpaConfig) {
   return {
-    migrationsDir: migrationDirectory(config),
+    sql: sqlSources(config),
     schemaFile: config.schema?.json,
+    database: config.schema?.database,
   };
+}
+
+export function sqlSources(config: KerpaConfig): string[] | undefined {
+  if (config.schema?.sql !== undefined) return config.schema.sql;
+  return config.db?.migrations ? [config.db.migrations] : undefined;
 }
 
 export function checkSqlDiagnostics(
@@ -33,9 +39,4 @@ export function checkSqlDiagnostics(
     }
   }
   if (errors > 0) throw new Error(`${errors} SQL ${errors === 1 ? "problem" : "problems"}.`);
-}
-
-export function migrationDirectory(config: KerpaConfig): string | undefined {
-  if (config.db?.migrations) return config.db.migrations;
-  return config.schema?.sql?.length === 1 ? config.schema.sql[0] : undefined;
 }

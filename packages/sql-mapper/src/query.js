@@ -38,7 +38,14 @@ export class SqlFile {
     const statements = statementTokens(tokens);
     let statement = statements[0] ?? [];
     if (statements.length === 0) {
-      diagnostics.push(diagnostic(fileName, content, { start: 0, length: 1, messageText: "SQL file is empty." }, 2002));
+      diagnostics.push(
+        diagnostic(
+          fileName,
+          content,
+          { start: 0, length: 1, messageText: "SQL file is empty." },
+          2002,
+        ),
+      );
     } else if (statements.length > 1) {
       const second = statements[1][0];
       diagnostics.push(
@@ -56,7 +63,7 @@ export class SqlFile {
       statement = statements[0];
     }
 
-    const positional = tokens.find((token) => token.value === "?");
+    const positional = tokens.find((token) => token.type === "symbol" && token.value === "?");
     if (positional) {
       diagnostics.push(
         diagnostic(
@@ -65,7 +72,8 @@ export class SqlFile {
           {
             start: positional.start,
             length: positional.end - positional.start,
-            messageText: "Use named SQL parameters (:name, @name or $name), not positional parameters.",
+            messageText:
+              "Use named SQL parameters (:name, @name or $name), not positional parameters.",
           },
           2002,
         ),
@@ -96,41 +104,58 @@ export class SqlFile {
 
     const ast = parseSqlAst(content, tokens);
     const inferred = inferQuery(statement, metadata, schema, content, directives, ast);
-    diagnostics.push(...inferred.diagnostics.map((item) => diagnostic(fileName, content, item, item.code ?? 2901)));
+    diagnostics.push(
+      ...inferred.diagnostics.map((item) => diagnostic(fileName, content, item, item.code ?? 2901)),
+    );
 
     for (const name of directives.params.keys()) {
       if (!names.includes(name)) {
         diagnostics.push(
-          diagnostic(fileName, content, {
-            start: 0,
-            length: 1,
-            messageText: `@kerpa param:${name} does not name a parameter in this query.`,
-          }, 2004),
+          diagnostic(
+            fileName,
+            content,
+            {
+              start: 0,
+              length: 1,
+              messageText: `@kerpa param:${name} does not name a parameter in this query.`,
+            },
+            2004,
+          ),
         );
       }
     }
     for (const name of directives.columns.keys()) {
       if (!inferred.columns.some((column) => column.name === name)) {
         diagnostics.push(
-          diagnostic(fileName, content, {
-            start: 0,
-            length: 1,
-            messageText: `@kerpa column:${name} does not name a result column in this query.`,
-          }, 2004,
-        ),
+          diagnostic(
+            fileName,
+            content,
+            {
+              start: 0,
+              length: 1,
+              messageText: `@kerpa column:${name} does not name a result column in this query.`,
+            },
+            2004,
+          ),
         );
       }
     }
 
-    let cardinality = inferred.columns.length > 0 ? (hasLimitOne(statement) ? "maybeOne" : "many") : "exec";
+    let cardinality =
+      inferred.columns.length > 0 ? (hasLimitOne(statement) ? "maybeOne" : "many") : "exec";
     if (directives.cardinality) cardinality = directives.cardinality;
     if ((cardinality === "exec") !== (inferred.columns.length === 0)) {
       diagnostics.push(
-        diagnostic(fileName, content, {
-          start: 0,
-          length: 1,
-          messageText: `Cardinality "${cardinality}" contradicts the query's ${inferred.columns.length === 0 ? "lack of" : "presence of"} result columns.`,
-        }, 2004),
+        diagnostic(
+          fileName,
+          content,
+          {
+            start: 0,
+            length: 1,
+            messageText: `Cardinality "${cardinality}" contradicts the query's ${inferred.columns.length === 0 ? "lack of" : "presence of"} result columns.`,
+          },
+          2004,
+        ),
       );
     }
 
@@ -184,11 +209,12 @@ function diagnostic(file, source, item, code) {
 }
 
 function sortDiagnostics(diagnostics) {
-  return diagnostics.sort((left, right) =>
-    compare(left.file, right.file) ||
-    left.start - right.start ||
-    left.code - right.code ||
-    compare(left.messageText, right.messageText),
+  return diagnostics.sort(
+    (left, right) =>
+      compare(left.file, right.file) ||
+      left.start - right.start ||
+      left.code - right.code ||
+      compare(left.messageText, right.messageText),
   );
 }
 

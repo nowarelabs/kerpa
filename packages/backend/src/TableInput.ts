@@ -32,7 +32,7 @@ export class TableInput extends PlanStage {
   }
 
   /** Validates that the input only names real columns and returns those names. */
-  columns(input: unknown, label: string): Result<string[]> {
+  columns(input: unknown, label: string, writableOnly = false): Result<string[]> {
     const object = this.object(input, label);
     if (!object.ok) return object;
 
@@ -46,6 +46,16 @@ export class TableInput extends PlanStage {
             key,
             "VALIDATION_ERROR",
             `"${key}" is not a column of ${this.meta.name}.`,
+          ),
+        );
+        continue;
+      }
+      if (writableOnly && !this.meta.writable.includes(key)) {
+        errors.push(
+          this.problems.fieldProblem(
+            key,
+            "VALIDATION_ERROR",
+            `"${key}" is not a writable column of ${this.meta.name}.`,
           ),
         );
         continue;
@@ -114,10 +124,15 @@ export class TableInput extends PlanStage {
     return this.rejectField(key, "INVALID_FORMAT", `"${key}" must be a string or number.`);
   }
 
-  /** Rejects a row that lacks a NOT NULL column. */
+  /** Rejects a row that lacks a required, caller-supplied NOT NULL column. */
   complete(row: Record<string, unknown>): Result<true> {
     const missing = this.meta.columns.filter(
-      (column) => !this.meta.nullable.includes(column) && row[column] === undefined,
+      (column) =>
+        this.meta.writable.includes(column) &&
+        !this.meta.nullable.includes(column) &&
+        !this.meta.databaseDefaults.includes(column) &&
+        this.meta.defaults[column] === undefined &&
+        row[column] === undefined,
     );
     if (missing.length === 0) return Results.ok(true);
 

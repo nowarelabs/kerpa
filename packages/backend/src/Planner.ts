@@ -68,13 +68,16 @@ export class Planner extends PlanStage {
     const normalised = this.normaliser.row(meta, row);
     if (!normalised.ok) return normalised;
 
-    const keys = table.columns(normalised.value, "input");
+    const keys = table.columns(normalised.value, "input", true);
     if (!keys.ok) return keys;
 
     const complete = table.complete(normalised.value);
     if (!complete.ok) return complete;
     if (keys.value.length === 0) {
-      return this.reject("VALIDATION_ERROR", `${meta.name}: no columns to insert.`);
+      return Results.ok({
+        sql: `INSERT INTO ${SqlIdentifier.quote(meta.name)} DEFAULT VALUES RETURNING *`,
+        args: [],
+      });
     }
 
     return Results.ok({
@@ -105,7 +108,7 @@ export class Planner extends PlanStage {
     const value = table.key(id);
     if (!value.ok) return value;
 
-    const keys = table.columns(patch, "patch");
+    const keys = table.columns(patch, "patch", true);
     if (!keys.ok) return keys;
 
     const key = table.primaryKey;
@@ -145,7 +148,7 @@ export class Planner extends PlanStage {
     const normalised = this.normaliser.row(meta, row);
     if (!normalised.ok) return normalised;
 
-    const keys = table.columns(normalised.value, "input");
+    const keys = table.columns(normalised.value, "input", true);
     if (!keys.ok) return keys;
 
     const complete = table.complete(normalised.value);

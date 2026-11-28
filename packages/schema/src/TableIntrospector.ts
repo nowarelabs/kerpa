@@ -4,6 +4,7 @@
 // do not expose: AUTOINCREMENT, STRICT, WITHOUT ROWID and DEFERRABLE.
 
 import { Affinity } from "./Affinity.js";
+import { DdlReader } from "./DdlReader.js";
 import type { SchemaSource } from "./SchemaSource.js";
 import type { ColumnSchema, ForeignKeySchema, IndexSchema, TableSchema } from "./types.js";
 
@@ -13,6 +14,7 @@ interface TableInfoRow {
   notnull: number;
   dflt_value: string | null;
   pk: number;
+  hidden: number;
 }
 
 interface ForeignKeyRow {
@@ -42,7 +44,7 @@ export class TableIntrospector {
 
   async introspect(name: string, ddl: string): Promise<TableSchema> {
     const info = await this.source.all<TableInfoRow>(
-      `PRAGMA table_info(${TableIntrospector.literal(name)})`,
+      `PRAGMA table_xinfo(${TableIntrospector.literal(name)})`,
     );
     const primaryKey = info
       .filter((column) => column.pk > 0)
@@ -66,9 +68,15 @@ export class TableIntrospector {
   private columns(info: TableInfoRow[], primaryKey: string[], ddl: string): ColumnSchema[] {
     const keys = new Set(primaryKey);
     const autoIncrement = /\bautoincrement\b/i.test(ddl);
+    const parsed = new DdlReader(ddl).load().tables[0];
+    const generated = new Map(
+      parsed?.columns
+        .filter((column) => column.generated !== null)
+        .map((column) => [column.name, column.generated]),
+    );
 
     return info
-      .filter((column) => column.name !== "")
+      .filter((column) => column.name !== "" && column.hidden !== 1)
       .map((column) => ({
         name: column.name,
         type: column.type ?? "",
@@ -77,6 +85,7 @@ export class TableIntrospector {
         primaryKey: keys.has(column.name),
         default: column.dflt_value,
         autoIncrement: autoIncrement && keys.has(column.name),
+        generated: generated.get(column.name) ?? null,
       }));
   }
 

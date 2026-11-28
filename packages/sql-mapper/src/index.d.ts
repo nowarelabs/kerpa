@@ -51,6 +51,8 @@ export interface SqlDiscoverOptions {
   queriesDir?: string;
   migrationsDir?: string;
   schemaFile?: string;
+  sql?: string[];
+  database?: string;
 }
 
 export declare class Queries {
@@ -67,8 +69,13 @@ export declare class Queries {
 export declare class SchemaContext {
   static load(options?: Omit<SqlDiscoverOptions, "queriesDir">): Promise<SchemaContext>;
   prepare(sql: string): SqlColumnMetadata[];
-  column(table: string, column: string): { name: string; type: string; nullable: boolean } | undefined;
-  columnNames(name: string): Array<{ table: string; column: { name: string; type: string; nullable: boolean } }>;
+  column(
+    table: string,
+    column: string,
+  ): { name: string; type: string; nullable: boolean } | undefined;
+  columnNames(
+    name: string,
+  ): Array<{ table: string; column: { name: string; type: string; nullable: boolean } }>;
   close(): void;
 }
 

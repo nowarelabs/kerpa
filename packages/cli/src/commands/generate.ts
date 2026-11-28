@@ -138,7 +138,6 @@ async function projectConfig(context: ProjectContext, args: CommandArgs): Promis
   const file = await loadKerpaConfig(context);
   const committed = await loadSchema(context, file.schema, {
     json: typeof args.schema === "string" && args.schema !== "" ? args.schema : undefined,
-    preferCommitted: true,
   });
 
   return { ...file.generate, schema: committed.schema };
