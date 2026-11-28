@@ -28,7 +28,7 @@ export interface SqlScan {
   readonly diagnostics: readonly SqlDiagnostic[];
 }
 
-const MULTI_SYMBOLS = new Set(["<=", ">=", "<>", "!=", "==", "||", "->", "->>", "::"]);
+const MULTI_SYMBOLS = new Set(["<=", ">=", "<>", "!=", "==", "||", "->", "->>", "::", "<<", ">>"]);
 
 export function scanSql(source: string): SqlScan {
   if (typeof source !== "string") throw new TypeError("SQL must be a string.");

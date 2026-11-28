@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { JsonReader, readSqlFiles, schemaDdl } from "@kerpa/schema";
+import { Affinity, isNullable, JsonReader, readSqlFiles, schemaDdl } from "@kerpa/schema";
 
 export const DEFAULT_MIGRATIONS_DIR = "src/db/migrations";
 export const DEFAULT_SCHEMA_FILE = "src/db/schema.json";
@@ -72,29 +72,55 @@ function readTables(db) {
   const rows = db
     .prepare(
       `SELECT name FROM sqlite_master
-       WHERE type = 'table'
+       WHERE type IN ('table', 'view')
          AND name NOT LIKE 'sqlite_%'
          AND name NOT GLOB '_kerpa_*'
        ORDER BY name`,
     )
     .all();
+  const options = new Map(
+    db
+      .prepare("PRAGMA table_list")
+      .all()
+      .map((table) => [
+        table.name.toLowerCase(),
+        { strict: table.strict === 1, withoutRowid: table.wr === 1 },
+      ]),
+  );
   const tables = new Map();
 
   for (const row of rows) {
-    const columns = db.prepare(`PRAGMA table_info(${quoteIdentifier(row.name)})`).all();
-    tables.set(
-      row.name.toLowerCase(),
-      new Map(
-        columns.map((column) => [
+    const tableOptions = options.get(row.name.toLowerCase()) ?? {
+      strict: false,
+      withoutRowid: false,
+    };
+    const info = db
+      .prepare(`PRAGMA table_xinfo(${quoteIdentifier(row.name)})`)
+      .all()
+      .filter((column) => column.hidden !== 1);
+    const primaryKey = info
+      .filter((column) => column.pk > 0)
+      .sort((left, right) => left.pk - right.pk)
+      .map((column) => column.name);
+    const context = { primaryKey, ...tableOptions };
+    const columns = new Map(
+      info.map((column) => {
+        const shape = {
+          name: column.name,
+          type: column.type,
+          primaryKey: column.pk > 0,
+        };
+        return [
           column.name.toLowerCase(),
           {
-            name: column.name,
-            type: column.type,
-            nullable: column.pk === 0 && column.notnull === 0,
+            ...shape,
+            affinity: Affinity.of(column.type, tableOptions.strict),
+            nullable: isNullable(context, shape, column.notnull !== 0),
           },
-        ]),
-      ),
+        ];
+      }),
     );
+    tables.set(row.name.toLowerCase(), columns);
   }
 
   return tables;

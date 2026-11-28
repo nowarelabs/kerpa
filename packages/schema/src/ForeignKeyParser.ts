@@ -50,7 +50,7 @@ export class ForeignKeyParser {
     const table = this.source.readIdentifier(start);
     if (!table.name) return null;
 
-    let pos = table.end;
+    let pos = this.source.skipSpace(table.end);
     let toColumns: string[] = [];
     if (this.source.masked[pos] === "(") {
       const close = this.source.matchingParen(pos);
@@ -68,13 +68,17 @@ export class ForeignKeyParser {
   }
 
   private build(columns: string[], target: Target): ForeignKeySchema {
+    const deferrable =
+      !/\bnot\s+deferrable\b/i.test(target.tail) && /\bdeferrable\b/i.test(target.tail);
+    const initiallyDeferred = deferrable && /\binitially\s+deferred\b/i.test(target.tail);
     return {
       columns,
       table: target.table,
       toColumns: target.toColumns,
       onDelete: ForeignKeyParser.action(target.tail, "delete"),
       onUpdate: ForeignKeyParser.action(target.tail, "update"),
-      deferred: /\bdeferrable\b/i.test(target.tail),
+      deferred: deferrable,
+      ...(initiallyDeferred ? { initiallyDeferred: true } : {}),
     };
   }
 

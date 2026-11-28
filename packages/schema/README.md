@@ -9,12 +9,12 @@ file all end in the same canonical, fingerprinted form.
 
 ## Readers
 
-| Reader             | Source                                                                   |
-| ------------------ | ------------------------------------------------------------------------ |
-| `DdlReader`        | `CREATE TABLE`, `CREATE INDEX`, `DROP` and `ALTER TABLE` from migrations |
-| `DatabaseReader`   | A live database through any `SchemaSource`                               |
-| `SqliteFileReader` | A SQLite file through `node:sqlite`, opened read-only                    |
-| `JsonReader`       | The committed `schema.json`, rejected when its fingerprint is stale      |
+| Reader             | Source                                                                  |
+| ------------------ | ----------------------------------------------------------------------- |
+| `DdlReader`        | `CREATE TABLE`, `CREATE INDEX`, `CREATE VIEW`, `DROP` and `ALTER TABLE` |
+| `DatabaseReader`   | A live database through any `SchemaSource`                              |
+| `SqliteFileReader` | A SQLite file through `node:sqlite`, opened read-only                   |
+| `JsonReader`       | The committed `schema.json`, rejected when its fingerprint is stale     |
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -30,12 +30,13 @@ const committed = await new JsonReader(await readFile("src/db/schema.json", "utf
 ```
 
 `SchemaSource` is anything that answers a read-only query, synchronously or not.
-`DatabaseReader` uses `sqlite_master`, `PRAGMA table_info`,
+`DatabaseReader` uses `sqlite_master`, `PRAGMA table_xinfo`,
 `foreign_key_list`, `index_list` and `index_info`; the same code drives a test
 double, `node:sqlite` or an HTTP SQL endpoint.
 
-`DdlReader` ignores views, triggers and data statements. It is the portable
-fallback for CI and for projects without a migrated database.
+`DdlReader` ignores triggers and data statements. Views retain their complete
+`CREATE VIEW` SQL, and explicit indexes retain theirs so expression indexes and
+partial-index predicates survive committed-schema replay.
 
 ## Model
 
@@ -44,7 +45,35 @@ order, and constraints are sorted. `SchemaFingerprint.of()` hashes that canonica
 form, so a generated module can state exactly which schema produced it.
 
 `SchemaLookup` finds tables and columns by name, and `SchemaNormalizer` is the
-single place canonical ordering is defined.
+single place canonical ordering is defined. SQL formatting is normalised without
+changing string literals or object-name case.
+
+## Replay
+
+`schemaDdl(schema)` turns committed JSON back into executable SQLite statements.
+It preserves declared types, primary keys, `AUTOINCREMENT`, nullability,
+defaults, generated expressions, `UNIQUE` and foreign-key constraints, table
+options, explicit indexes, and views:
+
+```ts
+import { JsonReader, schemaDdl } from "@kerpa/schema";
+
+const schema = await new JsonReader(json).read();
+for (const statement of schemaDdl(schema)) {
+  sqlite.exec(statement);
+}
+```
+
+Raw index and view SQL is retained so expression indexes and partial predicates
+are not reduced to lossy column lists. Stored DDL and default/generated
+expressions are validated before replay; malformed or multi-statement metadata
+is rejected rather than executed. Older JSON that lacks raw index SQL can still
+be replayed when its structured columns fully describe the index.
+
+STRICT tables preserve `ANY` affinity. Primary-key nullability follows SQLite's
+table context: an exact single `INTEGER PRIMARY KEY` on a rowid table is filled
+by SQLite; ordinary non-integer and composite keys may allow `NULL`; STRICT and
+`WITHOUT ROWID` primary keys are implicitly non-null.
 
 ## Relations
 

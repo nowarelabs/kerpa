@@ -13,7 +13,7 @@ export interface GeneratedColumnSchema {
 
 export interface ColumnSchema {
   name: string;
-  /** The declared type, exactly as written, or an empty string. */
+  /** The declared type, normalized for canonical schema output. */
   type: string;
   affinity: SqlAffinity;
   nullable: boolean;
@@ -31,6 +31,7 @@ export interface ForeignKeySchema {
   onDelete: string | null;
   onUpdate: string | null;
   deferred: boolean;
+  initiallyDeferred?: boolean;
 }
 
 export interface IndexSchema {
@@ -38,6 +39,8 @@ export interface IndexSchema {
   columns: string[];
   unique: boolean;
   partial: boolean;
+  /** Original CREATE INDEX statement, retaining expressions and WHERE predicates. */
+  sql?: string;
 }
 
 export interface TableSchema {
@@ -53,8 +56,15 @@ export interface TableSchema {
   withoutRowid: boolean;
 }
 
+export interface ViewSchema {
+  name: string;
+  /** Complete CREATE VIEW statement without its trailing semicolon. */
+  sql: string;
+}
+
 export interface SchemaBody {
   tables: TableSchema[];
+  views?: ViewSchema[];
 }
 
 export interface Schema extends SchemaBody {

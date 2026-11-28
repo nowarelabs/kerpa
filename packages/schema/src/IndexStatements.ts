@@ -10,8 +10,8 @@ export class IndexStatements {
   ) {}
 
   /** `after` is the offset just past `CREATE [UNIQUE] INDEX`. */
-  create(after: number, unique: boolean): void {
-    const { text, masked } = this.source;
+  create(after: number, unique: boolean, sql?: string): void {
+    const { masked } = this.source;
 
     let pos = this.source.skipSpace(after);
     const ifNotExists = /^if\s+not\s+exists\b/i.exec(masked.slice(pos));
@@ -35,16 +35,30 @@ export class IndexStatements {
     const suffix = masked.slice(close + 1, this.source.statementEnd(close));
     const index: IndexSchema = {
       name,
-      columns: this.source.slice(open + 1, close).names(),
+      columns: this.indexColumns(open + 1, close),
       unique,
       partial: /\bwhere\b/i.test(suffix),
+      ...(sql !== undefined ? { sql } : {}),
     };
 
     const existing = table.indexes.findIndex((entry) => entry.name === name);
     if (existing === -1) table.indexes.push(index);
     else table.indexes[existing] = index;
+  }
 
-    void text;
+  private indexColumns(start: number, end: number): string[] {
+    return this.source
+      .slice(start, end)
+      .splitTopLevel()
+      .map((segment) => {
+        const term = segment.trimStart();
+        const identifier = term.readIdentifier(0);
+        const suffix = term.slice(identifier.end).masked.trimStart();
+        return identifier.name && /^(?:$|collate\b|asc\b|desc\b)/i.test(suffix)
+          ? identifier.name
+          : "";
+      })
+      .filter(Boolean);
   }
 
   /** `after` is the offset just past `DROP INDEX`. */

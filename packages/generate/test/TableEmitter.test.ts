@@ -73,6 +73,25 @@ describe("TableEmitter", () => {
     expect(newRow).toContain("created_at?: string;");
     expect(newRow).toContain("slug?: string;");
     expect(newRow).toContain("note?: string | null;");
-    expect(newRow).not.toContain("total");
+    expect(newRow).not.toContain("total:");
+  });
+
+  it("excludes generated columns from update patches", () => {
+    const source = emitTable();
+
+    expect(source).toContain('export type PostsPatch = Partial<Omit<PostsRow, "id" | "total">>;');
+  });
+
+  it("does not treat an INTEGER primary key as database-filled in WITHOUT ROWID tables", () => {
+    const withoutRowid = { ...table, withoutRowid: true };
+    const schema: Schema = { tables: [withoutRowid], fingerprint: "test" };
+    const config = ConfigResolver.resolve({ schema });
+    const source = new TableEmitter(config, new TableShape(config, withoutRowid)).emit()[0]!
+      .content;
+    const newRow = source.slice(source.indexOf("export interface PostsNewRow"));
+
+    expect(source).toContain('databaseDefaults: ["created_at"]');
+    expect(newRow).toContain("id: number;");
+    expect(newRow).not.toContain("id?: number;");
   });
 });

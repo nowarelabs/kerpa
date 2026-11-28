@@ -2,7 +2,9 @@
 //
 // Supported: ADD [COLUMN], DROP [COLUMN], RENAME TO, RENAME [COLUMN] ... TO.
 
+import { Affinity } from "./Affinity.js";
 import { ColumnParser } from "./ColumnParser.js";
+import { isNullable } from "./ColumnRules.js";
 import type { SqlSource } from "./SqlSource.js";
 import type { TableSchema } from "./types.js";
 
@@ -34,6 +36,7 @@ export class AlterTableApplier {
     if (!parsed) return true;
 
     const { column, foreignKey } = parsed;
+    column.affinity = Affinity.of(column.type, table.strict);
     const existing = table.columns.findIndex((entry) => entry.name === column.name);
     if (existing === -1) table.columns.push(column);
     else table.columns[existing] = column;
@@ -43,6 +46,7 @@ export class AlterTableApplier {
     if (column.primaryKey && !table.primaryKey.includes(column.name)) {
       table.primaryKey.push(column.name);
     }
+    column.nullable = isNullable(table, column, !column.nullable);
     return true;
   }
 

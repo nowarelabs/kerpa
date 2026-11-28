@@ -6,6 +6,8 @@ import { PassThrough } from "node:stream";
 import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 
+import { DdlReader, SchemaFingerprint } from "@kerpa/schema";
+
 import { SqlMapper } from "../src/mapper.js";
 import { formatDiagnostics, sqlQueries } from "../src/plugin.js";
 import { SqlFile } from "../src/query.js";
@@ -89,6 +91,44 @@ test("infers direct columns, expressions and repeated named parameters", async (
     );
     assert.equal(query.cardinality, "maybeOne");
     assert.match(query.preparedSql, /id = \? AND name = \? AND id = \?/);
+  });
+});
+
+test("uses STRICT ANY and contextual primary-key nullability", async () => {
+  const root = project({
+    "src/db/migrations/0001_keys.sql": `
+      CREATE TABLE ordinary (id TEXT PRIMARY KEY, value TEXT);
+      CREATE TABLE strict_items (id TEXT PRIMARY KEY, payload ANY) STRICT;
+      CREATE TABLE without_rowid (id INTEGER PRIMARY KEY, value TEXT) WITHOUT ROWID;
+    `,
+  });
+  await withSchema(root, async (schema) => {
+    assert.equal(schema.column("ordinary", "id").nullable, true);
+    assert.equal(schema.column("strict_items", "id").nullable, false);
+    assert.equal(schema.column("strict_items", "payload").affinity, "any");
+    assert.equal(schema.column("without_rowid", "id").nullable, false);
+
+    const ordinary = await SqlFile.parse("SELECT id, value FROM ordinary WHERE id = :id;", {
+      fileName: join(root, "src/db/queries/ordinary.sql"),
+      schema,
+    });
+    assert.deepEqual(ordinary.diagnostics, []);
+    assert.equal(ordinary.paramTypes.get("id"), "string | null");
+
+    const strict = await SqlFile.parse(
+      "SELECT id, payload FROM strict_items WHERE id = :id AND payload = :payload;",
+      { fileName: join(root, "src/db/queries/strict.sql"), schema },
+    );
+    assert.deepEqual(strict.diagnostics, []);
+    assert.equal(strict.paramTypes.get("id"), "string");
+    assert.equal(strict.paramTypes.get("payload"), "unknown | null");
+
+    const withoutRowid = await SqlFile.parse(
+      "SELECT id, value FROM without_rowid WHERE id = :id;",
+      { fileName: join(root, "src/db/queries/without-rowid.sql"), schema },
+    );
+    assert.deepEqual(withoutRowid.diagnostics, []);
+    assert.equal(withoutRowid.paramTypes.get("id"), "number");
   });
 });
 
@@ -787,6 +827,30 @@ test("loads schema.json without migrations, including composite primary keys", a
     assert.deepEqual(
       columns.map((column) => column.name),
       ["user_id", "team_id"],
+    );
+  });
+});
+
+test("infers view columns replayed from schema.json", async () => {
+  const parsed = await new DdlReader(
+    `${USERS}\nCREATE VIEW user_names AS SELECT id, name FROM users;`,
+  ).read();
+  const root = project({
+    "src/db/schema.json": SchemaFingerprint.toJson(parsed),
+  });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse("SELECT id, name FROM user_names WHERE id = :id;", {
+      fileName: join(root, "src/db/queries/user-name.sql"),
+      schema,
+    });
+    assert.deepEqual(query.diagnostics, []);
+    assert.equal(query.paramTypes.get("id"), "number | null");
+    assert.deepEqual(
+      query.columns.map(({ name, type }) => [name, type]),
+      [
+        ["id", "number"],
+        ["name", "string"],
+      ],
     );
   });
 });

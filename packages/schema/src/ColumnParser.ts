@@ -40,7 +40,7 @@ export class ColumnParser {
         name: identifier.name,
         type,
         affinity: Affinity.of(type),
-        nullable: !notNull && !primaryKey,
+        nullable: !notNull,
         primaryKey,
         default: this.readDefault(constraints),
         autoIncrement: /\bautoincrement\b/i.test(constraints.masked),

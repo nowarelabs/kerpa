@@ -4,7 +4,13 @@
 // was edited by hand, and the reader refuses it.
 
 import { SchemaReader } from "./SchemaReader.js";
-import { SchemaError, type Schema, type SchemaBody, type TableSchema } from "./types.js";
+import {
+  SchemaError,
+  type Schema,
+  type SchemaBody,
+  type TableSchema,
+  type ViewSchema,
+} from "./types.js";
 
 export class JsonReader extends SchemaReader {
   private claimed: string | undefined;
@@ -29,7 +35,10 @@ export class JsonReader extends SchemaReader {
     }
 
     this.claimed = typeof parsed.fingerprint === "string" ? parsed.fingerprint : undefined;
-    return { tables: parsed.tables as TableSchema[] };
+    return {
+      tables: parsed.tables as TableSchema[],
+      ...(Array.isArray(parsed.views) ? { views: parsed.views as ViewSchema[] } : {}),
+    };
   }
 
   protected override verify(schema: Schema): void {

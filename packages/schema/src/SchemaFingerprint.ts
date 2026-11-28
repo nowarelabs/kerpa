@@ -20,7 +20,7 @@ export class SchemaFingerprint {
   static stamp(body: SchemaBody): Schema {
     const normalised = SchemaNormalizer.normalise(body);
     return {
-      tables: normalised.tables,
+      ...normalised,
       fingerprint: SchemaFingerprint.of(normalised),
     };
   }

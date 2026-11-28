@@ -5,7 +5,7 @@
 // metadata and RPC types in agreement, and validates the table once instead of
 // in every emitter.
 
-import type { ColumnSchema, TableSchema } from "@kerpa/schema";
+import { isRowidPrimaryKey, type ColumnSchema, type TableSchema } from "@kerpa/schema";
 
 import { Naming } from "./Naming.js";
 import { GenerateError } from "./GenerateError.js";
@@ -112,13 +112,7 @@ export class TableShape {
   }
 
   private static hasDatabaseDefault(table: TableSchema, column: ColumnSchema): boolean {
-    return (
-      column.default !== null ||
-      column.autoIncrement ||
-      (table.primaryKey.length === 1 &&
-        table.primaryKey[0] === column.name &&
-        column.type.toUpperCase() === "INTEGER")
-    );
+    return column.default !== null || column.autoIncrement || isRowidPrimaryKey(table, column);
   }
 
   /** The TypeScript type for a column, honouring `types` overrides. */
@@ -126,11 +120,6 @@ export class TableShape {
     const override = config.types[table.name]?.[column.name];
     const base = override ?? AFFINITY_TYPES[column.affinity];
     return column.nullable ? `${base} | null` : base;
-  }
-
-  /** The union of primary-key names, for `Omit<Row, ...>`. */
-  static primaryKeyUnion(table: TableSchema): string {
-    return table.primaryKey.map((key) => JSON.stringify(key)).join(" | ");
   }
 
   private static idType(table: TableSchema): string {

@@ -4,16 +4,21 @@
 // if migrations listed tables or constraints in a different order. Columns keep
 // their declared order because `SELECT *` and positional inserts care about it.
 
+import { normaliseSql } from "./SqlNormalizer.js";
 import type { SchemaBody, TableSchema } from "./types.js";
 
 type ForeignKey = TableSchema["foreignKeys"][number];
 
 export class SchemaNormalizer {
   static normalise(body: SchemaBody): SchemaBody {
+    const views = body.views
+      ?.map((view) => ({ name: view.name, sql: normaliseSql(view.sql).replace(/;\s*$/, "") }))
+      .sort((a, b) => a.name.localeCompare(b.name));
     return {
       tables: body.tables
         .map((table) => SchemaNormalizer.table(table))
         .sort((a, b) => a.name.localeCompare(b.name)),
+      ...(views && views.length > 0 ? { views } : {}),
     };
   }
 
@@ -22,14 +27,17 @@ export class SchemaNormalizer {
       name: table.name,
       columns: table.columns.map((column) => ({
         name: column.name,
-        type: column.type,
+        type: column.type.trim().replace(/\s+/g, " ").toUpperCase(),
         affinity: column.affinity,
         nullable: column.nullable,
         primaryKey: column.primaryKey,
-        default: column.default,
+        default: column.default === null ? null : normaliseSql(column.default),
         autoIncrement: column.autoIncrement,
         generated: column.generated
-          ? { expression: column.generated.expression, stored: column.generated.stored }
+          ? {
+              expression: normaliseSql(column.generated.expression),
+              stored: column.generated.stored,
+            }
           : null,
       })),
       primaryKey: [...table.primaryKey],
@@ -41,6 +49,7 @@ export class SchemaNormalizer {
           onDelete: foreignKey.onDelete,
           onUpdate: foreignKey.onUpdate,
           deferred: foreignKey.deferred,
+          ...(foreignKey.initiallyDeferred ? { initiallyDeferred: true } : {}),
         }))
         .sort((a, b) => SchemaNormalizer.compareForeignKey(a, b)),
       uniques: table.uniques
@@ -52,6 +61,7 @@ export class SchemaNormalizer {
           columns: [...index.columns],
           unique: index.unique,
           partial: index.partial,
+          ...(index.sql !== undefined ? { sql: normaliseSql(index.sql).replace(/;\s*$/, "") } : {}),
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
       strict: table.strict,

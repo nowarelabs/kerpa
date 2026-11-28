@@ -53,10 +53,13 @@ export class TableEmitter extends Emitter {
             ]),
           )},`;
 
+    const immutable = [...table.primaryKey, ...this.shape.generated]
+      .map((name) => JSON.stringify(name))
+      .join(" | ");
     const patch =
-      table.primaryKey.length === 0
+      immutable.length === 0
         ? `export type ${this.shape.patchType} = Partial<${this.shape.rowType}>;`
-        : `export type ${this.shape.patchType} = Partial<Omit<${this.shape.rowType}, ${TableShape.primaryKeyUnion(table)}>>;`;
+        : `export type ${this.shape.patchType} = Partial<Omit<${this.shape.rowType}, ${immutable}>>;`;
 
     const content = `${this.banner(`Table metadata and row types for ${table.name}.`)}import type { TableMeta } from "${this.config.backendImport}";
 

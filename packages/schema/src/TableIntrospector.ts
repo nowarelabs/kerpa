@@ -4,6 +4,7 @@
 // do not expose: AUTOINCREMENT, STRICT, WITHOUT ROWID and DEFERRABLE.
 
 import { Affinity } from "./Affinity.js";
+import { isNullable } from "./ColumnRules.js";
 import { DdlReader } from "./DdlReader.js";
 import type { SchemaSource } from "./SchemaSource.js";
 import type { ColumnSchema, ForeignKeySchema, IndexSchema, TableSchema } from "./types.js";
@@ -52,44 +53,63 @@ export class TableIntrospector {
       .map((column) => column.name);
 
     const { uniques, indexes } = await this.indexes(name);
+    const parsed = new DdlReader(ddl).load().tables[0];
+    const strict = parsed?.strict ?? /\bstrict\b/i.test(ddl);
+    const withoutRowid = parsed?.withoutRowid ?? /\bwithout\s+rowid\b/i.test(ddl);
 
     return {
       name,
-      columns: this.columns(info, primaryKey, ddl),
+      columns: this.columns(info, primaryKey, parsed, strict, withoutRowid),
       primaryKey,
-      foreignKeys: await this.foreignKeys(name, TableIntrospector.deferredTargets(ddl)),
+      foreignKeys: await this.foreignKeys(name, parsed?.foreignKeys ?? []),
       uniques,
       indexes,
-      strict: /\bstrict\b/i.test(ddl),
-      withoutRowid: /\bwithout\s+rowid\b/i.test(ddl),
+      strict,
+      withoutRowid,
     };
   }
 
-  private columns(info: TableInfoRow[], primaryKey: string[], ddl: string): ColumnSchema[] {
+  private columns(
+    info: TableInfoRow[],
+    primaryKey: string[],
+    parsed: TableSchema | undefined,
+    strict: boolean,
+    withoutRowid: boolean,
+  ): ColumnSchema[] {
     const keys = new Set(primaryKey);
-    const autoIncrement = /\bautoincrement\b/i.test(ddl);
-    const parsed = new DdlReader(ddl).load().tables[0];
+    const declared = new Map(parsed?.columns.map((column) => [column.name, column]) ?? []);
     const generated = new Map(
       parsed?.columns
         .filter((column) => column.generated !== null)
-        .map((column) => [column.name, column.generated]),
+        .map((column) => [column.name, column.generated]) ?? [],
     );
 
     return info
       .filter((column) => column.name !== "" && column.hidden !== 1)
-      .map((column) => ({
-        name: column.name,
-        type: column.type ?? "",
-        affinity: Affinity.of(column.type ?? ""),
-        nullable: column.notnull === 0 && !keys.has(column.name),
-        primaryKey: keys.has(column.name),
-        default: column.dflt_value,
-        autoIncrement: autoIncrement && keys.has(column.name),
-        generated: generated.get(column.name) ?? null,
-      }));
+      .map((column) => {
+        const schemaColumn: ColumnSchema = {
+          name: column.name,
+          type: column.type ?? "",
+          affinity: Affinity.of(column.type ?? "", strict),
+          nullable: false,
+          primaryKey: keys.has(column.name),
+          default: declared.get(column.name)?.default ?? column.dflt_value,
+          autoIncrement: declared.get(column.name)?.autoIncrement ?? false,
+          generated: generated.get(column.name) ?? null,
+        };
+        schemaColumn.nullable = isNullable(
+          { primaryKey, strict, withoutRowid },
+          schemaColumn,
+          column.notnull !== 0,
+        );
+        return schemaColumn;
+      });
   }
 
-  private async foreignKeys(name: string, deferred: Set<string>): Promise<ForeignKeySchema[]> {
+  private async foreignKeys(
+    name: string,
+    declared: ForeignKeySchema[],
+  ): Promise<ForeignKeySchema[]> {
     const rows = await this.source.all<ForeignKeyRow>(
       `PRAGMA foreign_key_list(${TableIntrospector.literal(name)})`,
     );
@@ -104,16 +124,31 @@ export class TableIntrospector {
     const keys: ForeignKeySchema[] = [];
     for (const group of [...groups.values()].sort((a, b) => a[0]!.id - b[0]!.id)) {
       const first = group[0]!;
+      const columns = group
+        .sort((a, b) => a.seq - b.seq)
+        .map((row) => row.from)
+        .filter((column): column is string => column !== null);
+      const toColumns = group.filter((row) => row.to !== null).map((row) => row.to as string);
+      const definition = declared.find(
+        (foreignKey) =>
+          TableIntrospector.foreignKeyKey(foreignKey) ===
+          TableIntrospector.foreignKeyKey({
+            columns,
+            table: first.table,
+            toColumns,
+            onDelete: null,
+            onUpdate: null,
+            deferred: false,
+          }),
+      );
       keys.push({
-        columns: group
-          .sort((a, b) => a.seq - b.seq)
-          .map((row) => row.from)
-          .filter((column): column is string => column !== null),
+        columns,
         table: first.table,
-        toColumns: group.filter((row) => row.to !== null).map((row) => row.to as string),
+        toColumns,
         onDelete: TableIntrospector.action(first.on_delete),
         onUpdate: TableIntrospector.action(first.on_update),
-        deferred: deferred.has(first.table.toLowerCase()),
+        deferred: definition?.deferred ?? false,
+        ...(definition?.initiallyDeferred ? { initiallyDeferred: true } : {}),
       });
     }
     return keys;
@@ -138,7 +173,10 @@ export class TableIntrospector {
         .sort((a, b) => a.seqno - b.seqno)
         .map((row) => row.name as string);
 
-      if (columns.length === 0) continue;
+      const [object] = await this.source.all<{ sql: string | null }>(
+        `SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ${TableIntrospector.literal(entry.name)}`,
+      );
+      if (columns.length === 0 && !object?.sql) continue;
 
       if (entry.origin === "u") {
         uniques.push(columns);
@@ -150,6 +188,7 @@ export class TableIntrospector {
         columns,
         unique: entry.unique === 1,
         partial: entry.partial === 1,
+        ...(object?.sql ? { sql: object.sql } : {}),
       });
     }
 
@@ -168,17 +207,13 @@ export class TableIntrospector {
     return value === "no action" ? null : value;
   }
 
-  /**
-   * `foreign_key_list` does not expose DEFERRABLE, so it is read from the table
-   * DDL. Every reference to a target that is declared deferrable anywhere in the
-   * table is treated as deferred, which matches how generated migrations use it.
-   */
-  private static deferredTargets(ddl: string): Set<string> {
-    const deferred = new Set<string>();
-    const pattern = /\breferences\s+("?[\w$]+"?)[^,)]*?\bdeferrable\b/gi;
-    for (const match of ddl.matchAll(pattern)) {
-      deferred.add(match[1]!.replaceAll('"', "").toLowerCase());
-    }
-    return deferred;
+  private static foreignKeyKey(foreignKey: ForeignKeySchema): string {
+    return [
+      foreignKey.columns.join("\u0000"),
+      foreignKey.table,
+      foreignKey.toColumns.join("\u0000"),
+    ]
+      .map((part) => part.toLowerCase())
+      .join("\u0001");
   }
 }

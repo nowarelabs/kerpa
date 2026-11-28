@@ -1,7 +1,9 @@
 // Reads what sits between the parentheses of CREATE TABLE: column definitions
 // and table constraints.
 
+import { Affinity } from "./Affinity.js";
 import { ColumnParser } from "./ColumnParser.js";
+import { isNullable } from "./ColumnRules.js";
 import { ForeignKeyParser } from "./ForeignKeyParser.js";
 import type { SqlSource } from "./SqlSource.js";
 import type { ColumnSchema, ForeignKeySchema, TableSchema } from "./types.js";
@@ -57,9 +59,15 @@ export class TableBodyParser {
     if (primaryKey.length === 0) {
       primaryKey = columns.filter((column) => column.primaryKey).map((column) => column.name);
     }
+    const context = {
+      primaryKey,
+      strict: this.strict,
+      withoutRowid: this.withoutRowid,
+    };
     for (const column of columns) {
       column.primaryKey = primaryKey.includes(column.name);
-      if (column.primaryKey) column.nullable = false;
+      column.affinity = Affinity.of(column.type, this.strict);
+      column.nullable = isNullable(context, column, !column.nullable);
     }
 
     return {

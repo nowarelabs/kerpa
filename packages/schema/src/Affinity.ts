@@ -7,8 +7,9 @@
 import type { SqlAffinity } from "./types.js";
 
 export class Affinity {
-  static of(declaredType: string): SqlAffinity {
+  static of(declaredType: string, strict = false): SqlAffinity {
     const type = declaredType.toUpperCase();
+    if (strict && type.trim() === "ANY") return "any";
 
     if (type.includes("INT")) return "integer";
     if (type.includes("CHAR") || type.includes("CLOB") || type.includes("TEXT")) return "text";

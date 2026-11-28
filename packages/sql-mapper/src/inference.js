@@ -183,7 +183,7 @@ function hasOuterJoin(tokens) {
 }
 
 function columnType(column, forceNullable) {
-  const affinity = Affinity.of(column.type);
+  const affinity = column.affinity ?? Affinity.of(column.type);
   const base = {
     integer: "number",
     real: "number",

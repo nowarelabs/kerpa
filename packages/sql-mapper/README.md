@@ -204,6 +204,91 @@ when the consuming project already provides them in scope.
 Overrides change compile-time types, not SQLite values or runtime validation.
 Use them when the mapper cannot prove a type, not to hide an incorrect query.
 
+## Mutations and `RETURNING`
+
+Mutations use the same typed query contract as reads. Put `RETURNING` on an
+insert, update, or delete when the caller needs the affected row:
+
+```sql
+-- src/db/queries/create-user.sql
+-- @kerpa cardinality=one
+INSERT INTO users (name, age, email)
+VALUES (:name, :age, :email)
+RETURNING id, name, age, email;
+```
+
+```sql
+-- src/db/queries/update-user.sql
+-- @kerpa cardinality=maybeOne
+UPDATE users
+SET name = :name, age = :age
+WHERE id = :id
+RETURNING id, name, age, email;
+```
+
+```ts
+import createUser from "./db/queries/create-user.sql";
+import updateUser from "./db/queries/update-user.sql";
+
+const created = await db.query(createUser, {
+  name: "Ada",
+  age: 36,
+  email: "ada@example.com",
+});
+if (!created.ok) throw new Error(created.problem.detail);
+const user: CreateUserRow = created.value;
+
+const updated = await db.query(updateUser, {
+  id: user.id,
+  name: "Ada Lovelace",
+  age: 37,
+});
+if (!updated.ok) throw new Error(updated.problem.detail);
+if (updated.value) console.log(updated.value.email);
+```
+
+A single-row insert with `RETURNING` can use `one`. Update and delete statements
+use `maybeOne` when matching zero rows is valid. Without `RETURNING`, use
+`cardinality=exec`; the result is a run result whose `changes` property reports
+the affected-row count:
+
+```sql
+-- src/db/queries/delete-user.sql
+-- @kerpa cardinality=exec
+DELETE FROM users WHERE id = :id;
+```
+
+SQLite constraints still run at execution time. A failed insert or update becomes
+a failed `Result`, including stable problem codes for uniqueness, required-field,
+and foreign-key failures.
+
+## Atomic batches
+
+`Database.bind()` converts a typed query and its parameters into a positional
+statement. Pass those statements to `Database.batch()` when they must succeed or
+roll back together:
+
+```ts
+import { RowDecoder } from "@kerpa/backend";
+import createUser, { type CreateUserRow } from "./db/queries/create-user.sql";
+
+const batch = await db.batch([
+  db.bind(createUser, { name: "Ada", age: 36, email: "ada@example.com" }),
+  db.bind(createUser, { name: "Grace", age: 40, email: "grace@example.com" }),
+]);
+
+if (!batch.ok) throw new Error(batch.problem.detail);
+
+const first: CreateUserRow | null = RowDecoder.first<CreateUserRow>(batch.value[0]!);
+const second: CreateUserRow | null = RowDecoder.first<CreateUserRow>(batch.value[1]!);
+```
+
+Batch execution returns the driver's result sets, not materialized query rows.
+Use `RowDecoder.first()` for a statement that returns one row, or decode every
+row when a batch member returns many. A duplicate email or any other failed
+statement rolls back the whole batch. Calling generated services separately does
+not enlist them in a transaction; batch their underlying statements instead.
+
 ## Type inference
 
 SQLite affinity supplies the base type for direct columns:
@@ -213,6 +298,7 @@ SQLite affinity supplies the base type for direct columns:
 | `INTEGER`, `REAL`, `NUMERIC` | `number`        |
 | `TEXT`                       | `string`        |
 | `BLOB` or no declared type   | `ArrayBuffer`   |
+| STRICT `ANY`                 | `unknown`       |
 
 Nullable columns include `null`. Columns originating from the nullable side of
 an outer join also include `null`.
@@ -232,6 +318,59 @@ Inference is intentionally conservative:
   contents.
 - Warnings do not block generation; add a directive when a more precise type is
   known.
+
+## Complex queries
+
+Use `.sql` files directly for joins, aggregates, CTEs, recursive queries, window
+functions, set operations, and mutations that do not fit generated CRUD. This
+keyset-pagination query uses a stable secondary sort so equal ages cannot make
+pages overlap or skip rows:
+
+```sql
+-- src/db/queries/user-ranking.sql
+-- @kerpa cardinality=many
+WITH ranked AS (
+  SELECT
+    id,
+    name,
+    age,
+    ROW_NUMBER() OVER (ORDER BY age DESC, id DESC) AS position
+  FROM users
+  WHERE age >= :minimum_age
+)
+SELECT id, name, age, position
+FROM ranked
+WHERE position > :after
+ORDER BY position
+LIMIT :page_size;
+```
+
+```ts
+import userRanking from "./db/queries/user-ranking.sql";
+
+const result = await db.query(userRanking, {
+  minimum_age: 18,
+  after: 0,
+  page_size: 25,
+});
+if (!result.ok) throw new Error(result.problem.detail);
+
+for (const user of result.value) {
+  console.log(user.position, user.name);
+}
+```
+
+`UNION`, `UNION ALL`, `EXCEPT`, and `INTERSECT` infer each result position across
+all branches and widen incompatible types instead of trusting only the first
+`SELECT`. Add a `column` directive when that conservative union is broader than
+the values the query can actually return.
+
+The generated `QueryService` is intentionally smaller: it supports equality
+filters, one whitelisted sort column, and offset pagination. It does not generate
+joins, ranges, `OR`, grouped results, or window queries. Its count and page reads
+are separate statements, so concurrent writes can change `total` between them;
+write a custom SQL query or a use case when a stronger consistency contract is
+required.
 
 ## Validation pipeline
 
@@ -309,6 +448,24 @@ try {
 and `ambientSource()` expose the same TypeScript generation used by the CLI.
 Always close `Queries` or `SchemaContext` so the in-memory SQLite database is
 released.
+
+## Limitations
+
+- The mapper generates TypeScript contracts; it does not add runtime row
+  validation or turn SQLite's dynamic typing into a fixed domain model.
+- Inference can be conservative for unsupported AST shapes, computed
+  expressions, JSON extraction, and view columns. Warning `2901` identifies the
+  fallback type; a directive can narrow it when the application knows more.
+- Values can be bound, but table names, column names, sort direction, and SQL
+  structure cannot. Use a separate query or a server-side whitelist instead of
+  concatenating caller input into SQL.
+- One file contains one executable statement. Multi-statement scripts belong in
+  migrations, and atomic runtime groups belong in `Database.batch()`.
+- Generated CRUD does not model relationships, eager loading, composite-key
+  services, arbitrary predicates, or transactions spanning service calls.
+- Query validation uses migrations or committed `schema.json`, not the current
+  contents of `.kerpa/db.sqlite3`. Keep the committed schema and migrations in
+  sync with `kerpa db check`.
 
 ## Diagnostics
 

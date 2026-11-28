@@ -114,6 +114,51 @@ The root `@kerpa/backend` export stays worker-safe. `node:sqlite`, filesystem
 access, and migration tooling are only reachable through
 `@kerpa/backend/sqlite`.
 
+### Mutations and atomic batches
+
+A planner returns validated SQL and positional arguments. Execute an insert,
+update, or upsert plan with `get()` because each plan includes `RETURNING *`:
+
+```ts
+import { planner } from "./planner.ts";
+import { table, type PostsRow } from "./tables/posts.ts";
+
+const plan = planner.insertPlan(table, { title: "Hello" });
+if (!plan.ok) throw new Error(plan.problem.detail);
+
+const saved = await db.get<PostsRow>(plan.value.sql, plan.value.args);
+if (!saved.ok) throw new Error(saved.problem.detail);
+if (!saved.value) throw new Error("The insert did not return a row.");
+
+console.log(saved.value.id, saved.value.created_at);
+```
+
+Generated create and update services perform this same sequence. Generated
+`NewRow` types are optional exactly where `TableInput.complete()` permits an
+omission: nullable columns, application defaults, and database-filled columns.
+Computed columns appear in row types but not in create, update, or upsert input.
+Upserts require the primary key explicitly and do not overwrite an existing
+row's application-generated defaults.
+
+Use `batch()` for a group of statements that must commit or roll back together.
+Typed `.sql` modules can be bound without executing them:
+
+```ts
+import createPost from "./db/queries/create-post.sql";
+import createPostAudit from "./db/queries/create-post-audit.sql";
+
+const batch = await db.batch([
+  db.bind(createPost, { title: "Hello", body: "First post" }),
+  db.bind(createPostAudit, { action: "post.created" }),
+]);
+if (!batch.ok) throw new Error(batch.problem.detail);
+```
+
+The local SQLite driver runs the entire batch in one transaction. A constraint
+failure returns a failed `Result` and leaves no partial writes. `batch()` returns
+raw `ResultSet` values; use `RowDecoder` when a statement has `RETURNING`.
+Separate service calls are not automatically part of a batch or transaction.
+
 ## Tables and planners
 
 `TableMeta` is generated data: table name, columns, primary key, nullable
@@ -134,6 +179,18 @@ export const planner = new Planner({
 Unknown columns, missing required fields, invalid page options and unknown
 normaliser tags all become problem documents rather than throws.
 `Planner.standard` is the planner with built-in normalisers and no blocked writes.
+
+`TableMeta` separates four write concerns: `writable` columns accepted from
+callers, `generated` columns that SQLite computes, `databaseDefaults` columns
+SQLite fills when omitted, and application `defaults` filled by the planner.
+That distinction is what keeps generated input types and runtime validation in
+agreement.
+
+Generated query services support equality filters, one sort column, and offset
+pagination. The default order is the primary key; a caller-selected order is
+quoted only after it is checked against table metadata. Joins, ranges, grouped
+aggregates, CTEs, window functions, and keyset pagination belong in typed `.sql`
+queries. The generated count and page queries are separate reads, not a snapshot.
 
 ## Services
 
@@ -158,3 +215,19 @@ if (result.ok) {
 unexpected throw becomes a problem document. `UseCase` provides the same
 boundary for logic that spans tables. `CellBase` supplies the scope and guard a
 Durable Object-style scheduler needs without importing a platform.
+
+## Boundaries
+
+- `Result` is the error boundary for ordinary operations; startup and migration
+  failures from `openDatabase()` still throw so a service does not boot against
+  an unusable schema.
+- The root package is worker-safe, but it does not choose a worker database
+  driver. Applications provide a `SqlClient`; the bundled local driver uses
+  Node's `node:sqlite` and is available only from `@kerpa/backend/sqlite`.
+- `batch()` is the only atomic primitive exposed by `Database`. There is no
+  ambient transaction or nested-service transaction.
+- Generated table services cover single-column primary keys. Composite-key and
+  keyless tables need custom queries or services.
+- SQLite remains the source of truth for constraints and storage types. The
+  planner validates shape and bindability, while SQLite enforces `NOT NULL`,
+  `UNIQUE`, foreign keys, checks, generated expressions, and indexes at runtime.

@@ -9,6 +9,7 @@
 // canonical form lets generated files state which schema produced them.
 
 export { Affinity } from "./Affinity.js";
+export { isNullable, isRowidPrimaryKey } from "./ColumnRules.js";
 export { DatabaseReader } from "./DatabaseReader.js";
 export { DdlReader } from "./DdlReader.js";
 export { JsonReader } from "./JsonReader.js";
@@ -32,4 +33,5 @@ export {
   type SchemaBody,
   type SqlAffinity,
   type TableSchema,
+  type ViewSchema,
 } from "./types.js";
