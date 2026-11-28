@@ -15,6 +15,7 @@ import {
   readSchemaFromSource,
 } from "../schema-source.js";
 import { checkGeneratedProject } from "./generate.js";
+import { migrationDirectory } from "../sql.js";
 
 const schemaArg = {
   type: "string" as const,
@@ -27,13 +28,14 @@ export class DbCommand extends BaseCommand {
   readonly subcommands = [
     new DbSchemaCommand(),
     new DbCheckCommand(),
+    new DbMigrateCommand(),
     new DbRelationsCommand(),
     new DbVerifyCommand(),
   ];
 
   async run(_context: ProjectContext, args: CommandArgs) {
     if (args._.length > 0) return;
-    consola.info("usage: kerpa db <schema|check|relations|verify>");
+    consola.info("usage: kerpa db <schema|check|migrate|relations|verify>");
   }
 }
 
@@ -129,6 +131,26 @@ class DbCheckCommand extends BaseCommand {
     consola.success(
       `${committed.source} matches ${source.source} (${committed.schema.fingerprint}).`,
     );
+  }
+}
+
+class DbMigrateCommand extends BaseCommand {
+  readonly description = "Apply pending migrations to the local SQLite database.";
+
+  get name(): string {
+    return "migrate";
+  }
+
+  async run(context: ProjectContext) {
+    const config = await loadKerpaConfig(context);
+    const { openDatabase } = await import("@kerpa/backend/sqlite");
+    const db = await openDatabase({
+      root: context.root,
+      file: config.db?.file,
+      migrations: migrationDirectory(config),
+    });
+    db.close();
+    consola.success(`Local database is up to date (${config.db?.file ?? ".kerpa/db.sqlite3"}).`);
   }
 }
 

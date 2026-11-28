@@ -26,10 +26,12 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@kerpa/backend": "workspace:*",
     "@kerpa/content-mapper": "workspace:*",
     "@kerpa/desktop": "workspace:*",
     "@kerpa/generate": "workspace:*",
     "@kerpa/schema": "workspace:*",
+    "@kerpa/sql-mapper": "workspace:*",
     "@kerpa/testing": "workspace:*",
     "@kerpa/typedoc": "workspace:*",
     "citty": "catalog:",

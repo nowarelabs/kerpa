@@ -21,7 +21,9 @@ export class DatabaseReader extends SchemaReader {
   override async load(): Promise<SchemaBody> {
     const objects = await this.source.all<ObjectRow>(
       `SELECT name, sql FROM sqlite_master
-        WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
+        WHERE type = 'table'
+          AND name NOT LIKE 'sqlite_%'
+          AND name NOT LIKE '\\_kerpa\\_%' ESCAPE '\\'
         ORDER BY name`,
     );
 

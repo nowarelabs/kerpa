@@ -1,9 +1,8 @@
-// Write the ambient declarations for every `.template.html` file.
+// Write ambient declarations for every `.template.html` and `.sql` file.
 //
-// TypeScript with `--runExternalCode` gets these types from the content mapper
-// directly. Tools that do not run mappers - the lint type checker, editors
-// without the native-preview extension - read this generated file instead, so
-// both paths agree on the generated `*Data` and `*Refs` interfaces.
+// TypeScript with `--runExternalCode` gets these types from the content mappers
+// directly. Tools that do not run mappers read the generated declarations, so
+// both paths agree on the same template and query contracts.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
@@ -13,6 +12,7 @@ import { consola } from "consola";
 import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
+import { checkSqlDiagnostics, discoverSql } from "../sql.js";
 
 export const outArg = {
   type: "string" as const,
@@ -20,10 +20,16 @@ export const outArg = {
   default: "src/types/templates.d.ts",
 };
 
-export class TypesCommand extends BaseCommand {
-  readonly description = "Write ambient declarations for every .template.html file.";
+export const sqlOutArg = {
+  type: "string" as const,
+  description: "SQL declaration file to write.",
+  default: "src/types/sql.d.ts",
+};
 
-  readonly args = { out: outArg };
+export class TypesCommand extends BaseCommand {
+  readonly description = "Write ambient declarations for templates and SQL queries.";
+
+  readonly args = { out: outArg, sqlOut: sqlOutArg };
 
   async run(context: ProjectContext, args: CommandArgs) {
     const { Pages } = await import("@kerpa/content-mapper");
@@ -77,5 +83,19 @@ export class TypesCommand extends BaseCommand {
     consola.success(
       `${declarations.length} template declarations written to ${relative(context.root, out)}`,
     );
+
+    const { ambientSource } = await import("@kerpa/sql-mapper");
+    const queries = await discoverSql(context, config);
+    try {
+      checkSqlDiagnostics(context, queries.check());
+      const sqlOut = context.path(typeof args.sqlOut === "string" ? args.sqlOut : sqlOutArg.default);
+      mkdirSync(dirname(sqlOut), { recursive: true });
+      writeFileSync(sqlOut, ambientSource(queries.queries(), context.root));
+      consola.success(
+        `${queries.queries().length} SQL declarations written to ${relative(context.root, sqlOut)}`,
+      );
+    } finally {
+      queries.close();
+    }
   }
 }

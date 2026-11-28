@@ -81,6 +81,7 @@ shell does not claim.
 
 ```bash
 kerpa types
+kerpa db migrate
 kerpa db schema
 kerpa generate
 kerpa generate table products
@@ -90,14 +91,61 @@ kerpa db check
 kerpa docs
 ```
 
-- `kerpa types` validates `.template.html` files and writes
-  `src/types/templates.d.ts`.
+- `kerpa types` validates `.template.html` and `.sql` files and writes
+  `src/types/templates.d.ts` and `src/types/sql.d.ts`.
+- `kerpa db migrate` applies pending migrations to the local SQLite database.
 - `kerpa db schema` writes canonical `src/db/schema.json` from migrations or a
   SQLite database. `kerpa db check` compares the committed schema with its
   source.
 - `kerpa generate` emits backend services, RPC adapters, the typed client, and
   schema modules. Use `--check` in CI or `--dry-run` to inspect changes.
 - `kerpa docs` generates API documentation with `@kerpa/typedoc`.
+
+## Local SQLite and typed queries
+
+Kerpa uses one local-first path with no database setup for the defaults:
+
+- database: `.kerpa/db.sqlite3`
+- migrations: `src/db/migrations/NNNN_description.sql` (flat directory)
+- queries: `src/db/queries/**/*.sql`
+- canonical schema: `src/db/schema.json`
+
+```sql
+-- src/db/queries/get-user.sql
+-- @kerpa cardinality=one
+SELECT id, name FROM users WHERE id = :id;
+```
+
+```ts
+import { openDatabase } from "@kerpa/backend/sqlite";
+import getUser from "./db/queries/get-user.sql";
+
+const db = await openDatabase();
+try {
+  const result = await db.query(getUser, { id: 1 });
+} finally {
+  db.close();
+}
+```
+
+`@kerpa/sql-mapper` infers parameter and row types from SQLite metadata, emits
+the runtime query object for Vite, and validates every query during builds.
+`one`, `maybeOne`, `many`, and `exec` cardinalities are enforced at runtime.
+Cloud and peer SQLite sync remains a separate layer over the same `Database`
+boundary.
+
+Register the mapper once for TypeScript's external-code path:
+
+```json
+{
+  "contentMappers": [
+    { "package": "@kerpa/sql-mapper", "extensions": [".sql"] }
+  ]
+}
+```
+
+`kerpa typecheck` also regenerates ambient declarations first, so editors and
+tools that do not execute content mappers see the same contracts.
 
 ## Verification and quality
 

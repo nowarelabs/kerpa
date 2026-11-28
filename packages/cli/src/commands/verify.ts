@@ -23,6 +23,7 @@ import {
 } from "../shell/resolve.js";
 import { assetModuleName, ShellWorkerGenerator } from "../shell/worker-generator.js";
 import { checkGeneratedProject } from "./generate.js";
+import { checkSqlDiagnostics, discoverSql } from "../sql.js";
 
 export class VerifyCommand extends BaseCommand {
   readonly description =
@@ -34,6 +35,13 @@ export class VerifyCommand extends BaseCommand {
     const verify = config.verify ?? {};
     const shellConfigured = config.shell !== undefined;
     const workerOut = resolveShellWorkerPath(context, config, parts);
+
+    const queries = await discoverSql(context, config);
+    try {
+      checkSqlDiagnostics(context, queries.check());
+    } finally {
+      queries.close();
+    }
 
     const committedSchema = await readCommittedSchema(context, config.schema);
     if (config.schema || committedSchema) await checkGeneratedProject(context);

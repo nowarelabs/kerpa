@@ -3,6 +3,7 @@ result
 result-*
 .DS_Store
 node_modules/*
+.kerpa/
 packages/*/node_modules/*
 packages/*/dist/*
 packages/*/build/*

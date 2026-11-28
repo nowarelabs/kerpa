@@ -5,8 +5,16 @@
 
 import { BaseExecutor } from "./BaseExecutor.js";
 import { Guard } from "./Guard.js";
+import { ProblemFactory } from "./ProblemFactory.js";
+import { Results } from "./Results.js";
+import {
+  QueryBinder,
+  type Cardinality,
+  type Materialize,
+  type SqlQuery,
+} from "./SqlQuery.js";
 import type { InStatement, ResultSet, SqlClient, SqlValue } from "./SqlTypes.js";
-import type { Result } from "./types.js";
+import type { ProblemDetails, Result } from "./types.js";
 
 export class Database extends BaseExecutor {
   readonly client: SqlClient;
@@ -18,12 +26,54 @@ export class Database extends BaseExecutor {
     this.guard = guard;
   }
 
+  /** Binds a typed `.sql` query into a positional `InStatement` for `batch()`. */
+  bind<P>(q: SqlQuery<P, unknown, Cardinality>, params: P): InStatement {
+    return QueryBinder.toStatement(q, params);
+  }
+
+  /**
+   * Executes a typed `.sql` query inferred by `@kerpa/sql-mapper` and returns
+   * a `Result` shaped by its cardinality (`many`, `one`, `maybeOne`, `exec`).
+   */
+  query<P, R, C extends Cardinality>(
+    q: SqlQuery<P, R, C>,
+    params: P,
+  ): Promise<Result<Materialize<R, C>>> {
+    return this.guard.settle(async () => {
+      const bound = QueryBinder.bind(q, params);
+
+      switch (q.cardinality) {
+        case "many":
+          return (await this.all<R>(bound.sql, bound.args)) as Result<Materialize<R, C>>;
+        case "maybeOne": {
+          const rows = await this.all<R>(bound.sql, bound.args);
+          if (!rows.ok) return rows as Result<Materialize<R, C>>;
+          if (rows.value.length > 1) return Results.fail(cardinalityProblem(rows.value.length));
+          return Results.ok((rows.value[0] ?? null) as Materialize<R, C>);
+        }
+        case "one": {
+          const rows = await this.all<R>(bound.sql, bound.args);
+          if (!rows.ok) return rows as Result<Materialize<R, C>>;
+          if (rows.value.length === 0) {
+            return Results.fail(
+              ProblemFactory.standard.problem("RESOURCE_NOT_FOUND", "Expected one row, got none."),
+            );
+          }
+          if (rows.value.length > 1) return Results.fail(cardinalityProblem(rows.value.length));
+          return Results.ok(rows.value[0] as Materialize<R, C>);
+        }
+        case "exec":
+          return (await this.run(bound.sql, bound.args)) as Result<Materialize<R, C>>;
+      }
+    });
+  }
+
   protected execute(sql: string, args: SqlValue[]): Promise<Result<ResultSet>> {
-    return this.client.execute({ sql, args });
+    return this.guard.settle(async () => this.client.execute({ sql, args }));
   }
 
   protected executeMultiple(sql: string): Promise<Result<void>> {
-    return this.client.executeMultiple(sql);
+    return this.guard.settle(async () => this.client.executeMultiple(sql));
   }
 
   /**
@@ -31,7 +81,7 @@ export class Database extends BaseExecutor {
    * statements one at a time when they must all succeed or all roll back.
    */
   batch(stmts: Array<InStatement>): Promise<Result<Array<ResultSet>>> {
-    return this.client.batch(stmts);
+    return this.guard.settle(async () => this.client.batch(stmts));
   }
 
   close(): void {
@@ -46,4 +96,11 @@ export class Database extends BaseExecutor {
   attempt<T>(operation: (db: Database) => Promise<Result<T>>): Promise<Result<T>> {
     return this.guard.settle(() => operation(this));
   }
+}
+
+function cardinalityProblem(count: number): ProblemDetails {
+  return ProblemFactory.standard.problem(
+    "INVALID_STATE_TRANSITION",
+    `Expected at most one row, got ${count}.`,
+  );
 }

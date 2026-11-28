@@ -4,6 +4,7 @@
 // maps to a stable code with a message that is safe to show, and anything
 // unrecognised is reported to `onUnhandled` and surfaced as INTERNAL_ERROR.
 
+import { SqlContractError } from "./SqlQuery.js";
 import type { ProblemDetails, ProblemSink } from "./types.js";
 
 interface Rule {
@@ -65,6 +66,10 @@ export class ErrorMapper {
   map(error: unknown): ProblemDetails {
     const message = error instanceof Error ? error.message : String(error ?? "");
     const name = error instanceof Error ? error.name : "";
+
+    if (error instanceof SqlContractError) {
+      return this.problems.problem("INVALID_FORMAT", "The SQL query or parameter binding format is invalid.");
+    }
 
     return (
       this.duplicate(message) ??

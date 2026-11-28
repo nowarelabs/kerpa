@@ -7,6 +7,7 @@ import { BaseCommand } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
 import { resolveProjectParts } from "../shell/resolve.js";
+import { sqlOptions } from "../sql.js";
 import { bundle } from "../vite.js";
 
 export class ClientCommand extends BaseCommand {
@@ -27,21 +28,26 @@ export class ClientCommand extends BaseCommand {
 
     consola.start("Building the client");
     if (context.has("vite.config.ts")) {
-      await bundle(context, "vite.config.ts");
+      await bundle(context, "vite.config.ts", sqlOptions(config));
       return;
     }
 
     const { build } = await import("vite-plus");
-    const { htmlTemplates } = await import("@kerpa/content-mapper/vite");
-    const plugins =
-      parts.templatesDir && parts.hasHtml
+    const [{ htmlTemplates }, { sqlQueries }] = await Promise.all([
+      import("@kerpa/content-mapper/vite"),
+      import("@kerpa/sql-mapper/vite"),
+    ]);
+    const plugins = [
+      sqlQueries({ ...sqlOptions(config), root: context.root }),
+      ...(parts.templatesDir && parts.hasHtml
         ? [
             htmlTemplates({
               templatesDir: parts.templatesDir,
               page: parts.htmlFile,
             }),
           ]
-        : [];
+        : []),
+    ];
 
     await build({
       root: context.root,

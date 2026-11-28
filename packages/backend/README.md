@@ -77,9 +77,42 @@ const db = new Database(client);
 const rows = await db.all<{ id: string }>('SELECT "id" FROM "products"');
 ```
 
-The surface is intentionally SQLite-narrow: positional `?` parameters and
-`batch()` as the atomic unit. D1, a local SQLite process or any HTTP SQL
-endpoint can implement `SqlClient`.
+Typed `.sql` modules add named parameters and exact cardinalities without
+changing the driver boundary:
+
+```ts
+import getUser from "./db/queries/get-user.sql";
+
+const result = await db.query(getUser, { id: "prod_123" });
+```
+
+`many` returns every row, `maybeOne` returns a row or `null`, `one` requires
+exactly one row, and `exec` returns the affected-row count. Binding failures and
+driver exceptions become failed `Result` values.
+
+### Local SQLite
+
+Node services use the separate local entry point:
+
+```ts
+import { openDatabase } from "@kerpa/backend/sqlite";
+
+const db = await openDatabase();
+try {
+  const result = await db.query(getUser, { id: "prod_123" });
+} finally {
+  db.close();
+}
+```
+
+The defaults are project root `process.cwd()`, database
+`.kerpa/db.sqlite3`, and flat migrations in `src/db/migrations`. Migration files
+are applied in code-point order, atomically, with immutable SHA-256 checksums.
+Startup failures throw; ordinary database operations return `Result`.
+
+The root `@kerpa/backend` export stays worker-safe. `node:sqlite`, filesystem
+access, and migration tooling are only reachable through
+`@kerpa/backend/sqlite`.
 
 ## Tables and planners
 

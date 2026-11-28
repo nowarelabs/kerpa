@@ -1,0 +1,37 @@
+{
+  "name": "@kerpa/sql-mapper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Convention-based typed .sql content mapping for Kerpa.",
+  "license": "UNLICENSED",
+  "files": [
+    "bin",
+    "src"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./vite": {
+      "types": "./src/plugin.d.ts",
+      "default": "./src/plugin.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@kerpa/schema": "workspace:*"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "./bin/sql-mapper.js"
+      ]
+    }
+  }
+}

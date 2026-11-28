@@ -20,6 +20,13 @@ export interface SchemaSourceConfig {
   database?: string;
 }
 
+export interface DatabaseConfig {
+  /** Local SQLite file. Defaults to `.kerpa/db.sqlite3`. */
+  file?: string;
+  /** Directory containing ordered `.sql` migrations. Defaults to `src/db/migrations`. */
+  migrations?: string;
+}
+
 export interface GenerateBlock extends Omit<GenerateConfig, "schema"> {
   layout?: Partial<ProjectLayout>;
 }
@@ -156,6 +163,7 @@ export interface VerifyConfig {
 }
 
 export interface KerpaConfig {
+  db?: DatabaseConfig;
   schema?: SchemaSourceConfig;
   generate?: GenerateBlock;
   client?: ClientConfig;

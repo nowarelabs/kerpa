@@ -22,6 +22,7 @@ export type {
 
 export { BaseExecutor } from "./BaseExecutor.js";
 export { Database } from "./Database.js";
+export type { Cardinality, Materialize, SqlQuery } from "./SqlQuery.js";
 export { RowDecoder } from "./RowDecoder.js";
 export { SqlIdentifier } from "./SqlIdentifier.js";
 export type {

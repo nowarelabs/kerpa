@@ -12,6 +12,7 @@ import {
   resolveShellWorkerPath,
 } from "../shell/resolve.js";
 import { ShellWorkerGenerator } from "../shell/worker-generator.js";
+import { sqlOptions } from "../sql.js";
 import { bundle } from "../vite.js";
 
 export class ServerCommand extends BaseCommand {
@@ -30,7 +31,7 @@ export class ServerCommand extends BaseCommand {
 
     consola.start("Building the server");
     if (context.has("vite.server.config.ts")) {
-      await bundle(context, "vite.server.config.ts");
+      await bundle(context, "vite.server.config.ts", sqlOptions(config));
       return;
     }
 
@@ -56,9 +57,11 @@ export class ServerCommand extends BaseCommand {
     if (!entry) throw new Error("No server entry is configured.");
 
     const { build } = await import("vite-plus");
+    const { sqlQueries } = await import("@kerpa/sql-mapper/vite");
     await build({
       root: context.root,
       configFile: false,
+      plugins: [sqlQueries({ ...sqlOptions(config), root: context.root })],
       build: {
         ssr: entry,
         outDir: config.server?.outDir ?? "build",
