@@ -29,14 +29,20 @@ export function defaultPort(context: ProjectContext, configuredPort?: number): s
 export class StartCommand extends BaseCommand {
   readonly description = "Serve the built worker with workerd.";
 
-  readonly args = { port: portArg };
+  readonly args = {
+    port: portArg,
+    capnp: {
+      type: "string" as const,
+      description: "workerd configuration file. Defaults to workerd.capnp.",
+      default: "workerd.capnp",
+    },
+  };
 
   async run(context: ProjectContext, args: CommandArgs) {
     const config = await loadKerpaConfig(context);
     const port = String(args.port ?? defaultPort(context, config.shell?.port));
     const healthPath = config.shell?.healthPath ?? "/healthz";
-    const capnpFile =
-      typeof args.capnp === "string" ? args.capnp : "workerd.capnp";
+    const capnpFile = typeof args.capnp === "string" ? args.capnp : "workerd.capnp";
 
     const child = new Runner(context).start("workerd", [
       "serve",

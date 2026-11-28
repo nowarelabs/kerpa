@@ -7,6 +7,7 @@ import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
 import { CapnpGenerator } from "../shell/capnp-generator.js";
+import { ShellDeclarationsGenerator } from "../shell/declarations-generator.js";
 import {
   resolveProjectParts,
   resolveShellServerImport,
@@ -47,9 +48,17 @@ export class ShellCommand extends BaseCommand {
       hasCss: parts.hasCss,
     });
 
+    const declarations = ShellDeclarationsGenerator.generate({
+      config,
+      hasClient: parts.hasClient,
+      hasHtml: parts.hasHtml,
+      hasCss: parts.hasCss,
+    });
+
     const targets = [
       { rel: workerOut, content: workerCode },
       { rel: "workerd.capnp", content: capnpCode },
+      { rel: ShellDeclarationsGenerator.path, content: declarations },
     ];
 
     if (args.check) {
@@ -63,7 +72,7 @@ export class ShellCommand extends BaseCommand {
         }
       }
       if (stale > 0) throw new Error(`${stale} shell file(s) out of date. Run \`kerpa shell\`.`);
-      consola.success("Shell worker and workerd.capnp are up to date.");
+      consola.success("Shell files are up to date.");
       return;
     }
 

@@ -35,9 +35,6 @@ export class BackoffPolicy {
 
   static isTerminalErrorText(lastError: string | null | undefined): boolean {
     if (!lastError) return false;
-    return (
-      lastError.startsWith("UNAUTHORIZED_ERROR:") ||
-      lastError.startsWith("FORBIDDEN_ERROR:")
-    );
+    return lastError.startsWith("UNAUTHORIZED_ERROR:") || lastError.startsWith("FORBIDDEN_ERROR:");
   }
 }

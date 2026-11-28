@@ -26,7 +26,10 @@ function unwrap<T>(result: Result<T>): T {
 
 async function tableExists(db: Database, name: string): Promise<boolean> {
   const rows = unwrap(
-    await db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [name]),
+    await db.all<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      [name],
+    ),
   );
   return rows.length === 1;
 }
@@ -43,10 +46,9 @@ describe("Migrator", () => {
     ];
 
     expect(unwrap(await migrator.apply(migrations))).toEqual([bmp, astral]);
-    expect(unwrap(await db.all<{ name: string }>("SELECT name FROM applied_order ORDER BY rowid"))).toEqual([
-      { name: bmp },
-      { name: astral },
-    ]);
+    expect(
+      unwrap(await db.all<{ name: string }>("SELECT name FROM applied_order ORDER BY rowid")),
+    ).toEqual([{ name: bmp }, { name: astral }]);
     const tracking = unwrap(
       await db.all<{ name: string; checksum: string; applied_at: number }>(
         "SELECT name, checksum, applied_at FROM _kerpa_migrations ORDER BY name",
@@ -91,12 +93,16 @@ describe("Migrator", () => {
     const { db, migrator } = setup();
     const migration = { name: "001.sql", sql: "CREATE TABLE items (id INTEGER);" };
     unwrap(await migrator.apply([migration]));
-    const before = unwrap(await db.all<{ checksum: string }>("SELECT checksum FROM _kerpa_migrations"));
+    const before = unwrap(
+      await db.all<{ checksum: string }>("SELECT checksum FROM _kerpa_migrations"),
+    );
 
     const changed = await migrator.apply([{ ...migration, sql: `${migration.sql}\n-- changed` }]);
     expect(changed.ok).toBe(false);
     if (!changed.ok) expect(changed.problem.code).toBe("INVALID_FORMAT");
-    expect(unwrap(await db.all<{ checksum: string }>("SELECT checksum FROM _kerpa_migrations"))).toEqual(before);
+    expect(
+      unwrap(await db.all<{ checksum: string }>("SELECT checksum FROM _kerpa_migrations")),
+    ).toEqual(before);
 
     const missing = await migrator.apply([]);
     expect(missing.ok).toBe(false);
@@ -123,7 +129,7 @@ describe("Migrator", () => {
     "VACUUM;",
     "PRAGMA journal_mode = WAL;",
     "PRAGMA main.journal_mode = DELETE;",
-    "PRAGMA \"journal_mode\" = WAL;",
+    'PRAGMA "journal_mode" = WAL;',
   ])("rejects migration-owned control: %s", async (sql) => {
     const { migrator } = setup();
     const result = await migrator.apply([{ name: "001.sql", sql }]);
@@ -149,7 +155,9 @@ describe("Migrator", () => {
       },
     ]);
     expect(result.ok).toBe(true);
-    expect(unwrap(await db.all<{ value: number }>("SELECT value FROM audit"))).toEqual([{ value: 2 }]);
+    expect(unwrap(await db.all<{ value: number }>("SELECT value FROM audit"))).toEqual([
+      { value: 2 },
+    ]);
   });
 
   it("upgrades a legacy tracking table without rerunning applied migrations", async () => {

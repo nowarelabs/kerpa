@@ -68,7 +68,10 @@ export class ErrorMapper {
     const name = error instanceof Error ? error.name : "";
 
     if (error instanceof SqlContractError) {
-      return this.problems.problem("INVALID_FORMAT", "The SQL query or parameter binding format is invalid.");
+      return this.problems.problem(
+        "INVALID_FORMAT",
+        "The SQL query or parameter binding format is invalid.",
+      );
     }
 
     return (

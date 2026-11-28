@@ -16,6 +16,7 @@ import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
 import { readCommittedSchema } from "../schema-source.js";
 import { CapnpGenerator } from "../shell/capnp-generator.js";
+import { ShellDeclarationsGenerator } from "../shell/declarations-generator.js";
 import {
   resolveProjectParts,
   resolveShellServerImport,
@@ -63,6 +64,15 @@ export class VerifyCommand extends BaseCommand {
         path: "workerd.capnp",
         expected: CapnpGenerator.generate({
           projectName: context.name,
+          config,
+          hasClient: parts.hasClient,
+          hasHtml: parts.hasHtml,
+          hasCss: parts.hasCss,
+        }),
+      });
+      generatedFiles.push({
+        path: ShellDeclarationsGenerator.path,
+        expected: ShellDeclarationsGenerator.generate({
           config,
           hasClient: parts.hasClient,
           hasHtml: parts.hasHtml,

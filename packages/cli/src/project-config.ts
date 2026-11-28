@@ -181,12 +181,17 @@ export function defineConfig(config: KerpaConfig): KerpaConfig {
   return config;
 }
 
-export async function loadKerpaConfig(context: ProjectContext): Promise<KerpaConfig> {
+export async function loadKerpaConfig(
+  context: ProjectContext,
+  mode: "development" | "production" = process.env.NODE_ENV === "development"
+    ? "development"
+    : "production",
+): Promise<KerpaConfig> {
   if (!context.has("kerpa.config.ts")) return {};
 
   const { loadConfigFromFile } = await import("vite-plus");
   const loaded = await loadConfigFromFile(
-    { command: "build", mode: process.env.NODE_ENV ?? "production" },
+    { command: mode === "development" ? "serve" : "build", mode },
     context.path("kerpa.config.ts"),
     context.root,
   );

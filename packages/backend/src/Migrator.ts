@@ -130,7 +130,9 @@ function ensureTrackingTable(sqlite: DatabaseSync, migrations: readonly Prepared
     }
     insert.run(row.name, migration.checksum, row.applied_at);
   }
-  sqlite.exec(`DROP TABLE "${TRACKING_TABLE}"; ALTER TABLE "${UPGRADE_TABLE}" RENAME TO "${TRACKING_TABLE}";`);
+  sqlite.exec(
+    `DROP TABLE "${TRACKING_TABLE}"; ALTER TABLE "${UPGRADE_TABLE}" RENAME TO "${TRACKING_TABLE}";`,
+  );
 }
 
 function createTrackingTable(sqlite: DatabaseSync, name: string): void {
@@ -207,7 +209,9 @@ function assertSafeMigration(sql: string, name: string): void {
 }
 
 function isCreateTrigger(tokens: readonly SqlToken[]): boolean {
-  const words = tokens.filter((token) => token.kind === "word").map((token) => token.value.toUpperCase());
+  const words = tokens
+    .filter((token) => token.kind === "word")
+    .map((token) => token.value.toUpperCase());
   return (
     words[0] === "CREATE" &&
     (words[1] === "TRIGGER" ||
@@ -216,7 +220,9 @@ function isCreateTrigger(tokens: readonly SqlToken[]): boolean {
 }
 
 function isTriggerEnd(tokens: readonly SqlToken[]): boolean {
-  return tokens.length === 1 && tokens[0]?.kind === "word" && tokens[0].value.toUpperCase() === "END";
+  return (
+    tokens.length === 1 && tokens[0]?.kind === "word" && tokens[0].value.toUpperCase() === "END"
+  );
 }
 
 function assertSafeStatement(tokens: readonly SqlToken[], name: string): void {
@@ -224,9 +230,14 @@ function assertSafeStatement(tokens: readonly SqlToken[], name: string): void {
   const first = tokens[0];
   const keyword = first?.kind === "word" ? first.value.toUpperCase() : "";
   if (["BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT", "RELEASE", "VACUUM"].includes(keyword)) {
-    throw new SqlContractError(`Migration "${name}" contains forbidden transaction or VACUUM control.`);
+    throw new SqlContractError(
+      `Migration "${name}" contains forbidden transaction or VACUUM control.`,
+    );
   }
-  if (keyword === "PRAGMA" && tokens.slice(1).some((token) => tokenKeyword(token) === "JOURNAL_MODE")) {
+  if (
+    keyword === "PRAGMA" &&
+    tokens.slice(1).some((token) => tokenKeyword(token) === "JOURNAL_MODE")
+  ) {
     throw new SqlContractError(`Migration "${name}" cannot change the SQLite journal mode.`);
   }
 }
@@ -239,7 +250,10 @@ function tokenKeyword(token: SqlToken): string {
   const opening = value[0];
   const closing = opening === "[" ? "]" : opening;
   if (value[value.length - 1] !== closing) return "";
-  return value.slice(1, -1).replaceAll(closing + closing, closing).toUpperCase();
+  return value
+    .slice(1, -1)
+    .replaceAll(closing + closing, closing)
+    .toUpperCase();
 }
 
 function compareCodePoints(left: string, right: string): number {

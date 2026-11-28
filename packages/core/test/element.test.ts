@@ -117,10 +117,7 @@ class NestedRefChild extends BaseElement {
 class NestedRefParent extends BaseElement<unknown, { panel: HTMLElement }> {
   static tag = "t-nested-ref-parent";
   static template = new BaseTemplate(
-    template(
-      "t-nested-ref-parent",
-      `<t-nested-ref-child data-ref="panel"></t-nested-ref-child>`,
-    ),
+    template("t-nested-ref-parent", `<t-nested-ref-child data-ref="panel"></t-nested-ref-child>`),
   );
 }
 

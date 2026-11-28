@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { Guard } from "./Guard.js";
 import { Results } from "./Results.js";
 import { analyseSql, assertSqlValue, SqlContractError } from "./SqlQuery.js";
-import type { InStatement, ResultSet, Row, SqlClient, SqlValue, Value } from "./SqlTypes.js";
+import type { InStatement, ResultSet, Row, SqlClient, Value } from "./SqlTypes.js";
 import type { Result } from "./types.js";
 
 export interface LocalSqliteOptions {
@@ -126,9 +126,7 @@ export class LocalSqliteClient implements SqlClient {
     const analysis = analyseSql(sql, { allowPositional: true });
     const args = (suppliedArgs ?? []).map((value) => normaliseArg(value));
     const prepared = this.#db.prepare(analysis.sql);
-    const columns = (
-      prepared as unknown as { columns(): Array<{ name: string }> }
-    )
+    const columns = (prepared as unknown as { columns(): Array<{ name: string }> })
       .columns()
       .map((column) => column.name);
 
@@ -167,7 +165,7 @@ function normaliseArg(value: unknown): SqliteInput {
     try {
       return new Uint8Array(value);
     } catch {
-      throw new SqlContractError("Unsupported SQL value for parameter \"binding\".");
+      throw new SqlContractError('Unsupported SQL value for parameter "binding".');
     }
   }
   return value;

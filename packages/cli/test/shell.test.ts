@@ -1,10 +1,17 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vite-plus/test";
 
 import { defineConfig } from "../src/project-config.js";
 import { CapnpGenerator } from "../src/shell/capnp-generator.js";
+import { ShellDeclarationsGenerator } from "../src/shell/declarations-generator.js";
 import { resolveShellServerImport, resolveShellWorkerPath } from "../src/shell/resolve.js";
 import { ShellWorkerGenerator } from "../src/shell/worker-generator.js";
 import { ProjectContext } from "../src/context.js";
+import { shippedTool } from "../src/runner.js";
 
 describe("ShellWorkerGenerator", () => {
   it("generates routes, healthz, config.json, cache and security headers", () => {
@@ -38,7 +45,7 @@ describe("ShellWorkerGenerator", () => {
     expect(source).toContain('import tailwindCss from "tailwind.css";');
     expect(source).toContain('if (url.pathname === "/healthz")');
     expect(source).toContain('if (url.pathname === "/config.json")');
-    expect(source).toContain('"backendUrl": env["BACKEND_URL"]');
+    expect(source).toContain('backendUrl: env["BACKEND_URL"]');
     expect(source).not.toContain("internalSecret");
     expect(source).toContain("x-content-type-options");
     expect(source).toContain("x-frame-options");
@@ -48,7 +55,7 @@ describe("ShellWorkerGenerator", () => {
   it("wraps a custom server without replacing its entry", () => {
     const config = defineConfig({
       server: { entry: "src/server.ts" },
-      shell: { bindings: [{ name: "API_URL", value: "http://localhost" }] },
+      shell: { bindings: [{ name: "API_URL", value: "http://localhost", exposeToClient: true }] },
     });
     const source = ShellWorkerGenerator.generate({
       projectName: "demo-app",
@@ -63,7 +70,7 @@ describe("ShellWorkerGenerator", () => {
     expect(source).toContain('export * from "./server.js";');
     expect(source).toContain("const env = (args as unknown[])[1] as Env;");
     expect(source).toContain("return Reflect.apply(server.fetch, server, args)");
-    expect(source).toContain('"API_URL": string;');
+    expect(source).toContain("API_URL: string;");
   });
 });
 
@@ -140,3 +147,78 @@ describe("shell paths", () => {
     );
   });
 });
+
+describe("generated shell files", () => {
+  const config = defineConfig({
+    shell: {
+      bindings: [
+        { name: "BACKEND_URL", value: "http://127.0.0.1:5173", exposeToClient: true },
+        { name: "INTERNAL_TOKEN", value: "secret" },
+      ],
+      assets: [{ path: "/robots.txt", file: "public/robots.txt", contentType: "text/plain" }],
+    },
+  });
+
+  const options = {
+    projectName: "demo-app",
+    config,
+    hasClient: true,
+    hasHtml: true,
+    hasCss: true,
+    serverEntryImport: "./server.js",
+  };
+
+  it("declares every external shell module for TypeScript", () => {
+    const source = ShellDeclarationsGenerator.generate({
+      config,
+      hasClient: true,
+      hasHtml: true,
+      hasCss: true,
+    });
+
+    expect(source).toContain('declare module "client.js"');
+    expect(source).toContain('declare module "index.html"');
+    expect(source).toContain('declare module "tailwind.css"');
+    expect(source).toContain('declare module "asset:robots.txt"');
+  });
+
+  it("emits code that kerpa fmt leaves byte-for-byte alone", () => {
+    const oxfmt = shippedTool("oxfmt");
+    expect(oxfmt).toBeDefined();
+
+    const dir = mkdtempSync(join(tmpdir(), "kerpa-shell-"));
+    const worker = join(dir, "worker.ts");
+    const declarations = join(dir, "shell.d.ts");
+
+    try {
+      writeFileSync(worker, ShellWorkerGenerator.generate(options));
+      writeFileSync(
+        declarations,
+        ShellDeclarationsGenerator.generate({
+          config,
+          hasClient: true,
+          hasHtml: true,
+          hasCss: true,
+        }),
+      );
+
+      const before = new Map([
+        [worker, ShellWorkerGenerator.generate(options)],
+        [declarations, readText(declarations)],
+      ]);
+
+      const result = spawnSync(oxfmt!, [dir], { encoding: "utf8" });
+      expect(result.status, result.stderr).toBe(0);
+
+      for (const [file, expected] of before) {
+        expect(readText(file), file).toBe(expected);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+function readText(file: string): string {
+  return readFileSync(file, "utf8");
+}

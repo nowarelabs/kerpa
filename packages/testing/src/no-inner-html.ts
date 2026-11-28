@@ -6,7 +6,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import type { Invariant, InvariantContext, InvariantFinding, InvariantResult } from "./invariant.js";
+import type {
+  Invariant,
+  InvariantContext,
+  InvariantFinding,
+  InvariantResult,
+} from "./invariant.js";
 
 export interface NoInnerHtmlOptions {
   /** Directory to scan, relative to project root. Defaults to `src`. */
@@ -44,7 +49,8 @@ export class NoInnerHtmlCheck implements Invariant {
               code: "no-inner-html",
               file: rel,
               line: index + 1,
-              message: "Direct .innerHTML / .outerHTML assignment is disallowed; use a template directive.",
+              message:
+                "Direct .innerHTML / .outerHTML assignment is disallowed; use a template directive.",
             });
           }
         }

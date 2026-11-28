@@ -12,6 +12,8 @@ import { consola } from "consola";
 import { BaseCommand, type CommandArgs } from "../base.js";
 import { loadViteConfig, type LintBlock } from "../config.js";
 import type { ProjectContext } from "../context.js";
+import { loadKerpaConfig } from "../project-config.js";
+import { IgnoreFile } from "../quality/ignore-file.js";
 import { Runner, shippedTool } from "../runner.js";
 
 export class LintCommand extends BaseCommand {
@@ -20,11 +22,12 @@ export class LintCommand extends BaseCommand {
   async run(context: ProjectContext, args: CommandArgs) {
     const { lint } = await loadViteConfig(context);
     const config = writeConfig(context, lint);
+    const ignore = IgnoreFile.write(context, await loadKerpaConfig(context));
 
     consola.start("Linting");
     await new Runner(context).exec(
       "oxlint",
-      [...(config ? ["--config", config] : []), ...args._],
+      [...(config ? ["--config", config] : []), "--ignore-path", ignore, ...args._],
       // oxlint looks for its type checker in the project; Vite+ keeps the copy
       // it builds with, so point oxlint at that one.
       typeChecker(),

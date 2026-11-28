@@ -74,16 +74,11 @@ export class DomHarness {
   }
 
   /** Mount an element by tag name or instance into the test container. */
-  mount<T extends HTMLElement>(
-    tagOrElement: string | T,
-    props?: Partial<T>,
-  ): MountedElement<T> {
+  mount<T extends HTMLElement>(tagOrElement: string | T, props?: Partial<T>): MountedElement<T> {
     this.install();
 
     const element = (
-      typeof tagOrElement === "string"
-        ? this.document.createElement(tagOrElement)
-        : tagOrElement
+      typeof tagOrElement === "string" ? this.document.createElement(tagOrElement) : tagOrElement
     ) as T;
 
     if (props) Object.assign(element, props);

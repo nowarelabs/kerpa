@@ -22,7 +22,7 @@ export class DevCommand extends BaseCommand {
   };
 
   async run(context: ProjectContext, args: CommandArgs) {
-    const config = await loadKerpaConfig(context);
+    const config = await loadKerpaConfig(context, "development");
     const orchestrator = new DevOrchestrator(context, config);
     await orchestrator.run({
       port: typeof args.port === "string" ? args.port : undefined,

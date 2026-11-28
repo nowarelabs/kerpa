@@ -11,6 +11,7 @@ import {
   resolveShellServerImport,
   resolveShellWorkerPath,
 } from "../shell/resolve.js";
+import { ShellDeclarationsGenerator } from "../shell/declarations-generator.js";
 import { ShellWorkerGenerator } from "../shell/worker-generator.js";
 import { sqlOptions } from "../sql.js";
 import { bundle } from "../vite.js";
@@ -51,6 +52,19 @@ export class ServerCommand extends BaseCommand {
           serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
         }),
       );
+
+      const declarationsPath = context.path(ShellDeclarationsGenerator.path);
+      mkdirSync(dirname(declarationsPath), { recursive: true });
+      writeFileSync(
+        declarationsPath,
+        ShellDeclarationsGenerator.generate({
+          config,
+          hasClient: parts.hasClient,
+          hasHtml: parts.hasHtml,
+          hasCss: parts.hasCss,
+        }),
+      );
+
       entry = generatedPath;
     }
 

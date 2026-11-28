@@ -3,7 +3,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Invariant, InvariantContext, InvariantFinding, InvariantResult } from "./invariant.js";
+import type {
+  Invariant,
+  InvariantContext,
+  InvariantFinding,
+  InvariantResult,
+} from "./invariant.js";
 
 export interface ExpectedBinding {
   name: string;

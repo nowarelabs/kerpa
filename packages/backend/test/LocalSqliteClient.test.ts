@@ -13,7 +13,9 @@ const directories: string[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
   for (const client of clients.splice(0)) client.close();
-  await Promise.all(directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })));
+  await Promise.all(
+    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
+  );
 });
 
 function client(path = ":memory:", readOnly = false): LocalSqliteClient {
@@ -106,7 +108,6 @@ describe("LocalSqliteClient values and statements", () => {
     expect(normalized).toEqual([
       { kind: "integer", exact: 1, flag: 1, date: date.toISOString(), blob: "0102" },
     ]);
-
   });
 
   it("returns BLOB values as ArrayBuffer without exposing Uint8Array", async () => {
@@ -150,7 +151,9 @@ describe("LocalSqliteClient values and statements", () => {
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.problem.code).toBe("INVALID_FORMAT");
-    const tables = await sqlite.execute({ sql: "SELECT name FROM sqlite_master WHERE name = 'items'" });
+    const tables = await sqlite.execute({
+      sql: "SELECT name FROM sqlite_master WHERE name = 'items'",
+    });
     expect(unwrap(tables).rows).toHaveLength(0);
   });
 });

@@ -65,13 +65,17 @@ kerpa start
 - `kerpa build` builds the configured client, HTML pages, docs, server worker,
   and stylesheet. Default outputs are `build/client.js`, `build/index.html`,
   `build/server.js`, `build/tailwind.css`, and `docs/`.
-- `kerpa shell` generates the static asset worker and `workerd.capnp`. The
-  default worker source is `src/server/index.generated.ts`; change it with
-  `shell.out`. Pass `--check` to verify both files without writing.
+- `kerpa shell` generates the static asset worker, `workerd.capnp`, and the
+  ambient declarations for the injected text modules
+  (`src/types/shell.d.ts`). The default worker source is
+  `src/server/index.generated.ts`; change it with `shell.out`. Pass `--check` to
+  verify all three files without writing. Generated files are already formatted,
+  so `kerpa fmt` never makes them stale.
 - `kerpa dev` starts companion services in declaration order, injects their
   URLs, builds, serves with `workerd`, proxies configured prefixes (including
   WebSocket upgrades), and rebuilds/restarts when templates or CSS change.
 - `kerpa start` serves the already-built worker and waits for `shell.healthPath`.
+  Pass `--capnp` when the worker uses a file other than `workerd.capnp`.
 
 The generated shell serves `/`, `/client.js`, `/tailwind.css`, `/config.json`,
 and the configured health path. A custom `server.entry` handles every route the
@@ -138,9 +142,7 @@ Register the mapper once for TypeScript's external-code path:
 
 ```json
 {
-  "contentMappers": [
-    { "package": "@kerpa/sql-mapper", "extensions": [".sql"] }
-  ]
+  "contentMappers": [{ "package": "@kerpa/sql-mapper", "extensions": [".sql"] }]
 }
 ```
 
@@ -162,6 +164,11 @@ kerpa typecheck
 schema/shell freshness, `workerd.capnp` and `Env` binding checks, cell
 barrel/export checks, and custom `verify.invariants`. `kerpa check` adds
 formatting and linting; pass `--no-verify` when you only want those two checks.
+
+`kerpa fmt` and `kerpa lint` skip dependency trees, caches and build output
+(`build/`, `dist/`, `coverage/`, the configured `client.outDir`,
+`server.outDir` and `docs.out`) in addition to your `.gitignore`,
+`.prettierignore` and `.eslintignore`.
 
 ## Desktop shell
 

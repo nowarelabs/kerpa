@@ -45,10 +45,14 @@ export class OutboxArchiver {
     this.archiveMaxPages = options.archiveMaxPages ?? 4;
     this.pruneMaxPages = options.pruneMaxPages ?? 4;
     this.keyFor =
-      options.keyFor ?? ((event) => `outbox/${event.scope}/${String(event.seq).padStart(12, "0")}.json`);
+      options.keyFor ??
+      ((event) => `outbox/${event.scope}/${String(event.seq).padStart(12, "0")}.json`);
   }
 
-  async sweep(archive: ArchiveSink, now: number = Date.now()): Promise<Result<OutboxArchiveResult>> {
+  async sweep(
+    archive: ArchiveSink,
+    now: number = Date.now(),
+  ): Promise<Result<OutboxArchiveResult>> {
     const archived = await this.#archivePages(archive, now);
     if (!archived.ok) return archived;
 

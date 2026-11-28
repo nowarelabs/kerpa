@@ -19,11 +19,6 @@ export class CssCommand extends BaseCommand {
     }
 
     consola.start("Building the stylesheet");
-    await new Runner(context).exec("tailwindcss", [
-      "-i",
-      parts.cssInput,
-      "-o",
-      parts.cssOutput,
-    ]);
+    await new Runner(context).exec("tailwindcss", ["-i", parts.cssInput, "-o", parts.cssOutput]);
   }
 }
