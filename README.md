@@ -170,11 +170,12 @@ for it:
 | `@kerpa/testing`                                                                            | `core`, `content-mapper`                       |
 | `@kerpa/cli`                                                                                | everything above, plus `desktop` and `typedoc` |
 
-Runtime packages (`core`, `store`, `queue`, `session`, `access`, `rpc`,
-`backend`, `sync`, `schema`, `sql-mapper`, `content-mapper`) never import
-Node.js built-ins or a DOM implementation. They run in workerd, in the browser,
-or both. Parsing, filesystem access and process orchestration belong to
-`generate`, `cli`, `desktop` and `typedoc`.
+Browser-safe runtime packages (`core`, `store`, `queue`, `session`, `access`,
+`rpc`, and `sync`) never import Node.js built-ins or a DOM implementation.
+`backend` targets SQLite runtimes such as Node.js, workerd, or browsers.
+Filesystem parsing and orchestration belong to `generate`, `schema` utilities,
+`sql-mapper`, `content-mapper`, `cli`, `desktop`, and `typedoc`; the mapper
+packages expose browser-safe runtime APIs separately from their Node tooling.
 
 ## The CLI is the front door
 

@@ -141,6 +141,85 @@ describe("BaseTemplate", () => {
     expect(() => tpl.render({})).toThrow(/unknown binding operation/);
   });
 
+  test("patches repeated plain rows in place with stable keys", () => {
+    const tpl = new BaseTemplate<{ id: string; label: string }>(
+      template(`<p data-slot="label"></p>`, "t-plain-list-row"),
+    );
+    const container = document.createElement("div");
+
+    tpl.patchList(
+      container,
+      [
+        { id: "a", label: "Alpha" },
+        { id: "b", label: "Beta" },
+      ],
+      "id",
+    );
+    const [a, b] = [...container.children] as HTMLElement[];
+
+    tpl.patchList(
+      container,
+      [
+        { id: "b", label: "Beta updated" },
+        { id: "a", label: "Alpha" },
+      ],
+      "id",
+    );
+
+    expect(container.children[0]).toBe(b);
+    expect(container.children[1]).toBe(a);
+    expect(b.textContent).toBe("Beta updated");
+
+    tpl.patchList(container, [{ id: "a", label: "Alpha" }], "id");
+    expect(container.children).toHaveLength(1);
+    expect(container.children[0]).toBe(a);
+  });
+
+  test("renders a registered template id as a keyed custom element", () => {
+    defineRow("t-patch-list-row");
+    const tpl = new BaseTemplate<{ id: string; label: string }>(
+      template(`<p data-slot="label"></p>`, "t-patch-list-row"),
+    );
+    const container = document.createElement("div");
+
+    tpl.patchList(container, [{ id: "a", label: "Alpha" }], "id");
+    const [row] = [...container.children] as RowElement[];
+    expect(row.localName).toBe("t-patch-list-row");
+    expect(row.data).toEqual({ id: "a", label: "Alpha" });
+
+    tpl.patchList(container, [{ id: "a", label: "Alpha updated" }], "id");
+    expect(container.children[0]).toBe(row);
+    expect(row.data).toEqual({ id: "a", label: "Alpha updated" });
+    expect(row.assignments).toBe(2);
+  });
+
+  test("replaces unkeyed rows and rejects missing or duplicate list keys", () => {
+    const tpl = new BaseTemplate<{ id?: string; label: string }>(
+      template(`<p data-slot="label"></p>`, "t-unkeyed-list-row"),
+    );
+    const container = document.createElement("div");
+
+    tpl.patchList(container, [{ label: "First" }]);
+    const first = container.children[0];
+    tpl.patchList(container, [{ label: "Second" }]);
+    expect(container.children[0]).not.toBe(first);
+    expect(container.textContent).toBe("Second");
+
+    expect(() => tpl.patchList(container, [{ label: "Missing" }], "id")).toThrow(
+      /missing data-key/,
+    );
+    expect(() =>
+      tpl.patchList(
+        container,
+        [
+          { id: "same", label: "One" },
+          { id: "same", label: "Two" },
+        ],
+        "id",
+      ),
+    ).toThrow(/duplicate key/);
+  });
+
   test("uses an injected element factory for row elements", () => {
     const created: string[] = [];
     const customFactory = (tag: string) => {

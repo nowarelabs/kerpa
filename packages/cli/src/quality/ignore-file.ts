@@ -19,21 +19,24 @@ import type { KerpaConfig } from "../project-config.js";
 
 export class IgnoreFile {
   /** Temporary file at the project root, so patterns stay project-relative. */
-  static readonly path = ".kerpa.ignore";
+  static path(processId: number): string {
+    return `.kerpa.ignore.${processId}`;
+  }
 
   static async run<T>(
     context: ProjectContext,
     config: KerpaConfig,
     task: (file: string) => Promise<T>,
   ): Promise<T> {
-    const file = context.path(IgnoreFile.path);
+    const path = IgnoreFile.path(process.pid);
+    const file = context.path(path);
     writeFileSync(file, IgnoreFile.#content(context, config));
 
     try {
       // Tools run with the project root as their working directory. Passing the
       // path relative keeps both of them rooting patterns at the project root;
       // an absolute path makes oxlint read the patterns against the wrong base.
-      return await task(IgnoreFile.path);
+      return await task(path);
     } finally {
       rmSync(file, { force: true });
     }

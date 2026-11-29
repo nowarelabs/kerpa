@@ -50,6 +50,7 @@ interface Directives {
 
 /** Stable key per rendered row, kept out of the row's public contract. */
 const rowKeys = new WeakMap<Element, string>();
+const rowTemplates = new WeakMap<Element, BaseTemplate<any>>();
 
 interface RowElement extends Element {
   data?: unknown;
@@ -113,6 +114,77 @@ export class BaseTemplate<TData = unknown> {
   }
 
   /**
+   * Fill a container with repeated rows from this template.
+   *
+   * When `key` is omitted, every render replaces the children. With a key,
+   * existing rows are patched and moved in place. A template whose id names a
+   * registered custom element renders that element and assigns its `data`.
+   */
+  patchList(container: Element, items: readonly TData[], key?: keyof TData & string): void {
+    if (!key) {
+      container.replaceChildren(...items.map((item) => this.#createRow(item)));
+      return;
+    }
+
+    const existing = new Map<string, Element>();
+    for (const child of Array.from(container.children)) {
+      const rowKey = rowKeys.get(child);
+      if (rowKey === undefined || rowTemplates.get(child) !== this) child.remove();
+      else existing.set(rowKey, child);
+    }
+
+    const seen = new Set<string>();
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index]!;
+      const value = (item as Record<string, unknown> | null)?.[key];
+      if (value === null || value === undefined) {
+        throw new Error(
+          `<template id="${this.id}"> patchList item ${index} is missing data-key field "${key}"`,
+        );
+      }
+
+      const rowKey = keyValue(value);
+      if (seen.has(rowKey)) {
+        throw new Error(`<template id="${this.id}"> patchList has duplicate key "${rowKey}"`);
+      }
+      seen.add(rowKey);
+
+      let row = existing.get(rowKey);
+      if (!row) {
+        row = this.#createRow(item);
+        rowKeys.set(row, rowKey);
+        rowTemplates.set(row, this);
+      } else if (isCustomRow(this.id, row)) {
+        if ((row as RowElement).data !== item) (row as RowElement).data = item;
+      } else {
+        this.patch(row, item);
+      }
+
+      moveRow(container, row, index);
+    }
+
+    for (const [rowKey, row] of existing) {
+      if (!seen.has(rowKey)) {
+        rowKeys.delete(row);
+        rowTemplates.delete(row);
+        row.remove();
+      }
+    }
+  }
+
+  #createRow(data: TData): Element {
+    if (isCustomElement(this.id)) {
+      const row = document.createElement(this.id);
+      (row as RowElement).data = data;
+      return row;
+    }
+
+    const row = this.render(data).firstElementChild;
+    if (!row) throw new Error(`<template id="${this.id}"> has no element child`);
+    return row;
+  }
+
+  /**
    * Surgically update an existing subtree.
    *
    * `root` may be the element host or a cloned fragment. Directives are read
@@ -149,7 +221,9 @@ export class BaseTemplate<TData = unknown> {
     const directives: Directives = { slots: [], bindings: [], lists: [] };
     const id = this.id || this.template.outerHTML.slice(0, 64);
 
-    for (const node of root.querySelectorAll("*")) {
+    for (const node of root instanceof Element
+      ? [root, ...root.querySelectorAll("*")]
+      : root.querySelectorAll("*")) {
       if (insideNestedComponent(node, root)) continue;
 
       if (node.hasAttribute("data-slot")) {
@@ -274,30 +348,14 @@ export class BaseTemplate<TData = unknown> {
       if (!row) {
         row = this.#createElement(tag);
         rowKeys.set(row, key);
+        rowTemplates.set(row, this);
       }
 
       if ((row as RowElement).data !== item) {
         (row as RowElement).data = item;
       }
 
-      const reference = container.children[index] ?? null;
-      if (reference !== row) {
-        const moveBefore = (
-          container as Element & { moveBefore?: typeof Node.prototype.insertBefore }
-        ).moveBefore;
-
-        // moveBefore preserves state for already-connected rows (including
-        // iframes and focus). insertBefore is the universally supported path.
-        if (row.isConnected && typeof moveBefore === "function") {
-          try {
-            moveBefore.call(container, row, reference);
-            continue;
-          } catch {
-            // Fall through to insertBefore when moveBefore rejects the move.
-          }
-        }
-        container.insertBefore(row, reference);
-      }
+      moveRow(container, row, index);
     }
 
     for (const [key, row] of existing) {
@@ -334,6 +392,34 @@ function textValue(value: unknown): string {
 /** String form for a key field; keys are normally strings or numbers. */
 function keyValue(value: unknown): string {
   return typeof value === "object" && value !== null ? JSON.stringify(value) : textValue(value);
+}
+
+function isCustomElement(tag: string): boolean {
+  return typeof customElements !== "undefined" && customElements.get(tag) !== undefined;
+}
+
+function isCustomRow(tag: string, row: Element): boolean {
+  return isCustomElement(tag) && row.localName === tag;
+}
+
+function moveRow(container: Element, row: Element, index: number): void {
+  const reference = container.children[index] ?? null;
+  if (reference === row) return;
+
+  const moveBefore = (container as Element & { moveBefore?: typeof Node.prototype.insertBefore })
+    .moveBefore;
+
+  // moveBefore preserves state for already-connected rows (including
+  // iframes and focus). insertBefore is the universally supported path.
+  if (row.isConnected && typeof moveBefore === "function") {
+    try {
+      moveBefore.call(container, row, reference);
+      return;
+    } catch {
+      // Fall through to insertBefore when moveBefore rejects the move.
+    }
+  }
+  container.insertBefore(row, reference);
 }
 
 /** Parse `name, qty:show, id:attr:data-id` into binding directives. */
