@@ -109,6 +109,34 @@ describe("TemplateGraphCheck & FreshnessCheck", () => {
     expect(result.ok).toBe(false);
     expect(result.findings.some((f) => f.code === "inverted-boolean-binding")).toBe(true);
   });
+
+  it("reports nothing to check when a project has no templates", () => {
+    const root = mkdtempSync(join(tmpdir(), "kerpa-testing-"));
+    tempDirs.push(root);
+
+    expect(new TemplateGraphCheck().run({ root }).ok).toBe(true);
+    expect(new FreshnessCheck().run({ root }).ok).toBe(true);
+  });
+
+  it("fails when a configured templates directory is missing", () => {
+    const root = makeTempProject();
+    const result = new TemplateGraphCheck({
+      templatesDir: "src/missing",
+      required: true,
+    }).run({ root });
+
+    expect(result.ok).toBe(false);
+    expect(result.findings[0]?.code).toBe("missing-templates-dir");
+  });
+
+  it("still checks generated files when there are no templates", () => {
+    const root = makeTempProject();
+    const files = [{ path: "workerd.capnp", expected: "binding" }];
+
+    expect(new FreshnessCheck({ files }).run({ root }).ok).toBe(false);
+    writeFileSync(join(root, "workerd.capnp"), "binding");
+    expect(new FreshnessCheck({ files }).run({ root }).ok).toBe(true);
+  });
 });
 
 describe("CellExportCheck", () => {

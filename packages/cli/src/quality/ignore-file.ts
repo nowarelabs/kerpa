@@ -5,26 +5,45 @@
 // `.prettierignore` and `.eslintignore` still apply, so the CLI writes one
 // combined file instead of letting the formatter and the linter disagree about
 // what is source.
+//
+// oxfmt and oxlint root ignore patterns at the directory that contains the
+// ignore file, and reject `..`. The file therefore has to live at the project
+// root: a copy under `node_modules/.cache` would silently stop matching
+// anchored patterns such as `packages/*/dist/*`. It is removed again when the
+// command finishes.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 
 import type { ProjectContext } from "../context.js";
 import type { KerpaConfig } from "../project-config.js";
 
 export class IgnoreFile {
-  /** Written under the cache directory so it never appears in a project's source. */
-  static readonly path = "node_modules/.cache/kerpa/source.ignore";
+  /** Temporary file at the project root, so patterns stay project-relative. */
+  static readonly path = ".kerpa.ignore";
 
-  static write(context: ProjectContext, config: KerpaConfig = {}): string {
+  static async run<T>(
+    context: ProjectContext,
+    config: KerpaConfig,
+    task: (file: string) => Promise<T>,
+  ): Promise<T> {
     const file = context.path(IgnoreFile.path);
-    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, IgnoreFile.#content(context, config));
 
+    try {
+      // Tools run with the project root as their working directory. Passing the
+      // path relative keeps both of them rooting patterns at the project root;
+      // an absolute path makes oxlint read the patterns against the wrong base.
+      return await task(IgnoreFile.path);
+    } finally {
+      rmSync(file, { force: true });
+    }
+  }
+
+  static #content(context: ProjectContext, config: KerpaConfig): string {
     const project = IgnoreFile.#projectPatterns(context);
     const generated = IgnoreFile.#generatedPatterns(context, config);
 
-    writeFileSync(file, `${[project, generated].filter(Boolean).join("\n")}\n`);
-    return file;
+    return `${[project, generated].filter(Boolean).join("\n")}\n`;
   }
 
   static #projectPatterns(context: ProjectContext): string {

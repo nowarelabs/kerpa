@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { SqlFile } from "./query.js";
-import { DEFAULT_MIGRATIONS_DIR, DEFAULT_SCHEMA_FILE, SchemaContext } from "./schema.js";
+import { DEFAULT_MIGRATIONS_DIR, SchemaContext } from "./schema.js";
 import { queryTypeName } from "./typing.js";
 
 export const DEFAULT_QUERIES_DIR = "src/db/queries";

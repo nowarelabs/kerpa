@@ -68,13 +68,13 @@ remains.
 | Template base      | `src/app/lib/templates/base.ts`, `BaseTemplate<TData>`  | `BaseTemplate<TData>` from `@kerpa/core`, with default `patch()`           |
 | Element base       | `KerpaElement` reads the global `store`                 | `BaseElement<TData, TRefs>` with `attrs`/`props`, effects and typed events |
 | Middle layers      | `BaseComponent` only                                    | `BaseComponent`, `BaseSection`, `BaseLayout`                               |
-| Page base          | `src/app/lib/pages/base.ts`                             | `BasePage<TData, TRefs>` with `Reader` + `Transport` hooks                  |
+| Page base          | `src/app/lib/pages/base.ts`                             | `BasePage<TData, TRefs>` with `Reader` + `Transport` hooks                 |
 | Generated contract | `*Data` **and** `*Refs`                                 | `*Data` **and** `*Refs`                                                    |
 | `data-ref` typing  | Typed by tag, e.g. `inc: HTMLButtonElement`             | Typed by tag, e.g. `inc: HTMLButtonElement`                                |
 | Diagnostics        | `1001`–`1014` in the mapper and `kerpa check`           | Developer doc `1004`–`1009` + mapper-local `1010`–`1014`                   |
 | Filenames          | `UserCardTemplate.ts`                                   | `user-card.template.ts`                                                    |
 | Binding            | Hand-written `querySelector` in classes                 | `BaseTemplate.patch()` applies `data-bind`                                 |
-| State              | Global `store` import in elements                       | `store` subscribed through `liveUpdates()`; `Reader` handles still open     |
+| State              | Global `store` import in elements                       | `store` subscribed through `liveUpdates()`; `Reader` handles still open    |
 | Events             | Ad-hoc `CustomEvent`s                                   | `BaseEvent` / `BaseUiEvent<T>` + `static emits`                            |
 | Lists              | Manual rendering                                        | `data-each` + `data-item` + `data-key` reconciliation                      |
 | Validation         | `kerpa check` in the Vite plugin (`vp dev`, `vp build`) | `kerpa check` inside the Vite plugin, on `vp dev` and `vp build`; no bin   |

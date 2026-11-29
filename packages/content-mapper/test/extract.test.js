@@ -44,8 +44,8 @@ test("handles nested templates and quoted angle brackets", () => {
   assert.deepEqual(ranges, [{ start: 0, end: source.length }]);
 });
 
-test("extracts the Mocho corpus", () => {
-  const html = readFileSync(new URL("./fixtures/mocho.html", import.meta.url), "utf8");
+test("extracts the Demo corpus", () => {
+  const html = readFileSync(new URL("./fixtures/demo.html", import.meta.url), "utf8");
   const { templates, page } = extract(html);
   const ranges = templateRanges(html);
 
@@ -53,7 +53,7 @@ test("extracts the Mocho corpus", () => {
   assert.equal(new Set(templates.map((template) => template.id)).size, 134);
   assert.equal(ranges.length, templates.length);
   assert.doesNotMatch(page, /<template/);
-  assert.match(page, /<mocho-app><\/mocho-app>/);
+  assert.match(page, /<demo-app><\/demo-app>/);
 
   for (const [index, extracted] of templates.entries()) {
     const { template, diagnostics: parsed } = Template.parse(extracted.markup);
@@ -85,8 +85,8 @@ function squash(source) {
   return source.replace(/\s+/g, "").replace(/=""/g, "").replace(/&gt;/g, ">").replace(/\/>/g, ">");
 }
 
-test("the Mocho page round-trips modulo template placement", () => {
-  const html = readFileSync(new URL("./fixtures/mocho.html", import.meta.url), "utf8");
+test("the Demo page round-trips modulo template placement", () => {
+  const html = readFileSync(new URL("./fixtures/demo.html", import.meta.url), "utf8");
   const { templates, page } = extract(html);
 
   const rebuilt = inject(page, (indent) =>

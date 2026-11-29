@@ -107,7 +107,7 @@ export function sqlQueries(options = {}) {
         if (item.severity === "warning") this.warn(formatDiagnostics([item], plugin.root));
       }
     },
-    async configureServer(server) {
+    async configureServer(_server) {
       await plugin.check();
     },
     async handleHotUpdate(context) {

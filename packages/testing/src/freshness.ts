@@ -36,32 +36,36 @@ export class FreshnessCheck implements Invariant {
 
   run(context: InvariantContext): InvariantResult {
     const findings: InvariantFinding[] = [];
-    const pages = Pages.discover({
-      root: context.root,
-      templatesDir: this.options.templatesDir,
-      page: this.options.page,
-    });
-    const templates = pages.templates();
+    const templatesDir = join(context.root, this.options.templatesDir ?? "src");
 
-    if (templates.length > 0) {
-      const outRel = this.options.templatesOut ?? "src/types/templates.d.ts";
-      const outPath = join(context.root, outRel);
-      const expected = renderTemplateDeclarations(pages);
+    if (existsSync(templatesDir)) {
+      const pages = Pages.discover({
+        root: context.root,
+        templatesDir: this.options.templatesDir,
+        page: this.options.page,
+      });
+      const templates = pages.templates();
 
-      if (!existsSync(outPath)) {
-        findings.push({
-          code: "stale-generated-file",
-          file: outRel,
-          message: `Missing generated template declarations (${outRel}). Run \`kerpa types\`.`,
-        });
-      } else {
-        const actual = readFileSync(outPath, "utf8");
-        if (actual !== expected) {
+      if (templates.length > 0) {
+        const outRel = this.options.templatesOut ?? "src/types/templates.d.ts";
+        const outPath = join(context.root, outRel);
+        const expected = renderTemplateDeclarations(pages);
+
+        if (!existsSync(outPath)) {
           findings.push({
             code: "stale-generated-file",
             file: outRel,
-            message: `Generated template declarations (${outRel}) are stale. Run \`kerpa types\`.`,
+            message: `Missing generated template declarations (${outRel}). Run \`kerpa types\`.`,
           });
+        } else {
+          const actual = readFileSync(outPath, "utf8");
+          if (actual !== expected) {
+            findings.push({
+              code: "stale-generated-file",
+              file: outRel,
+              message: `Generated template declarations (${outRel}) are stale. Run \`kerpa types\`.`,
+            });
+          }
         }
       }
     }

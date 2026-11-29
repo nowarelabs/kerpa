@@ -102,6 +102,7 @@ export class VerifyCommand extends BaseCommand {
         allowOrphans: verify.allowOrphans,
         templatesDir: parts.templatesDir,
         page: parts.htmlFile,
+        required: config.client?.templatesDir !== undefined,
       }),
       new NoInnerHtmlCheck({
         ignore: verify.allowInnerHtml,

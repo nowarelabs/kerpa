@@ -4,7 +4,6 @@ import {
   columnReference,
   expressionAlias,
   findTopLevel,
-  findTopLevelSymbol,
   isName,
   keyword,
   projection,
@@ -88,7 +87,7 @@ function inferTokenQuery(tokens, metadata, context, source, directives) {
     if (origin) {
       inferred = { type: columnType(origin, outerJoin), fallback: false };
     } else if (expression) {
-      inferred = inferExpression(expression, aliases, context, outerJoin);
+      inferred = inferExpression(expression, aliases, context);
     } else {
       inferred = { type: VALUE, fallback: true };
     }
@@ -351,7 +350,7 @@ function inferInsertParameters(tokens, aliases, context, types) {
   mapArguments(splitTopLevel(selected));
 }
 
-function inferExpression(rawTokens, aliases, context, outerJoin) {
+function inferExpression(rawTokens, aliases, context) {
   const tokens = withoutParentheses(rawTokens);
   if (tokens.length === 0) return { type: VALUE, fallback: true };
 
@@ -378,7 +377,7 @@ function inferExpression(rawTokens, aliases, context, outerJoin) {
         .filter((token) => token.value !== ")")
         .map((token) => token.value)
         .join(" ");
-      const operand = inferExpression(tokens.slice(2, as), aliases, context, outerJoin);
+      const operand = inferExpression(tokens.slice(2, as), aliases, context);
       return { type: declaredType(declared, operand.type.includes("null")), fallback: false };
     }
   }
@@ -388,7 +387,7 @@ function inferExpression(rawTokens, aliases, context, outerJoin) {
     const close = matchingParen(tokens, 1);
     if (close !== -1) {
       const args = splitTopLevel(tokens.slice(2, close)).map((arg) =>
-        inferExpression(arg, aliases, context, outerJoin),
+        inferExpression(arg, aliases, context),
       );
       if (name === "COUNT") return { type: "number", fallback: false };
       if (name === "TOTAL") return { type: "number", fallback: false };
@@ -829,7 +828,7 @@ function inferAstExpression(node, scope, context) {
     const declared = (node.target ?? []).map((target) => target.dataType).join(" ");
     return { type: declaredType(declared, operand.type.includes("null")), fallback: false };
   }
-  if (node.type === "binary_expr") return inferAstBinary(node, scope, context);
+  if (node.type === "binary_expr") return inferAstBinary(node);
   if (node.type === "aggr_func" || node.type === "function")
     return inferAstFunction(node, scope, context);
   if (node.type === "case") {
@@ -864,7 +863,7 @@ function inferAstExpression(node, scope, context) {
   return { type: VALUE, fallback: true };
 }
 
-function inferAstBinary(node, scope, context) {
+function inferAstBinary(node) {
   const operator = String(node.operator ?? "").toUpperCase();
   if (
     [

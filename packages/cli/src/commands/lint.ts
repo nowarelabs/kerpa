@@ -22,15 +22,17 @@ export class LintCommand extends BaseCommand {
   async run(context: ProjectContext, args: CommandArgs) {
     const { lint } = await loadViteConfig(context);
     const config = writeConfig(context, lint);
-    const ignore = IgnoreFile.write(context, await loadKerpaConfig(context));
+    const kerpaConfig = await loadKerpaConfig(context);
 
     consola.start("Linting");
-    await new Runner(context).exec(
-      "oxlint",
-      [...(config ? ["--config", config] : []), "--ignore-path", ignore, ...args._],
-      // oxlint looks for its type checker in the project; Vite+ keeps the copy
-      // it builds with, so point oxlint at that one.
-      typeChecker(),
+    await IgnoreFile.run(context, kerpaConfig, (ignore) =>
+      new Runner(context).exec(
+        "oxlint",
+        [...(config ? ["--config", config] : []), "--ignore-path", ignore, ...args._],
+        // oxlint looks for its type checker in the project; Vite+ keeps the copy
+        // it builds with, so point oxlint at that one.
+        typeChecker(),
+      ),
     );
   }
 }

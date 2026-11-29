@@ -19,15 +19,16 @@ export class FmtCommand extends BaseCommand {
 
   async run(context: ProjectContext, args: CommandArgs) {
     const config = await loadKerpaConfig(context);
-    const ignore = IgnoreFile.write(context, config);
 
     consola.start(args.check ? "Checking formatting" : "Formatting");
-    await new Runner(context).exec(
-      "oxfmt",
-      ["--ignore-path", ignore, ...(args.check ? ["--check"] : []), ...args._],
-      // oxfmt takes its settings from the `fmt` block of `vite.config.ts`, which
-      // it only reads when Vite+ appears to have started it.
-      vitePlusEnv(),
+    await IgnoreFile.run(context, config, (ignore) =>
+      new Runner(context).exec(
+        "oxfmt",
+        ["--ignore-path", ignore, ...(args.check ? ["--check"] : []), ...args._],
+        // oxfmt takes its settings from the `fmt` block of `vite.config.ts`,
+        // which it only reads when Vite+ appears to have started it.
+        vitePlusEnv(),
+      ),
     );
   }
 }

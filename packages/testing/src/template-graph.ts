@@ -30,6 +30,8 @@ export interface TemplateGraphOptions {
   allowOrphans?: string[];
   /** Set to false to skip orphan detection. Defaults to true. */
   checkOrphans?: boolean;
+  /** Fail when the templates directory is missing instead of reporting nothing to check. */
+  required?: boolean;
 }
 
 export class TemplateGraphCheck implements Invariant {
@@ -42,6 +44,26 @@ export class TemplateGraphCheck implements Invariant {
 
   run(context: InvariantContext): InvariantResult {
     const findings: InvariantFinding[] = [];
+    const templatesDir = join(context.root, this.options.templatesDir ?? "src");
+
+    if (!existsSync(templatesDir)) {
+      if (this.options.required) {
+        return {
+          name: this.name,
+          ok: false,
+          summary: "Template directory not found",
+          findings: [
+            {
+              code: "missing-templates-dir",
+              message: `Template directory not found: ${templatesDir}.`,
+            },
+          ],
+        };
+      }
+
+      return { name: this.name, ok: true, summary: "no templates to check", findings: [] };
+    }
+
     const pages = Pages.discover({
       root: context.root,
       templatesDir: this.options.templatesDir,

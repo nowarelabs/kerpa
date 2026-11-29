@@ -37,7 +37,7 @@ test("generates a typed refs interface from data-ref nodes", () => {
       <button data-ref="inc"></button>
       <input data-ref="control" />
       <select data-ref="status"></select>
-      <mocho-cart data-ref="cart"></mocho-cart>
+      <demo-cart data-ref="cart"></demo-cart>
       <svg data-ref="icon"></svg>
     </template>`);
 
@@ -48,7 +48,7 @@ test("generates a typed refs interface from data-ref nodes", () => {
     { name: "inc", tag: "button", type: "HTMLButtonElement" },
     { name: "control", tag: "input", type: "HTMLInputElement" },
     { name: "status", tag: "select", type: "HTMLSelectElement" },
-    { name: "cart", tag: "mocho-cart", type: "HTMLElement" },
+    { name: "cart", tag: "demo-cart", type: "HTMLElement" },
     { name: "icon", tag: "svg", type: "Element" },
   ]);
 
@@ -69,21 +69,21 @@ test("always emits both contracts", () => {
 
 test("generates typed keyed lists", () => {
   const { template, diagnostics } = Template.parse(`
-    <template id="mocho-stat-list">
-      <dl data-each="items" data-item="mocho-stat" data-key="id"></dl>
+    <template id="demo-stat-list">
+      <dl data-each="items" data-item="demo-stat" data-key="id"></dl>
       <p data-slot="title"></p>
     </template>`);
 
   assert.deepEqual(diagnostics, []);
-  assert.deepEqual(template.lists, [{ name: "items", item: "mocho-stat", key: "id" }]);
+  assert.deepEqual(template.lists, [{ name: "items", item: "demo-stat", key: "id" }]);
   assert.deepEqual(
     template.fields.map((field) => field.name),
     ["items", "title"],
   );
 
   const source = template.moduleSource();
-  assert.match(source, /import type \{ MochoStatData \} from "\.\/mocho-stat\.template\.html";/);
-  assert.match(source, /items: MochoStatData\[\];/);
+  assert.match(source, /import type \{ DemoStatData \} from "\.\/demo-stat\.template\.html";/);
+  assert.match(source, /items: DemoStatData\[\];/);
   assert.match(source, /title: string;/);
 });
 
@@ -181,7 +181,10 @@ test("exports keyed list metadata to the runtime", () => {
   assert.match(source, /export const lists = \[\{"name":"items","item":"row","key":"id"\}\];/);
   assert.match(source, /export function createTemplate\(tag\)/);
   assert.match(template.createTemplateSource(), /export function createTemplate\(tag\)/);
-  assert.match(template.moduleSource(), /export declare function createTemplate\(tag: string\): HTMLElement;/);
+  assert.match(
+    template.moduleSource(),
+    /export declare function createTemplate\(tag: string\): HTMLElement;/,
+  );
 });
 
 test("checks the filename against the template id", () => {

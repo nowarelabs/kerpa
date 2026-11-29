@@ -13,7 +13,9 @@ export function queryTypeName(fileName, queriesDir) {
 
 export function moduleSource(query) {
   const name = query.typeName ?? queryTypeName(query.fileName);
-  const params = query.paramNames.map((param) => `  ${propertyKey(param)}: ${query.paramTypes.get(param)};`);
+  const params = query.paramNames.map(
+    (param) => `  ${propertyKey(param)}: ${query.paramTypes.get(param)};`,
+  );
   const columns = query.columns.map((column) => `  ${propertyKey(column.name)}: ${column.type};`);
   const paramType = params.length
     ? `export interface ${name}Params {\n${params.join("\n")}\n}`

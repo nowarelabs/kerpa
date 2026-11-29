@@ -14,7 +14,10 @@ const diagnostics = queries.check();
 if (diagnostics.length > 0) {
   process.stderr.write(
     `${diagnostics
-      .map((item) => `${item.file}:${item.line ?? 1}:${item.column ?? 1} [${item.code}] ${item.messageText}`)
+      .map(
+        (item) =>
+          `${item.file}:${item.line ?? 1}:${item.column ?? 1} [${item.code}] ${item.messageText}`,
+      )
       .join("\n")}\n`,
   );
 }

@@ -23,4 +23,7 @@ export declare class SqlPlugin {
 }
 
 export declare function sqlQueries(options?: SqlQueriesOptions): SqlVitePlugin;
-export declare function formatDiagnostics(diagnostics: readonly SqlDiagnostic[], root?: string): string;
+export declare function formatDiagnostics(
+  diagnostics: readonly SqlDiagnostic[],
+  root?: string,
+): string;

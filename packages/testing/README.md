@@ -45,6 +45,11 @@ custom invariants declared in `kerpa.config.ts`:
 - `BindingCheck` — verifies `workerd.capnp` modules and bindings match `kerpa.config.ts` and the worker `Env` interface.
 - `CellExportCheck` — verifies cell classes are exported from their barrel, declared as Durable Object namespaces, bound in `workerd.capnp`, and re-exported by the worker entry.
 
+`TemplateGraphCheck` and `FreshnessCheck` report “no templates to check” when a
+project has no template directory, so the suite is safe to run in a repository
+root. A `client.templatesDir` that is configured but missing fails instead of
+passing silently.
+
 ### Declaring custom invariants
 
 An invariant reads the project and returns findings; it does not write files.

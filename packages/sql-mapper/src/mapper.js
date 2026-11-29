@@ -105,9 +105,16 @@ export class BaseMapper {
         const result = { ...this.onInitialize(params) };
         if (params.protocolVersion === undefined) delete result.protocolVersion;
         else if (params.protocolVersion !== PROTOCOL_VERSION) {
-          throw new MapperError(-32602, `Unsupported protocol version ${JSON.stringify(params.protocolVersion)}`);
+          throw new MapperError(
+            -32602,
+            `Unsupported protocol version ${JSON.stringify(params.protocolVersion)}`,
+          );
         }
-        return { ...result, positionEncoding: POSITION_ENCODING, diagnosticSource: DIAGNOSTIC_SOURCE };
+        return {
+          ...result,
+          positionEncoding: POSITION_ENCODING,
+          diagnosticSource: DIAGNOSTIC_SOURCE,
+        };
       }
       case "openProject":
         return this.onOpenProject(params);
@@ -137,8 +144,10 @@ export class SqlMapper extends BaseMapper {
   }
 
   async onTransform(params) {
-    if (typeof params.fileName !== "string") throw new MapperError(-32602, "transform requires a fileName");
-    if (typeof params.content !== "string") throw new MapperError(-32602, "transform requires content");
+    if (typeof params.fileName !== "string")
+      throw new MapperError(-32602, "transform requires a fileName");
+    if (typeof params.content !== "string")
+      throw new MapperError(-32602, "transform requires content");
     if (!isQueryFile(params.fileName)) {
       return { text: "export {};\n", extension: ".ts", diagnostics: [] };
     }
