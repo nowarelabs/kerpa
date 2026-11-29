@@ -460,10 +460,10 @@ function parseBindings(raw: string, id: string): Omit<BindingDirective, "node">[
  * Directives inside a nested component belong to that component's template.
  */
 function insideNestedComponent(node: Element, root: ParentNode): boolean {
-  let parent = node.parentElement;
+  if (node === root) return false;
 
-  while (parent) {
-    if (parent === root) return false;
+  let parent = node.parentElement;
+  while (parent && parent !== root) {
     if (parent.tagName.includes("-")) return true;
     parent = parent.parentElement;
   }

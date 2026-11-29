@@ -175,6 +175,23 @@ describe("BaseTemplate", () => {
     expect(container.children[0]).toBe(a);
   });
 
+  test("patches a row root inside a custom element without crossing its root", () => {
+    const tpl = new BaseTemplate<{ id: string; label: string }>(
+      template(`<button data-bind="id:attr:data-id, label"></button>`, "t-nested-list-row"),
+    );
+    const shell = document.createElement("t-list-shell");
+    const container = document.createElement("div");
+    shell.append(container);
+
+    tpl.patchList(container, [{ id: "a", label: "Alpha" }], "id");
+    const row = container.firstElementChild!;
+    expect(row.textContent).toBe("Alpha");
+
+    tpl.patchList(container, [{ id: "a", label: "Alpha updated" }], "id");
+    expect(container.firstElementChild).toBe(row);
+    expect(row.textContent).toBe("Alpha updated");
+  });
+
   test("renders a registered template id as a keyed custom element", () => {
     defineRow("t-patch-list-row");
     const tpl = new BaseTemplate<{ id: string; label: string }>(
