@@ -107,6 +107,10 @@ class AdoptElement extends BaseSection {
   build(): void {
     this.adopt();
   }
+
+  project(nodes: Node | readonly Node[] | null): void {
+    this.projectSlot("body", nodes);
+  }
 }
 
 class NestedRefChild extends BaseElement {
@@ -286,6 +290,25 @@ describe("BaseElement", () => {
     expect(element.querySelector('[data-slot-target="body"]')?.textContent).toBe("Body");
     expect(element.querySelector("slot")).toBeNull();
 
+    element.remove();
+  });
+
+  test("projectSlot replaces a target without cloning projected nodes", () => {
+    const element = document.createElement("t-adopt") as AdoptElement;
+    document.body.append(element);
+    const first = document.createElement("strong");
+    const second = document.createElement("em");
+    first.textContent = "First";
+    second.textContent = "Second";
+
+    element.project([first, second]);
+    expect(element.querySelectorAll('[data-slot-target="body"] > *')).toEqual([first, second]);
+
+    element.project(second);
+    expect(element.querySelectorAll('[data-slot-target="body"] > *')).toEqual([second]);
+
+    element.project(null);
+    expect(element.querySelector('[data-slot-target="body"]')?.childNodes).toHaveLength(0);
     element.remove();
   });
 });

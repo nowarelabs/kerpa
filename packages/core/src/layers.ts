@@ -67,6 +67,25 @@ export class BaseSection<
     }
   }
 
+  /** Replace a named template target while preserving projected node identity. */
+  protected projectSlot(name: string, nodes: Node | readonly Node[] | null): void {
+    const target = this.#slotTarget(name);
+    if (!target) {
+      throw new Error(
+        `<${this.tagName.toLowerCase()}> has no data-slot-target="${name}" for projected content`,
+      );
+    }
+    const projected = nodes == null ? [] : Array.isArray(nodes) ? nodes : [nodes as Node];
+    const current = Array.from(target.childNodes);
+    if (
+      current.length === projected.length &&
+      current.every((node, index) => node === projected[index])
+    ) {
+      return;
+    }
+    target.replaceChildren(...projected);
+  }
+
   #slotTarget(name: string): Element | null {
     const explicit = this.querySelector(`[data-slot-target="${name}"]`);
     if (explicit) return explicit;
