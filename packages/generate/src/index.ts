@@ -31,6 +31,7 @@ export { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
 export { RelationsEmitter } from "./RelationsEmitter.js";
 export { RpcEmitter } from "./RpcEmitter.js";
 export { SchemaEmitter } from "./SchemaEmitter.js";
+export { ServerEmitter } from "./ServerEmitter.js";
 export { ServiceEmitter } from "./ServiceEmitter.js";
 export { TableEmitter } from "./TableEmitter.js";
 export { TableOperations, type OperationFile, type TableOperation } from "./TableOperations.js";

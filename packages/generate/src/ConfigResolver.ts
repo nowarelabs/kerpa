@@ -28,6 +28,7 @@ export class ConfigResolver {
     apiIndexFile: "src/api.ts",
     clientFile: "src/client.generated.ts",
     clientIndexFile: "src/client.ts",
+    serverEntryFile: "src/index.ts",
   };
 
   static readonly defaultTags = ["text", "email", "sku", "phone"];

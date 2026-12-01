@@ -20,6 +20,7 @@ import { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
 import { RelationsEmitter } from "./RelationsEmitter.js";
 import { RpcEmitter } from "./RpcEmitter.js";
 import { SchemaEmitter } from "./SchemaEmitter.js";
+import { ServerEmitter } from "./ServerEmitter.js";
 import { ServiceEmitter } from "./ServiceEmitter.js";
 import { TableEmitter } from "./TableEmitter.js";
 import { TableShape } from "./TableShape.js";
@@ -44,6 +45,7 @@ export class ProjectBuilder {
       ...new ApiIndexEmitter(config).emit(),
       ...new ClientEmitter(config, shapes).emit(),
       ...new ClientIndexEmitter(config).emit(),
+      ...new ServerEmitter(config).emit(),
     ]);
   }
 
@@ -70,6 +72,11 @@ export class ProjectBuilder {
   /** The scaffold for a scheduling or transport cell. */
   static cell(input: GenerateConfig, name: string): GeneratedFile[] {
     return ProjectBuilder.finalise(new CellEmitter(ConfigResolver.resolve(input), name).emit());
+  }
+
+  /** The Worker entry that serves the RPC API. */
+  static server(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new ServerEmitter(ConfigResolver.resolve(input)).emit());
   }
 
   /** Table names a project would generate, in schema order. */

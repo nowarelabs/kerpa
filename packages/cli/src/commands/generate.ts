@@ -43,6 +43,7 @@ export class GenerateCommand extends BaseCommand {
     new GenerateTableCommand(),
     new GenerateUseCaseCommand(),
     new GenerateCellCommand(),
+    new GenerateServerCommand(),
   ];
 
   async run(context: ProjectContext, args: CommandArgs) {
@@ -100,6 +101,24 @@ class GenerateUseCaseCommand extends BaseCommand {
 
     const config = await projectConfig(context, args);
     await applyFiles(context, ProjectBuilder.useCase(config, name), args);
+  }
+}
+
+class GenerateServerCommand extends BaseCommand {
+  readonly description = "Scaffold the Worker entry that serves the RPC API.";
+
+  readonly args = {
+    "dry-run": dryRunArg,
+    schema: schemaArg,
+  };
+
+  get name(): string {
+    return "server";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.server(config), args);
   }
 }
 

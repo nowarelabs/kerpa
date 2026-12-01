@@ -33,6 +33,8 @@ export interface ProjectLayout {
   /** The generated typed client and its stable project-owned entry point. */
   clientFile: string;
   clientIndexFile: string;
+  /** The Worker entry that serves the RPC API. Created once, never overwritten. */
+  serverEntryFile: string;
 }
 
 export interface GenerateConfig {

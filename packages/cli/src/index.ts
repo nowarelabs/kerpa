@@ -13,6 +13,7 @@ import { BaseCommand } from "./base.js";
 import { BuildCommand } from "./commands/build.js";
 import { CheckCommand } from "./commands/check.js";
 import { ClientCommand } from "./commands/client.js";
+import { CreateCommand } from "./commands/create.js";
 import { CssCommand } from "./commands/css.js";
 import { DbCommand } from "./commands/db.js";
 import { DesktopCommand } from "./commands/desktop.js";
@@ -30,6 +31,7 @@ import { VerifyCommand } from "./commands/verify.js";
 
 /** Listed in the order `kerpa --help` shows them: whole, then part, then check. */
 const commands: BaseCommand[] = [
+  new CreateCommand(),
   new BuildCommand(),
   new DevCommand(),
   new StartCommand(),
