@@ -111,6 +111,22 @@ kerpa check      # format, lint, invariants, freshness
 kerpa verify     # template graph, no-innerHTML, binding checks
 ```
 
+## Security (baked in)
+
+Kerpa defaults to a secure posture even for local-first apps:
+
+- **Auth cookies**: `@kerpa/auth` configures better-auth with `httpOnly`,
+  `SameSite=Lax` and `Secure` (in production / over HTTPS) cookies, plus
+  `trustedOrigins` CSRF origin checks. Tokens never reach JavaScript.
+- **No localStorage tokens**: use `CookieVault` from `@kerpa/session`; `read()`
+  returns `null` and the cookie is set/cleared by the server. Restore the
+  session via `auth.session()` and adopt it with `sessions.use()`.
+- **Shell headers**: the generated asset worker sends `x-content-type-options`,
+  `x-frame-options`, `referrer-policy`, `cross-origin-opener-policy`,
+  `strict-transport-security` and a restrictive `permissions-policy`.
+- **Same-origin by default**: the dev proxy forwards `/api` to the backend, so
+  cookies flow on the same origin with no CORS.
+
 ## What Kerpa gives you vs. what you write
 
 | Provided by Kerpa | You write |
@@ -119,6 +135,7 @@ kerpa verify     # template graph, no-innerHTML, binding checks
 | `kerpa generate table` (services, RPC adapter, registry) | Domain use cases and cells |
 | `kerpa generate server` (Worker entry) | `src/api.ts` extensions (use cases, auth) |
 | `@kerpa/client` (config, routed sessions, table calls, live updates) | `src/app/rpc.ts` routes + `api` object |
+| `@kerpa/auth` (better-auth RPC adapter) | `src/api.ts` `auth()` getter + frontend session |
 | `@kerpa/core` / content-mapper (templates, elements, pages) | `.template.html` + element classes |
 | `kerpa shell` (workerd.capnp, asset worker) | `kerpa.config.ts` |
 

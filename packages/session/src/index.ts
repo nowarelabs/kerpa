@@ -9,6 +9,7 @@
 
 export { Directory } from "./Directory.js";
 export { LocalStorageVault } from "./LocalStorageVault.js";
+export { CookieVault } from "./CookieVault.js";
 export { MemoryVault } from "./MemoryVault.js";
 export { SessionClock } from "./SessionClock.js";
 export { SessionError } from "./SessionError.js";

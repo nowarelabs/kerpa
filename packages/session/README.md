@@ -121,7 +121,7 @@ local expiry for the remaining time. A test can replace `clock` with a recording
 | `SessionClock`   | Time and timer seam.                             |
 | `Directory`      | One normalized row set carried with the session. |
 | `SessionError`   | Stable failure code.                             |
-| `SessionVault`   | `MemoryVault`, `LocalStorageVault`.              |
+| `SessionVault`   | `MemoryVault`, `LocalStorageVault`, `CookieVault`. |
 
 Types: `SessionData`, `SignInResult`, `SessionGateway`, `SessionVault`,
 `DirectoryOptions`.

@@ -22,6 +22,7 @@ const template: Record<string, string> = {
         generate: "kerpa generate",
       },
       dependencies: {
+        "@kerpa/auth": "link:../packages/auth",
         "@kerpa/backend": "link:../packages/backend",
         "@kerpa/client": "link:../packages/client",
         "@kerpa/core": "link:../packages/core",
@@ -86,6 +87,20 @@ const template: Record<string, string> = {
 
   "src/env.d.ts": `declare global { namespace Cloudflare { interface Env {} } interface Env extends Cloudflare.Env {} } export {};
 
+`,
+
+  "src/api.ts": `import { GeneratedApi } from "./api.generated.ts";
+import { AuthRpc, createAuth } from "@kerpa/auth";
+
+export class Api extends GeneratedApi {
+  readonly #auth: AuthRpc;
+  constructor(db: unknown) {
+    super(db as never);
+    const { auth, AuthRpc: Rpc } = createAuth({});
+    this.#auth = new Rpc(auth);
+  }
+  auth() { return this.#auth; }
+}
 `,
 
   "src/services/database.ts": `// Implement for your runtime. See @kerpa/backend (D1SqlClient, Database)

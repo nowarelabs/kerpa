@@ -88,6 +88,7 @@ mutations, `@kerpa/session` and `@kerpa/access` decide what the user may do, and
 | [`@kerpa/queue`](packages/queue/README.md)     | Serializable mutation queue with idempotency, backoff, offline gating and dead letters.                                                               |
 | [`@kerpa/session`](packages/session/README.md) | Session lifecycle, persisted sign-in, directory hydration and expiry.                                                                                 |
 | [`@kerpa/access`](packages/access/README.md)   | Action catalog, role grants, approval thresholds and route/view guards.                                                                               |
+| [`@kerpa/auth`](packages/auth/README.md)       | better-auth wrapped as a Kerpa RPC adapter: sign-up, sign-in, sessions, pluggable adapters.                                                           |
 | [`@kerpa/rpc`](packages/rpc/README.md)         | Lazy RPC session, envelope decoding, typed calls, cancellation and reconnect.                                                                         |
 | [`@kerpa/client`](packages/client/README.md)   | Browser conventions: config discovery, routed RPC sessions, table calls and live element updates.                                                     |
 | [`@kerpa/dataset`](packages/dataset/README.md) | Scoped read model: one document per store, hydrated once, replaced on demand, with change events.                                                     |
@@ -98,6 +99,7 @@ mutations, `@kerpa/session` and `@kerpa/access` decide what the user may do, and
 | Package                                        | Role                                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [`@kerpa/backend`](packages/backend/README.md) | Results, database access, table metadata, SQL planners, executors and service bases. |
+| [`@kerpa/auth`](packages/auth/README.md)       | better-auth wrapped as a Kerpa RPC adapter: sign-up, sign-in, sessions.              |
 | [`@kerpa/sync`](packages/sync/README.md)       | Outbox, cursor, ack window, archival, rescue sweep and the alarm-driven sync cell.   |
 
 ### Data and code generation
@@ -165,6 +167,7 @@ for it:
 | Package                                                                                                                        | May depend on                                  |
 | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | `@kerpa/content-mapper`, `@kerpa/schema`, `@kerpa/access`, `@kerpa/queue`, `@kerpa/session`, `@kerpa/format`, `@kerpa/dataset` | nothing internal                               |
+| `@kerpa/auth`                                                                             | `backend`                                      |
 | `@kerpa/core`                                                                                                                  | `content-mapper`                               |
 | `@kerpa/store`, `@kerpa/rpc`                                                                                                   | `core`                                         |
 | `@kerpa/client`                                                                                                                | `core`, `rpc`                                  |

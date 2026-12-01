@@ -1,0 +1,31 @@
+{
+  "name": "@kerpa/auth",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kerpa auth backend: better-auth wrapped as a Kerpa RPC adapter.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kerpa/backend": "workspace:*",
+    "better-auth": "^1.4.10",
+    "capnweb": "0.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
