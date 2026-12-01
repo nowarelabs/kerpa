@@ -38,6 +38,8 @@ export interface KerpaDirectory {
 
 export type AuthInstance = ReturnType<typeof betterAuth>;
 
+export { d1Adapter, memoryAdapter, drizzleAdapter } from "./adapters.js";
+
 export class AuthRpc extends RpcTarget {
   readonly #auth: AuthInstance;
 

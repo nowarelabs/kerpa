@@ -45,7 +45,8 @@ export class ApiEmitter extends Emitter {
       )
       .join("\n\n");
 
-    const content = `${this.banner("The generated table facade. Extend it in api.ts; never edit it.")}import type { Database } from "${this.config.backendImport}";
+    const content = `${this.banner("The generated table facade. Extend it in api.ts; never edit it.")}import { RpcTarget } from "capnweb";
+import type { Database } from "${this.config.backendImport}";
 ${imports.length > 0 ? `${imports}\n` : ""}
 /**
  * One getter per table, each backed by its own RPC adapter.
@@ -53,10 +54,11 @@ ${imports.length > 0 ? `${imports}\n` : ""}
  * The private database is kept so a project subclass can pass it to a use case
  * or cell without threading it through again.
  */
-export class GeneratedApi {
+export class GeneratedApi extends RpcTarget {
   readonly #db: Database;
 ${fields.length > 0 ? `${fields}\n` : ""}
   constructor(db: Database) {
+    super();
     this.#db = db;
 ${init.length > 0 ? `${init}\n` : ""}  }
 

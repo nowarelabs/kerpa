@@ -34,6 +34,8 @@ export class RpcEmitter extends Emitter {
     ].sort();
     const typeImport = `import type { ${typeNames.join(", ")} } from "${this.config.backendImport}";`;
 
+const transportImport = `import { RpcTarget } from "capnweb";`;
+
     const imports = TableOperations.supported(this.shape)
       .map(
         ({ operation, file }) =>
@@ -76,22 +78,23 @@ export class RpcEmitter extends Emitter {
   }`);
     }
 
-    const content = `${this.banner(`Transport-neutral RPC adapter for ${this.shape.table.name}.`)}${typeImport}
+    const content = `${this.banner(`RPC adapter for ${this.shape.table.name}.`)}${transportImport}
+${typeImport}
 ${typeModule}
 
 ${imports}
 
 /**
- * ${this.shape.prefix} over any transport.
+ * ${this.shape.prefix} RPC adapter.
  *
- * This class imports no transport module. A project can extend its transport
- * base (for example \`RpcTarget\`) and delegate here, or expose the instance
- * through \`@kerpa/core\`'s transport handles.
+ * Extends \`RpcTarget\` so it can be exposed directly over Cap'n Web. For a
+ * different transport, subclass and override the base.
  */
-export class ${this.shape.prefix}Rpc {
+export class ${this.shape.prefix}Rpc extends RpcTarget {
   readonly #db: Database;
 
   constructor(db: Database) {
+    super();
     this.#db = db;
   }
 
