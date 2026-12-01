@@ -1,0 +1,23 @@
+{
+  "name": "@kerpa/format",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Currency, number, date and text formatting shared by Kerpa clients.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

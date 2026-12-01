@@ -89,6 +89,9 @@ mutations, `@kerpa/session` and `@kerpa/access` decide what the user may do, and
 | [`@kerpa/session`](packages/session/README.md) | Session lifecycle, persisted sign-in, directory hydration and expiry.                                                                                 |
 | [`@kerpa/access`](packages/access/README.md)   | Action catalog, role grants, approval thresholds and route/view guards.                                                                               |
 | [`@kerpa/rpc`](packages/rpc/README.md)         | Lazy RPC session, envelope decoding, typed calls, cancellation and reconnect.                                                                         |
+| [`@kerpa/client`](packages/client/README.md)   | Browser conventions: config discovery, routed RPC sessions, table calls and live element updates.                                                     |
+| [`@kerpa/dataset`](packages/dataset/README.md) | Scoped read model: one document per store, hydrated once, replaced on demand, with change events.                                                     |
+| [`@kerpa/format`](packages/format/README.md)   | Currency, number, date and text formatting shared by every Kerpa client.                                                                              |
 
 ### Server runtime
 
@@ -159,19 +162,21 @@ what the application's rows mean.
 Dependencies point one way. Each package may import only the packages listed
 for it:
 
-| Package                                                                                     | May depend on                                  |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| `@kerpa/content-mapper`, `@kerpa/schema`, `@kerpa/access`, `@kerpa/queue`, `@kerpa/session` | nothing internal                               |
-| `@kerpa/core`                                                                               | `content-mapper`                               |
-| `@kerpa/store`, `@kerpa/rpc`                                                                | `core`                                         |
-| `@kerpa/backend`                                                                            | `schema`                                       |
-| `@kerpa/sql-mapper`, `@kerpa/generate`                                                      | `schema`                                       |
-| `@kerpa/sync`                                                                               | `backend`                                      |
-| `@kerpa/testing`                                                                            | `core`, `content-mapper`                       |
-| `@kerpa/cli`                                                                                | everything above, plus `desktop` and `typedoc` |
+| Package                                                                                                                        | May depend on                                  |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `@kerpa/content-mapper`, `@kerpa/schema`, `@kerpa/access`, `@kerpa/queue`, `@kerpa/session`, `@kerpa/format`, `@kerpa/dataset` | nothing internal                               |
+| `@kerpa/core`                                                                                                                  | `content-mapper`                               |
+| `@kerpa/store`, `@kerpa/rpc`                                                                                                   | `core`                                         |
+| `@kerpa/client`                                                                                                                | `core`, `rpc`                                  |
+| `@kerpa/backend`                                                                                                               | `schema`                                       |
+| `@kerpa/sql-mapper`, `@kerpa/generate`                                                                                         | `schema`                                       |
+| `@kerpa/sync`                                                                                                                  | `backend`                                      |
+| `@kerpa/testing`                                                                                                               | `core`, `content-mapper`                       |
+| `@kerpa/cli`                                                                                                                   | everything above, plus `desktop` and `typedoc` |
 
 Browser-safe runtime packages (`core`, `store`, `queue`, `session`, `access`,
-`rpc`, and `sync`) never import Node.js built-ins or a DOM implementation.
+`rpc`, `client`, `dataset`, `format`, and `sync`) never import Node.js built-ins
+or a DOM implementation.
 `backend` targets SQLite runtimes such as Node.js, workerd, or browsers.
 Filesystem parsing and orchestration belong to `generate`, `schema` utilities,
 `sql-mapper`, `content-mapper`, `cli`, `desktop`, and `typedoc`; the mapper

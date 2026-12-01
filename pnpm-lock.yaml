@@ -125,6 +125,22 @@ importers:
         specifier: 'catalog:'
         version: 7.1.0-beta
 
+  packages/client:
+    dependencies:
+      '@kerpa/core':
+        specifier: workspace:*
+        version: link:../core
+      '@kerpa/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@24.19.4)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
   packages/content-mapper:
     dependencies:
       linkedom:
@@ -146,6 +162,15 @@ importers:
         specifier: 'catalog:'
         version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
 
+  packages/dataset:
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@24.19.4)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
   packages/desktop:
     devDependencies:
       '@types/node':
@@ -157,6 +182,15 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.2.0(@types/node@22.10.2)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
+
+  packages/format:
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.2.0(@types/node@24.19.4)(@vitest/ui@5.0.4)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@7.1.0-beta)(yaml@2.9.1)
 
   packages/generate:
     dependencies:

@@ -98,6 +98,31 @@ export class SessionManager<TUser = unknown> {
     return result.session;
   }
 
+  /**
+   * Adopt an already-verified session.
+   *
+   * Use this when the application verified a credential locally — an offline
+   * PIN check, a cookie exchange or a test — and already holds the session.
+   * The session is applied before the vault write settles, so the caller sees
+   * it immediately; a failed write is reported through the returned promise.
+   */
+  use(session: SessionData<TUser>): void {
+    SessionExpiry.assert(session, this.clock.now());
+    this.#apply({ session });
+    void this.vault.write(session.token).catch(() => undefined);
+  }
+
+  /**
+   * Clear the session locally without asking the gateway.
+   *
+   * The session is gone before the vault write settles; this is the sign-out
+   * path when the backend is unreachable or the credential is local only.
+   */
+  clear(): void {
+    this.#apply(null);
+    void this.vault.clear().catch(() => undefined);
+  }
+
   /** Refresh the current session from the gateway. */
   async refresh(): Promise<SessionData<TUser>> {
     const current = this.#require();

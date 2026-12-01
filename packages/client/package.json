@@ -1,0 +1,27 @@
+{
+  "name": "@kerpa/client",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser client conventions: config discovery, routed RPC sessions, table calls and live element updates.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "vp test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@kerpa/core": "workspace:*",
+    "@kerpa/rpc": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

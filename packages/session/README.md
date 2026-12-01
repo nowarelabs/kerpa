@@ -76,6 +76,22 @@ Restore semantics are deliberate:
 
 `stop()` cancels the expiry timer without changing the session.
 
+## Local adoption
+
+Not every credential round-trips to the backend. A till verifies a PIN against
+a loaded directory, a cookie exchange completes in the page, and a test already
+holds the session it wants. `use()` adopts that verified session; `clear()`
+drops it locally when the backend is unreachable or the credential was local
+only.
+
+```ts
+sessions.use(verifiedSession); // applies now, persists the token in the background
+sessions.clear(); // applies null now, clears the vault in the background
+```
+
+Both are synchronous by design: the caller has already decided, so the UI must
+not wait for storage.
+
 ## Expiry
 
 `SessionExpiry` is arithmetic over `expiresAt`:
