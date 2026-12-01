@@ -140,6 +140,27 @@ export function scanSql(source: string): SqlScan {
       }
       tokens.push({ kind: "placeholder", value: name, start, end: offset });
       output.push("?");
+      // Skip reylo-style type casts: :param::int, :param::text, :param::nullable(text),
+      // :param::json('...'), :param::real, etc. These are type hints, not SQL.
+      if (source[offset] === ":" && source[offset + 1] === ":") {
+        offset += 2;
+        // consume the type name
+        while (offset < source.length && isSqlNamePart(source[offset]!)) offset += 1;
+        // consume optional parenthesized argument: ::nullable(text), ::json('...')
+        if (offset < source.length && source[offset] === "(") {
+          let depth = 0;
+          while (offset < source.length) {
+            if (source[offset] === "(") depth += 1;
+            else if (source[offset] === ")") {
+              depth -= 1;
+              offset += 1;
+              if (depth === 0) break;
+              continue;
+            }
+            offset += 1;
+          }
+        }
+      }
       continue;
     }
 
