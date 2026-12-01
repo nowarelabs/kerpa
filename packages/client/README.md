@@ -14,7 +14,7 @@ import {
   ConfigSource,
   PathRouter,
   RoutedSession,
-  TableClient,
+  RemoteRecords,
 } from "@kerpa/client";
 import { RpcClient } from "@kerpa/rpc";
 import { newWebSocketRpcSession } from "capnweb";
@@ -29,7 +29,7 @@ const sessions = new ConfigSessionFactory(
 );
 
 const rpc = new RpcClient({ sessions });
-const tables = new TableClient(rpc);
+const tables = new RemoteRecords(rpc);
 
 await tables.query("products", { storeId });
 ```
@@ -42,6 +42,6 @@ await tables.query("products", { storeId });
 | `ConfigSessionFactory`, `SessionConnector`       | Turn a backend URL into one session                        |
 | `PathRouter`, `PathHandler`                      | Map a dotted path to one call on the root                  |
 | `RoutedSession`, `DisposableRoot`                | Adapt a socket root to `RpcSession`                        |
-| `TableClient`, `ClientInvoker`                   | The conventional query/create/update/upsert/delete surface |
+| `RemoteRecords`, `ClientInvoker`                   | The conventional query/create/update/upsert/delete surface |
 | `liveUpdates`, `LiveSource`                      | Queue an element update when a source changes              |
 | `togglePanel`, `revealDetailPanel`, `PanelState` | Center/side panel visibility                               |

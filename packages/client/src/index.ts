@@ -12,6 +12,6 @@ export { ConfigSource, type AppConfig } from "./ConfigSource.js";
 export { ConfigSessionFactory, type SessionConnector } from "./ConfigSessionFactory.js";
 export { PathRouter, type PathHandler } from "./PathRouter.js";
 export { RoutedSession, type DisposableRoot } from "./RoutedSession.js";
-export { TableClient, type ClientInvoker } from "./TableClient.js";
+export { RemoteRecords, type ClientInvoker } from "./RemoteRecords.js";
 export { liveUpdates, type LiveSource } from "./liveUpdates.js";
 export { togglePanel, revealDetailPanel, type PanelState } from "./Panels.js";

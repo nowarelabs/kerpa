@@ -114,7 +114,7 @@ export async function databaseFor(_env: unknown): Promise<Database> {
 
   "src/app/_removed": ``, // placeholder
   "src/app/rpc.ts": `import { newWebSocketRpcSession } from "capnweb";
-import { ConfigSource, ConfigSessionFactory, PathRouter, RoutedSession, TableClient } from "@kerpa/client";
+import { ConfigSource, ConfigSessionFactory, PathRouter, RoutedSession, RemoteRecords } from "@kerpa/client";
 import { RpcClient } from "@kerpa/rpc";
 
 interface RootApi { todos(): { query(i?: unknown): Promise<unknown>; create(i: unknown): Promise<unknown>; update(i: { id: string; patch: unknown }): Promise<unknown>; delete(i: { id: string }): Promise<unknown> }; }
@@ -129,7 +129,7 @@ const sessions = new ConfigSessionFactory(new ConfigSource(), (url) => {
   return new RoutedSession(root, routes as unknown as PathRouter<Root>);
 });
 export const rpc = new RpcClient({ sessions });
-export const tables = new TableClient(rpc);
+export const tables = new RemoteRecords(rpc);
 export const api = {
   todos: {
     list: () => tables.query<Todo>("todos", {}),

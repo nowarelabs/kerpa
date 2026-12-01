@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 
-import { PathRouter, TableClient } from "../src/index.ts";
+import { PathRouter, RemoteRecords } from "../src/index.ts";
 
 test("routes a dotted path to one root call", () => {
   const router = new PathRouter<{ value: number }>()
@@ -16,7 +16,7 @@ test("routes a dotted path to one root call", () => {
 
 test("table operations use the conventional service envelope", async () => {
   const calls: { path: string; input: unknown }[] = [];
-  const tables = new TableClient({
+  const tables = new RemoteRecords({
     call: async <T>(path: string, input?: unknown) => {
       calls.push({ path, input });
       if ((input as { operation?: string }).operation === "query") {

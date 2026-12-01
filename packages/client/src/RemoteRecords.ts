@@ -22,7 +22,7 @@ interface Page<T> {
   rows: T[];
 }
 
-export class TableClient {
+export class RemoteRecords {
   readonly #invoker: ClientInvoker;
   readonly #prefix: string;
 
