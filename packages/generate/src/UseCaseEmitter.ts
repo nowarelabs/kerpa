@@ -48,14 +48,17 @@ export class ${prefix}UseCase extends UseCase {
 }
 `;
 
-    const adapter = `import type { Database, Result } from "${this.config.backendImport}";
+    const adapter = `import { RpcTarget } from "capnweb";
+
+import type { Database, Result } from "${this.config.backendImport}";
 import { ${prefix}UseCase } from "${Paths.relativeSpecifier(rpc, useCaseFile)}";
 
-/** Transport-neutral adapter for ${prefix}UseCase. */
-export class ${prefix}Rpc {
+/** RPC adapter for ${prefix}UseCase. Extends \`RpcTarget\` so it can be exposed directly. */
+export class ${prefix}Rpc extends RpcTarget {
   readonly #useCase: ${prefix}UseCase;
 
   constructor(db: Database) {
+    super();
     this.#useCase = new ${prefix}UseCase(db);
   }
 

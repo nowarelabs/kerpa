@@ -10,6 +10,7 @@ import {
 import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
+import { discoverQueries } from "../query-source.js";
 import { loadSchema } from "../schema-source.js";
 
 const checkArg = {
@@ -41,6 +42,7 @@ export class GenerateCommand extends BaseCommand {
 
   readonly subcommands = [
     new GenerateTableCommand(),
+    new GenerateUseCasesCommand(),
     new GenerateUseCaseCommand(),
     new GenerateCellCommand(),
     new GenerateServerCommand(),
@@ -79,6 +81,21 @@ class GenerateTableCommand extends BaseCommand {
 
     const config = await projectConfig(context, args);
     await applyFiles(context, ProjectBuilder.table(config, table), args);
+  }
+}
+
+class GenerateUseCasesCommand extends BaseCommand {
+  readonly description = "Generate use cases for every typed SQL query.";
+
+  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "usecases";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.queryUseCases(config), args);
   }
 }
 
@@ -158,8 +175,9 @@ async function projectConfig(context: ProjectContext, args: CommandArgs): Promis
   const committed = await loadSchema(context, file.schema, {
     json: typeof args.schema === "string" && args.schema !== "" ? args.schema : undefined,
   });
+  const queries = await discoverQueries(context, file);
 
-  return { ...file.generate, schema: committed.schema };
+  return { ...file.generate, schema: committed.schema, queries };
 }
 
 async function applyFiles(

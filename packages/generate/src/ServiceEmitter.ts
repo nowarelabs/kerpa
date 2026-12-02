@@ -47,13 +47,14 @@ export class ServiceEmitter extends Emitter {
     );
     const backend = this.config.backendImport;
     const tableImport = `import { table, type ${this.shape.newRowType}, type ${this.shape.patchType}, type ${this.shape.rowType} } from "./table.ts";`;
+    const createImport = `import { table, type ${this.shape.newRowType}, type ${this.shape.rowType} } from "./table.ts";`;
     const header = this.banner(`The ${operation} operation for ${this.shape.table.name}.`);
 
     switch (operation) {
       case "create":
         return `${header}import { ProblemFactory, Results, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
-${tableImport}
+${createImport}
 
 export class ${this.shape.prefix}CreateService extends TableService {
   protected async handle(input: ${this.shape.newRowType}): Promise<Result<${this.shape.rowType}>> {

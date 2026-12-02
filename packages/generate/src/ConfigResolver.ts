@@ -19,6 +19,7 @@ export class ConfigResolver {
     plannerFile: "src/db/planner.generated.ts",
     normalisersFile: "src/db/normalisers.ts",
     servicesDir: "src/services",
+    queriesDir: "src/db/queries",
     rpcDir: "src/rpcs",
     useCasesDir: "src/use_cases",
     cellsDir: "src/cells",
@@ -62,6 +63,7 @@ export class ConfigResolver {
       include: config.include,
       exclude: config.exclude ?? [],
       header: config.header,
+      queries: config.queries ?? [],
     };
   }
 

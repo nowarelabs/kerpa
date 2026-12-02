@@ -6,13 +6,14 @@
 
 import { Emitter } from "./Emitter.js";
 import { Paths } from "./Paths.js";
-import type { GeneratedFile, ResolvedConfig } from "./types.js";
+import type { GeneratedFile, QueryDescriptor, ResolvedConfig } from "./types.js";
 import type { TableShape } from "./TableShape.js";
 
 export class ApiEmitter extends Emitter {
   constructor(
     config: ResolvedConfig,
     private readonly shapes: TableShape[],
+    private readonly queries: readonly QueryDescriptor[] = config.queries,
   ) {
     super(config);
   }
@@ -45,9 +46,34 @@ export class ApiEmitter extends Emitter {
       )
       .join("\n\n");
 
+    const queryGetter = this.queries.length > 0 && active.some((shape) => shape.getter === "queries");
+    if (queryGetter) {
+      throw new Error('The table getter "queries" collides with the generated query use cases.');
+    }
+    const queryUseCasesFile = Paths.join(this.config.layout.useCasesDir, "queries.generated.ts");
+    const queryImport =
+      this.queries.length > 0
+        ? `import { GeneratedQueries } from "${Paths.relativeSpecifier(
+            this.config.layout.apiFile,
+            queryUseCasesFile,
+          )}";`
+        : "";
+    const queryField = this.queries.length > 0 ? "  readonly #queries: GeneratedQueries;\n" : "";
+    const queryInit =
+      this.queries.length > 0 ? "    this.#queries = new GeneratedQueries(db);\n" : "";
+    const queryAccessor =
+      this.queries.length > 0
+        ? `  /** Auto-generated use cases, one method per typed SQL query. */
+  get queries(): GeneratedQueries {
+    return this.#queries;
+  }
+
+`
+        : "";
+
     const content = `${this.banner("The generated table facade. Extend it in api.ts; never edit it.")}import { RpcTarget } from "capnweb";
 import type { Database } from "${this.config.backendImport}";
-${imports.length > 0 ? `${imports}\n` : ""}
+${imports.length > 0 ? `${imports}\n` : ""}${queryImport.length > 0 ? `${queryImport}\n` : ""}
 /**
  * One getter per table, each backed by its own RPC adapter.
  *
@@ -56,17 +82,17 @@ ${imports.length > 0 ? `${imports}\n` : ""}
  */
 export class GeneratedApi extends RpcTarget {
   readonly #db: Database;
-${fields.length > 0 ? `${fields}\n` : ""}
+${fields.length > 0 ? `${fields}\n` : ""}${queryField}
   constructor(db: Database) {
     super();
     this.#db = db;
-${init.length > 0 ? `${init}\n` : ""}  }
+${init.length > 0 ? `${init}\n` : ""}${queryInit}  }
 
   /** The database, for a subclass that adds use-case or cell getters. */
   protected get db(): Database {
     return this.#db;
   }
-${getters.length > 0 ? `\n${getters}\n` : ""}}
+${getters.length > 0 ? `\n${getters}\n` : ""}${queryAccessor.length > 0 ? `\n${queryAccessor}` : ""}}
 `;
 
     return [{ path: this.config.layout.apiFile, content }];

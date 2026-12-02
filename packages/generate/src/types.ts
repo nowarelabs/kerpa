@@ -20,6 +20,8 @@ export interface ProjectLayout {
   normalisersFile: string;
   /** One directory per table. */
   servicesDir: string;
+  /** Typed `.sql` queries discovered by `kerpa generate`. */
+  queriesDir: string;
   /** One transport-neutral RPC adapter per table. */
   rpcDir: string;
   useCasesDir: string;
@@ -35,6 +37,22 @@ export interface ProjectLayout {
   clientIndexFile: string;
   /** The Worker entry that serves the RPC API. Created once, never overwritten. */
   serverEntryFile: string;
+}
+
+
+/**
+ * One typed `.sql` query discovered by the CLI.
+ *
+ * `file` is project-relative and POSIX. `typeName` is the name
+ * `@kerpa/sql-mapper` gave the declarations (`MutationsSaleInsert`, ...), so
+ * generated use cases import the same `*Params`/`*Row` types the project sees.
+ */
+export interface QueryDescriptor {
+  file: string;
+  typeName: string;
+  cardinality: "many" | "one" | "maybeOne" | "exec";
+  /** Names the query binds, in first-appearance order. */
+  params: readonly string[];
 }
 
 export interface GenerateConfig {
@@ -68,6 +86,8 @@ export interface GenerateConfig {
   exclude?: string[];
   /** Replaces the generated-file header banner. */
   header?: string;
+  /** Typed queries to wrap in generated use cases. */
+  queries?: QueryDescriptor[];
 }
 
 export interface ResolvedConfig {
@@ -83,6 +103,7 @@ export interface ResolvedConfig {
   include?: string[];
   exclude: string[];
   header?: string;
+  queries: QueryDescriptor[];
 }
 
 /** A file the generator proposes. Paths are project-relative and POSIX. */

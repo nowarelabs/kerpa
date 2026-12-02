@@ -25,6 +25,7 @@ export { NormaliserInference } from "./NormaliserInference.js";
 export { NormalisersEmitter } from "./NormalisersEmitter.js";
 export { Paths } from "./Paths.js";
 export { PlannerEmitter } from "./PlannerEmitter.js";
+export { QueryUseCasesEmitter } from "./QueryUseCasesEmitter.js";
 export { ProjectBuilder } from "./ProjectBuilder.js";
 export { RegistryEmitter } from "./RegistryEmitter.js";
 export { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
@@ -46,5 +47,6 @@ export type {
   GeneratedFile,
   GeneratedStrategy,
   ProjectLayout,
+  QueryDescriptor,
   ResolvedConfig,
 } from "./types.js";

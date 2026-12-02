@@ -15,6 +15,7 @@ import { ConfigResolver } from "./ConfigResolver.js";
 import { GenerateError } from "./GenerateError.js";
 import { NormalisersEmitter } from "./NormalisersEmitter.js";
 import { PlannerEmitter } from "./PlannerEmitter.js";
+import { QueryUseCasesEmitter } from "./QueryUseCasesEmitter.js";
 import { RegistryEmitter } from "./RegistryEmitter.js";
 import { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
 import { RelationsEmitter } from "./RelationsEmitter.js";
@@ -41,6 +42,7 @@ export class ProjectBuilder {
       ...shapes.flatMap((shape) => ProjectBuilder.vertical(config, shape)),
       ...new RegistryEmitter(config, shapes).emit(),
       ...new RegistryIndexEmitter(config).emit(),
+      ...new QueryUseCasesEmitter(config).emit(),
       ...new ApiEmitter(config, shapes).emit(),
       ...new ApiIndexEmitter(config).emit(),
       ...new ClientEmitter(config, shapes).emit(),
@@ -67,6 +69,11 @@ export class ProjectBuilder {
   /** The scaffold for a use case and its transport-neutral adapter. */
   static useCase(input: GenerateConfig, name: string): GeneratedFile[] {
     return ProjectBuilder.finalise(new UseCaseEmitter(ConfigResolver.resolve(input), name).emit());
+  }
+
+  /** Generated use cases for every typed query in the project. */
+  static queryUseCases(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new QueryUseCasesEmitter(ConfigResolver.resolve(input)).emit());
   }
 
   /** The scaffold for a scheduling or transport cell. */

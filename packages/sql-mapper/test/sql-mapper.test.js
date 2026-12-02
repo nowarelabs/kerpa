@@ -896,3 +896,24 @@ test("loads a configured database in read-only mode", async () => {
     schema.close();
   }
 });
+
+test("accepts Reylo-style casts after named parameters and strips them from the prepared SQL", async () => {
+  const root = project({ "src/db/migrations/0001_users.sql": USERS });
+  await withSchema(root, async (schema) => {
+    const query = await SqlFile.parse(
+      `SELECT id, name FROM users
+       WHERE id = :id::int
+         AND name = :name::text
+         AND age > :min::nullable(int)
+         AND data = :payload::json('{"kind":"blob"}');`,
+      { fileName: join(root, "src/db/queries/cast-user.sql"), schema },
+    );
+
+    assert.deepEqual(query.diagnostics, []);
+    assert.deepEqual(query.paramNames, ["id", "name", "min", "payload"]);
+    assert.match(query.preparedSql, /id = \?/);
+    assert.doesNotMatch(query.preparedSql, /::/);
+    assert.doesNotMatch(query.preparedSql, /nullable/);
+    assert.doesNotMatch(query.preparedSql, /json\(/);
+  });
+});
