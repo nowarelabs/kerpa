@@ -25,6 +25,8 @@ export { NormaliserInference } from "./NormaliserInference.js";
 export { NormalisersEmitter } from "./NormalisersEmitter.js";
 export { Paths } from "./Paths.js";
 export { PlannerEmitter } from "./PlannerEmitter.js";
+export { QueryPolicyEmitter } from "./QueryPolicyEmitter.js";
+export { QueryRpcEmitter } from "./QueryRpcEmitter.js";
 export { QueryUseCasesEmitter } from "./QueryUseCasesEmitter.js";
 export { ProjectBuilder } from "./ProjectBuilder.js";
 export { RegistryEmitter } from "./RegistryEmitter.js";

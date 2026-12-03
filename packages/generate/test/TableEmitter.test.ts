@@ -20,7 +20,7 @@ import { TableEmitter } from "../src/TableEmitter.js";
 import { TableShape } from "../src/TableShape.js";
 
 const { stripTypeScriptTypes } = nodeModule as unknown as {
-  stripTypeScriptTypes(source: string, options: { mode: "transform" }): string;
+  stripTypeScriptTypes(source: string, options: { mode: "strip" }): string;
 };
 
 function column(
@@ -158,7 +158,7 @@ describe("TableEmitter", () => {
     } as unknown as Database;
 
     const classSource = source.slice(source.indexOf("export class")).replace(/^export\s+/, "");
-    const output = stripTypeScriptTypes(classSource, { mode: "transform" });
+    const output = stripTypeScriptTypes(classSource, { mode: "strip" });
     const Service = new Function(
       "Results",
       "RowDecoder",

@@ -25,6 +25,8 @@ export interface ProjectLayout {
   /** One transport-neutral RPC adapter per table. */
   rpcDir: string;
   useCasesDir: string;
+  /** Created-once validators and mappers, one file per typed query. */
+  queryPolicyDir: string;
   cellsDir: string;
   /** The generated registry and its stable project-owned entry point. */
   registryFile: string;
@@ -38,7 +40,6 @@ export interface ProjectLayout {
   /** The Worker entry that serves the RPC API. Created once, never overwritten. */
   serverEntryFile: string;
 }
-
 
 /**
  * One typed `.sql` query discovered by the CLI.

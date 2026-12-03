@@ -34,7 +34,7 @@ export class RpcEmitter extends Emitter {
     ].sort();
     const typeImport = `import type { ${typeNames.join(", ")} } from "${this.config.backendImport}";`;
 
-const transportImport = `import { RpcTarget } from "capnweb";`;
+    const transportImport = `import { RpcTarget } from "capnweb";`;
 
     const imports = TableOperations.supported(this.shape)
       .map(

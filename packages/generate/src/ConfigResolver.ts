@@ -22,6 +22,7 @@ export class ConfigResolver {
     queriesDir: "src/db/queries",
     rpcDir: "src/rpcs",
     useCasesDir: "src/use_cases",
+    queryPolicyDir: "src/use_cases/queries",
     cellsDir: "src/cells",
     registryFile: "src/services/registry.generated.ts",
     registryIndexFile: "src/services/registry.ts",

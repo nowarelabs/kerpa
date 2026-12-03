@@ -140,7 +140,7 @@ export function scanSql(source: string): SqlScan {
       }
       tokens.push({ kind: "placeholder", value: name, start, end: offset });
       output.push("?");
-      // Skip reylo-style type casts: :param::int, :param::text, :param::nullable(text),
+      // Skip parameter type casts: :param::int, :param::text, :param::nullable(text),
       // :param::json('...'), :param::real, etc. These are type hints, not SQL.
       if (source[offset] === ":" && source[offset + 1] === ":") {
         offset += 2;

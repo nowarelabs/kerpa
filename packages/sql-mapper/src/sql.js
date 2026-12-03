@@ -59,17 +59,17 @@ export function rewriteParameters(sql, tokens) {
   for (const token of tokens) {
     if (token.type !== "parameter") continue;
     output += sql.slice(cursor, token.start) + "?";
-    cursor = skipReyloCast(sql, token.end);
+    cursor = skipParameterCast(sql, token.end);
   }
   return output + sql.slice(cursor);
 }
 
 /**
- * Drops a Reylo-style parameter cast (`:id::int`, `:name::text`,
+ * Drops a parameter cast (`:id::int`, `:name::text`,
  * `:nick::nullable(text)`, `:payload::json('...')`) from the prepared SQL.
  * The cast is a type hint for the content mapper, never valid SQLite.
  */
-function skipReyloCast(sql, offset) {
+function skipParameterCast(sql, offset) {
   if (sql[offset] !== ":" || sql[offset + 1] !== ":") return offset;
   let cursor = offset + 2;
   while (cursor < sql.length && /[A-Za-z0-9_$]/.test(sql[cursor])) cursor += 1;

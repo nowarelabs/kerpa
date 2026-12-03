@@ -46,25 +46,25 @@ export class ApiEmitter extends Emitter {
       )
       .join("\n\n");
 
-    const queryGetter = this.queries.length > 0 && active.some((shape) => shape.getter === "queries");
+    const queryGetter =
+      this.queries.length > 0 && active.some((shape) => shape.getter === "queries");
     if (queryGetter) {
       throw new Error('The table getter "queries" collides with the generated query use cases.');
     }
-    const queryUseCasesFile = Paths.join(this.config.layout.useCasesDir, "queries.generated.ts");
+    const queryRpcFile = Paths.join(this.config.layout.rpcDir, "queries.generated.ts");
     const queryImport =
       this.queries.length > 0
-        ? `import { GeneratedQueries } from "${Paths.relativeSpecifier(
+        ? `import { QueriesRpc } from "${Paths.relativeSpecifier(
             this.config.layout.apiFile,
-            queryUseCasesFile,
+            queryRpcFile,
           )}";`
         : "";
-    const queryField = this.queries.length > 0 ? "  readonly #queries: GeneratedQueries;\n" : "";
-    const queryInit =
-      this.queries.length > 0 ? "    this.#queries = new GeneratedQueries(db);\n" : "";
+    const queryField = this.queries.length > 0 ? "  readonly #queries: QueriesRpc;\n" : "";
+    const queryInit = this.queries.length > 0 ? "    this.#queries = new QueriesRpc(db);\n" : "";
     const queryAccessor =
       this.queries.length > 0
-        ? `  /** Auto-generated use cases, one method per typed SQL query. */
-  get queries(): GeneratedQueries {
+        ? `  /** Auto-generated query capability, one method per typed SQL query. */
+  get queries(): QueriesRpc {
     return this.#queries;
   }
 

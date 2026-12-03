@@ -64,6 +64,44 @@ the registry, the API facade or the client. `ProjectBuilder.useCase` and
 A table with a single-column primary key gets full CRUD; a composite key gets
 query and find-by only; a table without a primary key gets metadata only.
 
+## Typed SQL queries
+
+Pass the queries discovered from `.sql` files as `queries`:
+
+```ts
+ProjectBuilder.build({
+  schema,
+  queries: [
+    {
+      file: "src/db/queries/revenue.sql",
+      typeName: "Revenue",
+      cardinality: "many",
+      params: ["store_id"],
+    },
+  ],
+});
+```
+
+The generator emits three files (plus one created-once policy per query):
+
+- `src/use_cases/queries.generated.ts` — `GeneratedQueries extends UseCase`,
+  one transport-neutral method per query;
+- `src/rpcs/queries.generated.ts` — `QueriesRpc extends RpcTarget`, the same
+  methods delegating to `GeneratedQueries`;
+- `src/use_cases/queries/<query>.ts` — a created-once `Validator` and `Mapper`
+  pair per query. The use case validates the caller's input, maps it onto the
+  statement's parameter names, then runs the query.
+
+The policy input defaults to the query's SQL parameter type, so a query works
+as soon as it is generated. Fill the validator and mapper in when the wire
+shape differs from the SQL shape (for example, a camelCase UI contract onto
+snake_case columns). Rerunning the generator never overwrites a policy file.
+
+`GeneratedApi` exposes the RPC adapter as `get queries()`, so a typed query is
+callable over Cap'n Web without a hand-written use case or adapter. Use
+`ProjectBuilder.queryUseCases` when a project only wants the query capability
+without the rest of the project.
+
 ## Typed client
 
 `ProjectBuilder.build` also emits `src/client.generated.ts` and a create-once

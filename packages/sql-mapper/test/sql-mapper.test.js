@@ -897,7 +897,7 @@ test("loads a configured database in read-only mode", async () => {
   }
 });
 
-test("accepts Reylo-style casts after named parameters and strips them from the prepared SQL", async () => {
+test("accepts parameter casts after named parameters and strips them from the prepared SQL", async () => {
   const root = project({ "src/db/migrations/0001_users.sql": USERS });
   await withSchema(root, async (schema) => {
     const query = await SqlFile.parse(
