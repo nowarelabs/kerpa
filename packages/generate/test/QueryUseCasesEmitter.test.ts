@@ -122,7 +122,17 @@ describe("generated query use cases", () => {
     );
     expect(file?.content).toContain("return this.#queries.revenueByDay(input);");
     expect(file?.content).toContain(
-      "maintenance(input: MaintenanceInput = {}): Promise<Result<RunResult>>",
+      "syncCursorFor(input: SyncCursorForInput): Promise<Result<SyncCursorForRow | null>>",
     );
+  });
+
+  it("keeps mutations and exec statements off the transport", () => {
+    const config = ConfigResolver.resolve({ schema, queries });
+    const [file] = new QueryRpcEmitter(config).emit();
+
+    expect(file?.content).not.toContain("mutationsSaleInsert");
+    expect(file?.content).not.toContain("maintenance");
+    expect(file?.content).not.toContain("MutationsSaleInsertInput");
+    expect(file?.content).not.toContain("RunResult");
   });
 });

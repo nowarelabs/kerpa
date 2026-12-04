@@ -11,7 +11,7 @@
 
 import { Paths } from "./Paths.js";
 import { Emitter } from "./Emitter.js";
-import { queryEntries, queryResultType, type QueryEntry } from "./QueryEntries.js";
+import { exposedQueryEntries, queryResultType, type QueryEntry } from "./QueryEntries.js";
 import type { GeneratedFile, QueryDescriptor, ResolvedConfig } from "./types.js";
 
 export class QueryRpcEmitter extends Emitter {
@@ -27,9 +27,8 @@ export class QueryRpcEmitter extends Emitter {
 
     const file = Paths.join(this.config.layout.rpcDir, "queries.generated.ts");
     const useCasesFile = Paths.join(this.config.layout.useCasesDir, "queries.generated.ts");
-    const entries = queryEntries(this.queries);
+    const entries = exposedQueryEntries(this.queries);
     const backend = this.config.backendImport;
-    const hasExec = entries.some((entry) => entry.descriptor.cardinality === "exec");
 
     const rowImports = entries
       .map(
@@ -50,7 +49,7 @@ export class QueryRpcEmitter extends Emitter {
     const content = `${this.banner(
       "RPC adapter for the project's typed SQL query use cases.",
     )}import { RpcTarget } from "capnweb";
-import type { Database, Result${hasExec ? ", RunResult" : ""} } from "${backend}";
+import type { Database, Result } from "${backend}";
 ${rowImports}
 ${inputImports}
 import { GeneratedQueries } from "${Paths.relativeSpecifier(file, useCasesFile)}";

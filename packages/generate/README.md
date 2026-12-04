@@ -86,8 +86,9 @@ The generator emits three files (plus one created-once policy per query):
 
 - `src/use_cases/queries.generated.ts` — `GeneratedQueries extends UseCase`,
   one transport-neutral method per query;
-- `src/rpcs/queries.generated.ts` — `QueriesRpc extends RpcTarget`, the same
-  methods delegating to `GeneratedQueries`;
+- `src/rpcs/queries.generated.ts` — `QueriesRpc extends RpcTarget`, delegating
+  the readable methods to `GeneratedQueries`. Mutations and `exec` statements
+  stay off the transport so a client cannot bypass a use case's policy;
 - `src/use_cases/queries/<query>.ts` — a created-once `Validator` and `Mapper`
   pair per query. The use case validates the caller's input, maps it onto the
   statement's parameter names, then runs the query.

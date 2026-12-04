@@ -57,6 +57,23 @@ export function queryEntries(queries: readonly QueryDescriptor[]): QueryEntry[] 
     });
 }
 
+/**
+ * The entries a transport may expose.
+ *
+ * `GeneratedQueries` is the full, transport-neutral set: an application use
+ * case can call a mutation through it exactly as it would call `db.query`.
+ * `QueriesRpc` is different — it is reachable by any client — so mutations and
+ * `exec` statements stay off it. They run through a use case that applies its
+ * policy first, never through a generated pass-through method.
+ */
+export function exposedQueryEntries(queries: readonly QueryDescriptor[]): QueryEntry[] {
+  return queryEntries(queries).filter(
+    (entry) =>
+      entry.descriptor.cardinality !== "exec" &&
+      !entry.descriptor.file.split("/").includes("mutations"),
+  );
+}
+
 /** The TypeScript value a query's cardinality maps to inside `Result<T>`. */
 export function queryResultType(
   cardinality: QueryDescriptor["cardinality"],
