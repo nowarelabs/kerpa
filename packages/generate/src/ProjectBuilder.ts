@@ -8,6 +8,8 @@ import type { TableSchema } from "@kerpa/schema";
 
 import { ApiEmitter } from "./ApiEmitter.js";
 import { ApiIndexEmitter } from "./ApiIndexEmitter.js";
+import { CapabilityRpcEmitter } from "./CapabilityRpcEmitter.js";
+import { CapabilityUseCasesEmitter } from "./CapabilityUseCasesEmitter.js";
 import { CellEmitter } from "./CellEmitter.js";
 import { ClientEmitter } from "./ClientEmitter.js";
 import { ClientIndexEmitter } from "./ClientIndexEmitter.js";
@@ -43,10 +45,12 @@ export class ProjectBuilder {
       ...new NormalisersEmitter(config).emit(),
       ...shapes.flatMap((shape) => ProjectBuilder.vertical(config, shape)),
       ...new RegistryEmitter(config, shapes).emit(),
-      ...new RegistryIndexEmitter(config).emit(),
+      ...(config.emitRegistryIndex ? new RegistryIndexEmitter(config).emit() : []),
       ...new QueryPolicyEmitter(config).emit(),
       ...new QueryUseCasesEmitter(config).emit(),
       ...new QueryRpcEmitter(config).emit(),
+      ...new CapabilityUseCasesEmitter(config).emit(),
+      ...new CapabilityRpcEmitter(config).emit(),
       ...new ApiEmitter(config, shapes).emit(),
       ...new ApiIndexEmitter(config).emit(),
       ...new ClientEmitter(config, shapes).emit(),
@@ -83,6 +87,16 @@ export class ProjectBuilder {
       ...new QueryPolicyEmitter(config).emit(),
       ...new QueryUseCasesEmitter(config).emit(),
       ...new QueryRpcEmitter(config).emit(),
+    ]);
+  }
+
+  /** Generated capability use cases and their transport adapters. */
+  static capabilityUseCases(input: GenerateConfig): GeneratedFile[] {
+    const config = ConfigResolver.resolve(input);
+
+    return ProjectBuilder.finalise([
+      ...new CapabilityUseCasesEmitter(config).emit(),
+      ...new CapabilityRpcEmitter(config).emit(),
     ]);
   }
 

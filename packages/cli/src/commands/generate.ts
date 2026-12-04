@@ -43,6 +43,7 @@ export class GenerateCommand extends BaseCommand {
   readonly subcommands = [
     new GenerateTableCommand(),
     new GenerateUseCasesCommand(),
+    new GenerateCapabilitiesCommand(),
     new GenerateUseCaseCommand(),
     new GenerateCellCommand(),
     new GenerateServerCommand(),
@@ -96,6 +97,21 @@ class GenerateUseCasesCommand extends BaseCommand {
   async run(context: ProjectContext, args: CommandArgs) {
     const config = await projectConfig(context, args);
     await applyFiles(context, ProjectBuilder.queryUseCases(config), args);
+  }
+}
+
+class GenerateCapabilitiesCommand extends BaseCommand {
+  readonly description = "Generate capability use cases and their RPC adapters.";
+
+  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "capabilities";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.capabilityUseCases(config), args);
   }
 }
 

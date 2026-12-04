@@ -6,10 +6,22 @@
 // Durable Object exports without fighting the generator.
 
 import { Emitter } from "./Emitter.js";
+import { Paths } from "./Paths.js";
 import type { GeneratedFile, ResolvedConfig } from "./types.js";
 
 export class ServerEmitter extends Emitter {
   emit(): GeneratedFile[] {
+    const runtime = this.config.capabilityRuntime;
+    const runtimeImport =
+      runtime === undefined
+        ? ""
+        : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(
+            this.config.layout.serverEntryFile,
+            runtime.module,
+          )}";\n`;
+    const apiArguments =
+      runtime === undefined ? "new Api(db)" : `new Api(db, env as unknown as ${runtime.name})`;
+
     const content = `// The Worker entry: serves the RPC API over Cap'n Web.
 //
 // \`databaseFor\` lives in \`./services/database.ts\`. Implement it for your
@@ -23,7 +35,7 @@ import { newWorkersRpcResponse } from "capnweb";
 import { env } from "cloudflare:workers";
 
 import { Api } from "./api.ts";
-import { databaseFor } from "./services/database.ts";
+${runtimeImport}import { databaseFor } from "./services/database.ts";
 
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -35,7 +47,7 @@ export default {
 
     const db = await databaseFor(env);
     try {
-      return await newWorkersRpcResponse(request, new Api(db));
+      return await newWorkersRpcResponse(request, ${apiArguments});
     } finally {
       db.close();
     }

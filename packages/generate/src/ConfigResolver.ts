@@ -63,8 +63,11 @@ export class ConfigResolver {
       types: config.types ?? {},
       include: config.include,
       exclude: config.exclude ?? [],
+      emitRegistryIndex: config.emitRegistryIndex ?? true,
       header: config.header,
       queries: config.queries ?? [],
+      capabilities: config.capabilities ?? [],
+      capabilityRuntime: config.capabilityRuntime,
     };
   }
 

@@ -4,9 +4,15 @@
 // private database is kept so a project subclass can hand it to a use case or
 // cell without threading it through again.
 
+import { capabilityEntries, type CapabilityEntry } from "./CapabilityEntries.js";
 import { Emitter } from "./Emitter.js";
 import { Paths } from "./Paths.js";
-import type { GeneratedFile, QueryDescriptor, ResolvedConfig } from "./types.js";
+import type {
+  CapabilityDescriptor,
+  GeneratedFile,
+  QueryDescriptor,
+  ResolvedConfig,
+} from "./types.js";
 import type { TableShape } from "./TableShape.js";
 
 export class ApiEmitter extends Emitter {
@@ -14,6 +20,7 @@ export class ApiEmitter extends Emitter {
     config: ResolvedConfig,
     private readonly shapes: TableShape[],
     private readonly queries: readonly QueryDescriptor[] = config.queries,
+    private readonly capabilities: readonly CapabilityDescriptor[] = config.capabilities,
   ) {
     super(config);
   }
@@ -21,6 +28,8 @@ export class ApiEmitter extends Emitter {
   emit(): GeneratedFile[] {
     const active = this.shapes.filter((shape) => shape.supportsQuery);
     this.assertUniqueGetters(active, "API");
+    const capabilityEntriesList = capabilityEntries(this.capabilities);
+    this.assertCapabilityGetters(active, capabilityEntriesList);
 
     const imports = active
       .map(
@@ -71,30 +80,102 @@ export class ApiEmitter extends Emitter {
 `
         : "";
 
+    const runtime = this.config.capabilityRuntime;
+    const capabilityRpcFile = Paths.join(this.config.layout.rpcDir, "capabilities.generated.ts");
+    const capabilityImport =
+      capabilityEntriesList.length > 0
+        ? capabilityEntriesList
+            .map(
+              (entry) =>
+                `import { ${entry.rpcClass} } from "${Paths.relativeSpecifier(
+                  this.config.layout.apiFile,
+                  capabilityRpcFile,
+                )}";`,
+            )
+            .join("\n")
+        : "";
+    const runtimeImport =
+      runtime === undefined
+        ? ""
+        : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(
+            this.config.layout.apiFile,
+            runtime.module,
+          )}";\n`;
+    const capabilityFields = capabilityEntriesList
+      .map((entry) => `  readonly #${entry.getter}: ${entry.rpcClass};`)
+      .join("\n");
+    const capabilityInit = capabilityEntriesList
+      .map(
+        (entry) =>
+          `    this.#${entry.getter} = new ${entry.rpcClass}(${runtime === undefined ? "db" : "db, runtime"});`,
+      )
+      .join("\n");
+    const capabilityGetters = capabilityEntriesList
+      .map(
+        (entry) => `  get ${entry.getter}(): ${entry.rpcClass} {
+    return this.#${entry.getter};
+  }`,
+      )
+      .join("\n\n");
+    const constructorParameters =
+      capabilityEntriesList.length > 0 && runtime !== undefined
+        ? `db: Database, runtime: ${runtime.name}`
+        : "db: Database";
+    const importsAll = [imports, queryImport, capabilityImport]
+      .filter((line) => line.length > 0)
+      .join("\n");
+    const fieldsAll = [fields, queryField, capabilityFields]
+      .filter((line) => line.length > 0)
+      .join("\n");
+    const initAll = [init, queryInit, capabilityInit]
+      .filter((line) => line.length > 0)
+      .join("\n");
+    const gettersAll = [getters, queryAccessor.trimEnd(), capabilityGetters]
+      .filter((line) => line.length > 0)
+      .join("\n\n");
+
     const content = `${this.banner("The generated table facade. Extend it in api.ts; never edit it.")}import { RpcTarget } from "capnweb";
 import type { Database } from "${this.config.backendImport}";
-${imports.length > 0 ? `${imports}\n` : ""}${queryImport.length > 0 ? `${queryImport}\n` : ""}
+${runtimeImport}${importsAll.length > 0 ? `${importsAll}\n` : ""}
 /**
- * One getter per table, each backed by its own RPC adapter.
+ * One getter per table and capability, each backed by its own RPC adapter.
  *
  * The private database is kept so a project subclass can pass it to a use case
  * or cell without threading it through again.
  */
 export class GeneratedApi extends RpcTarget {
   readonly #db: Database;
-${fields.length > 0 ? `${fields}\n` : ""}${queryField}
-  constructor(db: Database) {
+${fieldsAll.length > 0 ? `${fieldsAll}\n` : ""}
+  constructor(${constructorParameters}) {
     super();
     this.#db = db;
-${init.length > 0 ? `${init}\n` : ""}${queryInit}  }
+${initAll.length > 0 ? `${initAll}\n` : ""}  }
 
   /** The database, for a subclass that adds use-case or cell getters. */
   protected get db(): Database {
     return this.#db;
   }
-${getters.length > 0 ? `\n${getters}\n` : ""}${queryAccessor.length > 0 ? `\n${queryAccessor}` : ""}}
+${gettersAll.length > 0 ? `\n${gettersAll}\n` : ""}}
 `;
 
     return [{ path: this.config.layout.apiFile, content }];
+  }
+
+  private assertCapabilityGetters(
+    shapes: readonly TableShape[],
+    capabilities: readonly CapabilityEntry[],
+  ): void {
+    const getters = new Set(shapes.map((shape) => shape.getter));
+    if (this.queries.length > 0) getters.add("queries");
+    getters.add("db");
+
+    for (const capability of capabilities) {
+      if (getters.has(capability.getter)) {
+        throw new Error(
+          `The capability getter "${capability.getter}" collides with a table, query or reserved API member.`,
+        );
+      }
+      getters.add(capability.getter);
+    }
   }
 }

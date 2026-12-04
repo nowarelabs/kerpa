@@ -12,6 +12,9 @@
 export { ApiEmitter } from "./ApiEmitter.js";
 export { ApiIndexEmitter } from "./ApiIndexEmitter.js";
 export { Banner } from "./Banner.js";
+export { capabilityEntries } from "./CapabilityEntries.js";
+export { CapabilityRpcEmitter } from "./CapabilityRpcEmitter.js";
+export { CapabilityUseCasesEmitter } from "./CapabilityUseCasesEmitter.js";
 export { CellEmitter } from "./CellEmitter.js";
 export { ClientEmitter } from "./ClientEmitter.js";
 export { ClientIndexEmitter } from "./ClientIndexEmitter.js";
@@ -43,6 +46,9 @@ export { UseCaseEmitter } from "./UseCaseEmitter.js";
 export type {
   ApplyOptions,
   ApplyResult,
+  CapabilityDescriptor,
+  CapabilityMethod,
+  CapabilityTypeRef,
   FileReport,
   FileStatus,
   GenerateConfig,

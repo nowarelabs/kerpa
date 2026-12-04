@@ -56,6 +56,37 @@ export interface QueryDescriptor {
   params: readonly string[];
 }
 
+/** A TypeScript type exported by a project-relative module. */
+export interface CapabilityTypeRef {
+  /** Project-relative module, POSIX. */
+  module: string;
+  /** Exported type name. */
+  name: string;
+}
+
+/** One method a capability exposes on its generated use case and RPC adapter. */
+export interface CapabilityMethod {
+  /** Method name, e.g. `decide`. */
+  method: string;
+  /** Exported domain function that owns policy, validation and SQL. */
+  operation: string;
+  /** Parameter names. Defaults to a single `input`. */
+  args?: string[];
+  /** The data inside `Result<T>`. */
+  resultType: CapabilityTypeRef;
+}
+
+/** A project capability the generator should wire without a handwritten use case. */
+export interface CapabilityDescriptor {
+  /** PascalCase base name, `SaleCreate` -> `SaleCreateUseCase` / `SaleCreateRpc`. */
+  name: string;
+  /** The `GeneratedApi` getter. Defaults to camelCase `name`. */
+  getter?: string;
+  /** Project-relative module exporting the operations. */
+  module: string;
+  methods: CapabilityMethod[];
+}
+
 export interface GenerateConfig {
   /** The canonical schema that produced these files. */
   schema: Schema;
@@ -67,6 +98,16 @@ export interface GenerateConfig {
    * Empty by default, so a call is `"products.create"`.
    */
   clientPrefix?: string;
+  /**
+   * Project capabilities to wire as generated use cases and RPC adapters.
+   * Domain modules own policy, validation and SQL.
+   */
+  capabilities?: CapabilityDescriptor[];
+  /**
+   * The runtime value generated capability use cases receive (for example a
+   * Worker `env` and a cell locator). Omit for database-only capabilities.
+   */
+  capabilityRuntime?: CapabilityTypeRef;
   /**
    * Tags the application registers in `normalisers.ts`. Inference never emits
    * a tag outside this set, so generated metadata cannot name an unregistered
@@ -85,6 +126,12 @@ export interface GenerateConfig {
   include?: string[];
   /** Tables that never get generated modules. */
   exclude?: string[];
+  /**
+   * Emit the project-owned `registry.ts` re-export. Defaults to `true`; a
+   * project that imports `registry.generated.ts` directly can turn it off so
+   * `src/services` holds only generated files.
+   */
+  emitRegistryIndex?: boolean;
   /** Replaces the generated-file header banner. */
   header?: string;
   /** Typed queries to wrap in generated use cases. */
@@ -103,8 +150,11 @@ export interface ResolvedConfig {
   types: Record<string, Record<string, string>>;
   include?: string[];
   exclude: string[];
+  emitRegistryIndex: boolean;
   header?: string;
   queries: QueryDescriptor[];
+  capabilities: CapabilityDescriptor[];
+  capabilityRuntime?: CapabilityTypeRef;
 }
 
 /** A file the generator proposes. Paths are project-relative and POSIX. */
