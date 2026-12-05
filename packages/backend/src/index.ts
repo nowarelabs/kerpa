@@ -62,3 +62,21 @@ export { WriteGate } from "./WriteGate.js";
 export { CellBase, type CellContext } from "./CellBase.js";
 export { TableService } from "./TableService.js";
 export { UseCase } from "./UseCase.js";
+
+export {
+  createHttpDatabase,
+  HttpSqlClient,
+  HttpSqlEndpoint,
+  HttpSqlStatement,
+  type DbService,
+  type HttpSqlEndpointOptions,
+  type HttpSqlService,
+} from "./HttpSqlClient.js";
+export {
+  bindQuery,
+  firstRow,
+  serialiseSqlParam,
+  type BoundStatement,
+  type JsonSqlValue,
+} from "./SqlParams.js";
+export { SqlDatabase, type ProblemSource } from "./SqlDatabase.js";

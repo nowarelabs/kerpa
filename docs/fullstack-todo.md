@@ -39,8 +39,7 @@ Then generate the canonical schema and the table vertical:
 
 ```bash
 kerpa db schema          # writes src/db/schema.json
-kerpa generate            # services/todos/*, rpcs/todos.ts, api.generated.ts, client.generated.ts
-kerpa generate server     # src/index.ts (Worker entry; created once)
+kerpa generate            # services/todos/*, rpcs/todos.ts, api.generated.ts, client.generated.ts, src/index.ts
 ```
 
 `kerpa generate` never overwrites `src/api.ts`, `src/client.ts` or `src/index.ts`,
@@ -133,7 +132,7 @@ Kerpa defaults to a secure posture even for local-first apps:
 |---|---|
 | `@kerpa/backend` (Database, TableService, Result, ProblemFactory) | `databaseFor()` for your runtime |
 | `kerpa generate table` (services, RPC adapter, registry) | Domain use cases and cells |
-| `kerpa generate server` (Worker entry) | `src/api.ts` extensions (use cases, auth) |
+| `kerpa generate` (Worker entry) | `src/api.ts` extensions (use cases, auth) |
 | `@kerpa/client` (config, routed sessions, table calls, live updates) | `src/app/rpc.ts` routes + `api` object |
 | `@kerpa/auth` (better-auth RPC adapter) | `src/api.ts` `auth()` getter + frontend session |
 | `@kerpa/core` / content-mapper (templates, elements, pages) | `.template.html` + element classes |
@@ -154,4 +153,4 @@ The remaining work to make Kerpa fully self-contained for full-stack apps:
 
 Until those land, the supported workflow is the one this document follows:
 scaffold with `kerpa create`, implement `databaseFor`, then `kerpa db schema`,
-`kerpa generate`, `kerpa generate server`, and `kerpa dev`.
+`kerpa generate`, and `kerpa dev`.

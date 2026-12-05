@@ -4,15 +4,13 @@
 // transport cannot send an array or a plain object, so those become JSON text;
 // that is the contract a schema column typed as JSON expects.
 
+import { QueryBinder, type Cardinality, type SqlQuery } from "./SqlQuery.js";
 import {
-  QueryBinder,
-  type Cardinality,
   type InValue,
   type ResultSet,
   type RowObject,
-  type SqlQuery,
   type SqlValue,
-} from "@kerpa/backend";
+} from "./SqlTypes.js";
 
 export type JsonSqlValue = InValue | readonly unknown[] | Record<string, unknown>;
 

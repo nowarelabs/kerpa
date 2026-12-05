@@ -6,20 +6,17 @@
 // binding. Everything else — results, problem mapping, the atomic `batch()` —
 // is the kernel's.
 
+import { Database as CoreDatabase } from "./Database.js";
+import { Guard } from "./Guard.js";
+import { Results } from "./Results.js";
+import { bindQuery } from "./SqlParams.js";
 import {
-  Database as CoreDatabase,
-  Guard,
-  Results,
   type Cardinality,
   type Materialize,
-  type ProblemDetails,
-  type ProblemInit,
-  type Result,
-  type SqlClient,
   type SqlQuery,
-} from "@kerpa/backend";
-
-import { bindQuery } from "./SqlParams.js";
+} from "./SqlQuery.js";
+import { type SqlClient } from "./SqlTypes.js";
+import { type ProblemDetails, type ProblemInit, type Result } from "./types.js";
 
 /** The slice of a `ProblemFactory` this wrapper needs. */
 export interface ProblemSource {

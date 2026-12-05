@@ -2,7 +2,7 @@
   "name": "@kerpa/database",
   "version": "0.1.0",
   "private": true,
-  "description": "Kerpa database transport: a SQL-over-HTTP SqlClient, the Cap'n Web service seam and parameter helpers.",
+  "description": "Kerpa database seam: the Cap'n Web adapter for generated table services.",
   "license": "UNLICENSED",
   "type": "module",
   "exports": {

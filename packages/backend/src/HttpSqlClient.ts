@@ -10,20 +10,19 @@
 // transaction and aborts the whole batch if any statement fails, which is the
 // only atomic primitive this transport offers.
 
+import { Guard } from "./Guard.js";
+import { Results } from "./Results.js";
+import { SqlDatabase, type ProblemSource } from "./SqlDatabase.js";
 import {
-  Guard,
-  Results,
   type Client,
   type InArgs,
   type InStatement,
-  type Result,
   type ResultSet,
   type Row,
   type RowValue,
   type SqlValue,
-} from "@kerpa/backend";
-
-import { SqlDatabase, type ProblemSource } from "./SqlDatabase.js";
+} from "./SqlTypes.js";
+import { type Result } from "./types.js";
 
 /** The subset of a workerd service binding this driver needs. */
 export interface HttpSqlService {
