@@ -81,6 +81,8 @@ export class ApiEmitter extends Emitter {
         : "";
 
     const runtime = this.config.capabilityRuntime;
+    const capabilityUsesRuntime =
+      runtime !== undefined && capabilityEntriesList.some((entry) => entry.usesRuntime);
     const capabilityRpcFile = Paths.join(this.config.layout.rpcDir, "capabilities.generated.ts");
     const capabilityImport =
       capabilityEntriesList.length > 0
@@ -94,20 +96,21 @@ export class ApiEmitter extends Emitter {
             )
             .join("\n")
         : "";
-    const runtimeImport =
-      runtime === undefined
-        ? ""
-        : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(
-            this.config.layout.apiFile,
-            runtime.module,
-          )}";\n`;
+    const runtimeImport = !capabilityUsesRuntime
+      ? ""
+      : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(
+          this.config.layout.apiFile,
+          runtime.module,
+        )}";\n`;
     const capabilityFields = capabilityEntriesList
       .map((entry) => `  readonly #${entry.getter}: ${entry.rpcClass};`)
       .join("\n");
     const capabilityInit = capabilityEntriesList
       .map(
         (entry) =>
-          `    this.#${entry.getter} = new ${entry.rpcClass}(${runtime === undefined ? "db" : "db, runtime"});`,
+          `    this.#${entry.getter} = new ${entry.rpcClass}(${
+            capabilityUsesRuntime && entry.usesRuntime ? "db, runtime" : "db"
+          });`,
       )
       .join("\n");
     const capabilityGetters = capabilityEntriesList
@@ -117,10 +120,9 @@ export class ApiEmitter extends Emitter {
   }`,
       )
       .join("\n\n");
-    const constructorParameters =
-      capabilityEntriesList.length > 0 && runtime !== undefined
-        ? `db: Database, runtime: ${runtime.name}`
-        : "db: Database";
+    const constructorParameters = capabilityUsesRuntime
+      ? `db: Database, runtime: ${runtime!.name}`
+      : "db: Database";
     const importsAll = [imports, queryImport, capabilityImport]
       .filter((line) => line.length > 0)
       .join("\n");

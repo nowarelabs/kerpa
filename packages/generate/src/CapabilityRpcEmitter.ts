@@ -38,7 +38,7 @@ export class CapabilityRpcEmitter extends Emitter {
       .join("\n");
 
     const runtimeImport =
-      runtime === undefined
+      runtime === undefined || !entries.some((entry) => entry.usesRuntime)
         ? ""
         : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(file, runtime.module)}";\n`;
 
@@ -58,17 +58,30 @@ ${classes}
   }
 
   private typeImports(file: string, entry: CapabilityEntry): string {
-    const module = Paths.relativeSpecifier(file, entry.descriptor.module);
-    const types = [...new Set(entry.methods.map((method) => method.descriptor.resultType.name))].sort();
-    if (types.length === 0) return "";
-    return `import type { ${types.join(", ")} } from "${module}";`;
+    const byModule = new Map<string, Set<string>>();
+    for (const method of entry.methods) {
+      const { module, name } = method.descriptor.resultType;
+      const names = byModule.get(module) ?? new Set<string>();
+      names.add(name);
+      byModule.set(module, names);
+    }
+    return [...byModule]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([module, names]) =>
+          `import type { ${[...names].sort().join(", ")} } from "${Paths.relativeSpecifier(file, module)}";`,
+      )
+      .join("\n");
   }
 
   private rpc(file: string, entry: CapabilityEntry): string {
     const runtime = this.config.capabilityRuntime;
     const runtimeType = runtime?.name ?? "unknown";
-    const constructorArgs = runtime === undefined ? "db: Database" : `db: Database, runtime: ${runtimeType}`;
-    const useCaseArgs = runtime === undefined ? "db" : "db, runtime";
+    const takesRuntime = runtime !== undefined && entry.usesRuntime;
+    const constructorArgs = takesRuntime
+      ? `db: Database, runtime: ${runtimeType}`
+      : "db: Database";
+    const useCaseArgs = takesRuntime ? "db, runtime" : "db";
 
     const methods = entry.methods
       .map((method) => {

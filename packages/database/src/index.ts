@@ -24,6 +24,6 @@ export {
   type JsonSqlValue,
 } from "./SqlParams.js";
 
-export { SqlDatabase } from "./SqlDatabase.js";
+export { SqlDatabase, type ProblemSource } from "./SqlDatabase.js";
 
 export { ServiceTarget } from "./ServiceTarget.js";

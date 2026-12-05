@@ -9,10 +9,11 @@
 import {
   Database as CoreDatabase,
   Guard,
-  ProblemFactory,
   Results,
   type Cardinality,
   type Materialize,
+  type ProblemDetails,
+  type ProblemInit,
   type Result,
   type SqlClient,
   type SqlQuery,
@@ -20,12 +21,17 @@ import {
 
 import { bindQuery } from "./SqlParams.js";
 
+/** The slice of a `ProblemFactory` this wrapper needs. */
+export interface ProblemSource {
+  problem(code: string, detail: string, init?: ProblemInit): ProblemDetails;
+}
+
 export class SqlDatabase extends CoreDatabase {
-  readonly #problems: ProblemFactory;
+  readonly #problems: ProblemSource;
 
   constructor(
     client: SqlClient,
-    problems: ProblemFactory = ProblemFactory.standard,
+    problems: ProblemSource,
     guard: Guard = Guard.standard,
   ) {
     super(client, guard);

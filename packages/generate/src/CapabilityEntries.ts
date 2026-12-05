@@ -17,6 +17,8 @@ export interface CapabilityEntry {
   rpcClass: string;
   /** The `GeneratedApi` getter. */
   getter: string;
+  /** True when at least one method consumes the project runtime. */
+  usesRuntime: boolean;
   methods: CapabilityMethodEntry[];
 }
 
@@ -56,6 +58,7 @@ export function capabilityEntries(
       useCaseClass: `${prefix}UseCase`,
       rpcClass: `${prefix}Rpc`,
       getter,
+      usesRuntime: methods.some((method) => method.descriptor.runtime === true),
       methods,
     };
   });

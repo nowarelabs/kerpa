@@ -12,15 +12,20 @@ import type { GeneratedFile, ResolvedConfig } from "./types.js";
 export class ServerEmitter extends Emitter {
   emit(): GeneratedFile[] {
     const runtime = this.config.capabilityRuntime;
-    const runtimeImport =
-      runtime === undefined
-        ? ""
-        : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(
-            this.config.layout.serverEntryFile,
-            runtime.module,
-          )}";\n`;
-    const apiArguments =
-      runtime === undefined ? "new Api(db)" : `new Api(db, env as unknown as ${runtime.name})`;
+    const usesRuntime =
+      runtime !== undefined &&
+      this.config.capabilities.some((capability) =>
+        capability.methods.some((method) => method.runtime === true),
+      );
+    const runtimeImport = !usesRuntime
+      ? ""
+      : `import type { ${runtime!.name} } from "${Paths.relativeSpecifier(
+          this.config.layout.serverEntryFile,
+          runtime!.module,
+        )}";\n`;
+    const apiArguments = usesRuntime
+      ? `new Api(db, env as unknown as ${runtime!.name})`
+      : "new Api(db)";
 
     const content = `// The Worker entry: serves the RPC API over Cap'n Web.
 //

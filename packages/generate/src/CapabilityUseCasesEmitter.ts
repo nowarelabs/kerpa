@@ -33,7 +33,7 @@ export class CapabilityUseCasesEmitter extends Emitter {
     const classes = entries.map((entry) => this.useCase(file, entry)).join("\n");
 
     const runtimeImport =
-      runtime === undefined
+      runtime === undefined || !entries.some((entry) => entry.usesRuntime)
         ? ""
         : `import type { ${runtime.name} } from "${Paths.relativeSpecifier(file, runtime.module)}";\n`;
 
@@ -50,20 +50,30 @@ ${classes}
 
   private imports(file: string, entry: CapabilityEntry): string {
     const operations = entry.methods.map((method) => method.descriptor.operation);
-    const types = [
-      ...new Set(entry.methods.map((method) => method.descriptor.resultType.name)),
-    ].sort();
     const module = Paths.relativeSpecifier(file, entry.descriptor.module);
     const lines = [`import { ${operations.join(", ")} } from "${module}";`];
-    if (types.length > 0) lines.push(`import type { ${types.join(", ")} } from "${module}";`);
+
+    const byModule = new Map<string, Set<string>>();
+    for (const method of entry.methods) {
+      const { module: typeModule, name } = method.descriptor.resultType;
+      const names = byModule.get(typeModule) ?? new Set<string>();
+      names.add(name);
+      byModule.set(typeModule, names);
+    }
+    for (const [typeModule, names] of [...byModule].sort(([a], [b]) => a.localeCompare(b))) {
+      lines.push(
+        `import type { ${[...names].sort().join(", ")} } from "${Paths.relativeSpecifier(file, typeModule)}";`,
+      );
+    }
     return lines.join("\n");
   }
 
   private useCase(file: string, entry: CapabilityEntry): string {
     const runtime = this.config.capabilityRuntime;
     const runtimeType = runtime?.name ?? "unknown";
+    const takesRuntime = runtime !== undefined && entry.usesRuntime;
     const constructor =
-      runtime === undefined
+      !takesRuntime
         ? `  constructor(db: Database) {
     super(db);
   }`
@@ -80,7 +90,7 @@ ${classes}
         const call = [
           "this.db",
           ...method.args,
-          ...(runtime === undefined ? [] : ["this.#runtime"]),
+          ...(takesRuntime && method.descriptor.runtime === true ? ["this.#runtime"] : []),
         ].join(", ");
         const result = method.descriptor.resultType.name;
         return `  ${method.descriptor.method}(${parameters}): Promise<Result<${result}>> {

@@ -12,7 +12,6 @@
 
 import {
   Guard,
-  ProblemFactory,
   Results,
   type Client,
   type InArgs,
@@ -24,7 +23,7 @@ import {
   type SqlValue,
 } from "@kerpa/backend";
 
-import { SqlDatabase } from "./SqlDatabase.js";
+import { SqlDatabase, type ProblemSource } from "./SqlDatabase.js";
 
 /** The subset of a workerd service binding this driver needs. */
 export interface HttpSqlService {
@@ -394,11 +393,11 @@ export class HttpSqlClient implements Client {
 export function createHttpDatabase(
   service: HttpSqlService,
   guard: Guard = Guard.standard,
-  options: HttpSqlEndpointOptions & { problems?: ProblemFactory } = {},
+  options: HttpSqlEndpointOptions & { problems: ProblemSource },
 ): SqlDatabase {
   return new SqlDatabase(
     new HttpSqlClient(new HttpSqlEndpoint(service, options), guard),
-    options.problems ?? ProblemFactory.standard,
+    options.problems,
     guard,
   );
 }

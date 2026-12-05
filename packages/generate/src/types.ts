@@ -72,6 +72,12 @@ export interface CapabilityMethod {
   operation: string;
   /** Parameter names. Defaults to a single `input`. */
   args?: string[];
+  /**
+   * Whether the domain operation also receives the configured capability
+   * runtime as its final argument. Defaults to `false`; set it for operations
+   * that reach a cell or another runtime binding.
+   */
+  runtime?: boolean;
   /** The data inside `Result<T>`. */
   resultType: CapabilityTypeRef;
 }
