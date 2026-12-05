@@ -25,6 +25,8 @@ export interface ProjectLayout {
   /** One transport-neutral RPC adapter per table. */
   rpcDir: string;
   useCasesDir: string;
+  /** Created-once capability use cases, one file per capability. */
+  capabilityUseCaseDir: string;
   /** Created-once validators and mappers, one file per typed query. */
   queryPolicyDir: string;
   cellsDir: string;

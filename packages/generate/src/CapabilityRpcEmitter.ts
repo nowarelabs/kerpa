@@ -7,6 +7,7 @@
 
 import { Paths } from "./Paths.js";
 import { Emitter } from "./Emitter.js";
+import { Naming } from "./Naming.js";
 import { capabilityEntries, type CapabilityEntry } from "./CapabilityEntries.js";
 import type { CapabilityDescriptor, GeneratedFile, ResolvedConfig } from "./types.js";
 
@@ -22,7 +23,6 @@ export class CapabilityRpcEmitter extends Emitter {
     if (this.capabilities.length === 0) return [];
 
     const file = Paths.join(this.config.layout.rpcDir, "capabilities.generated.ts");
-    const useCasesFile = Paths.join(this.config.layout.useCasesDir, "capabilities.generated.ts");
     const entries = capabilityEntries(this.capabilities);
     const runtime = this.config.capabilityRuntime;
 
@@ -32,7 +32,7 @@ export class CapabilityRpcEmitter extends Emitter {
         (entry) =>
           `import { ${entry.useCaseClass} } from "${Paths.relativeSpecifier(
             file,
-            useCasesFile,
+            this.useCaseFile(entry),
           )}";`,
       )
       .join("\n");
@@ -58,20 +58,20 @@ ${classes}
   }
 
   private typeImports(file: string, entry: CapabilityEntry): string {
-    const byModule = new Map<string, Set<string>>();
-    for (const method of entry.methods) {
-      const { module, name } = method.descriptor.resultType;
-      const names = byModule.get(module) ?? new Set<string>();
-      names.add(name);
-      byModule.set(module, names);
-    }
-    return [...byModule]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(
-        ([module, names]) =>
-          `import type { ${[...names].sort().join(", ")} } from "${Paths.relativeSpecifier(file, module)}";`,
-      )
-      .join("\n");
+    const types = [...new Set(entry.methods.map((method) => method.descriptor.resultType.name))].sort();
+    if (types.length === 0) return "";
+    return `import type { ${types.join(", ")} } from "${Paths.relativeSpecifier(
+      file,
+      this.useCaseFile(entry),
+    )}";`;
+  }
+
+  /** The created-once use case this adapter forwards to. */
+  private useCaseFile(entry: CapabilityEntry): string {
+    return Paths.join(
+      this.config.layout.capabilityUseCaseDir,
+      `${Naming.snake(entry.descriptor.name)}.ts`,
+    );
   }
 
   private rpc(file: string, entry: CapabilityEntry): string {
