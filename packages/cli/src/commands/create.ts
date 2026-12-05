@@ -213,7 +213,6 @@ export class CreateCommand extends BaseCommand {
     consola.info(`  cd ${name}`);
     consola.info("  kerpa db schema");
     consola.info("  kerpa generate");
-    consola.info("  kerpa generate server");
     consola.info("  kerpa dev");
   }
 }

@@ -42,11 +42,8 @@ export class GenerateCommand extends BaseCommand {
 
   readonly subcommands = [
     new GenerateTableCommand(),
-    new GenerateUseCasesCommand(),
-    new GenerateCapabilitiesCommand(),
     new GenerateUseCaseCommand(),
     new GenerateCellCommand(),
-    new GenerateServerCommand(),
   ];
 
   async run(context: ProjectContext, args: CommandArgs) {
@@ -85,36 +82,6 @@ class GenerateTableCommand extends BaseCommand {
   }
 }
 
-class GenerateUseCasesCommand extends BaseCommand {
-  readonly description = "Generate use cases for every typed SQL query.";
-
-  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
-
-  get name(): string {
-    return "usecases";
-  }
-
-  async run(context: ProjectContext, args: CommandArgs) {
-    const config = await projectConfig(context, args);
-    await applyFiles(context, ProjectBuilder.queryUseCases(config), args);
-  }
-}
-
-class GenerateCapabilitiesCommand extends BaseCommand {
-  readonly description = "Generate capability use cases and their RPC adapters.";
-
-  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
-
-  get name(): string {
-    return "capabilities";
-  }
-
-  async run(context: ProjectContext, args: CommandArgs) {
-    const config = await projectConfig(context, args);
-    await applyFiles(context, ProjectBuilder.capabilityUseCases(config), args);
-  }
-}
-
 class GenerateUseCaseCommand extends BaseCommand {
   readonly description = "Scaffold a use case and its adapter.";
 
@@ -134,24 +101,6 @@ class GenerateUseCaseCommand extends BaseCommand {
 
     const config = await projectConfig(context, args);
     await applyFiles(context, ProjectBuilder.useCase(config, name), args);
-  }
-}
-
-class GenerateServerCommand extends BaseCommand {
-  readonly description = "Scaffold the Worker entry that serves the RPC API.";
-
-  readonly args = {
-    "dry-run": dryRunArg,
-    schema: schemaArg,
-  };
-
-  get name(): string {
-    return "server";
-  }
-
-  async run(context: ProjectContext, args: CommandArgs) {
-    const config = await projectConfig(context, args);
-    await applyFiles(context, ProjectBuilder.server(config), args);
   }
 }
 
