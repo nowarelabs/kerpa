@@ -71,7 +71,7 @@ export const table: TableMeta = {
   databaseDefaults: ${this.stringList(this.shape.databaseDefaults)},
   generated: ${this.stringList(this.shape.generated)},
   writable: ${this.stringList(this.shape.writable)},
-  defaults: ${defaults},${normalisers}
+  defaults: ${defaults},${normalisers}${this.shape.scope === undefined ? "" : `\n  scope: ${JSON.stringify(this.shape.scope)},`}
 };
 
 export interface ${this.shape.rowType} {

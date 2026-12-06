@@ -43,7 +43,16 @@ export class GenerateCommand extends BaseCommand {
   readonly subcommands = [
     new GenerateTableCommand(),
     new GenerateUseCaseCommand(),
+    new GenerateMutationCommand(),
     new GenerateCellCommand(),
+    new GenerateValidationCommand(),
+    new GenerateDatasetCommand(),
+    new GenerateSyncCommand(),
+    new GenerateScreenCommand(),
+    new GenerateAdminCommand(),
+    new GenerateRouterCommand(),
+    new GenerateTestsCommand(),
+    new GenerateDeployCommand(),
   ];
 
   async run(context: ProjectContext, args: CommandArgs) {
@@ -123,6 +132,159 @@ class GenerateCellCommand extends BaseCommand {
 
     const config = await projectConfig(context, args);
     await applyFiles(context, ProjectBuilder.cell(config, name), args);
+  }
+}
+
+class GenerateMutationCommand extends BaseCommand {
+  readonly description = "Scaffold a mutation with an authorization hook.";
+
+  readonly args = {
+    name: nameArg,
+    "dry-run": dryRunArg,
+    schema: schemaArg,
+  };
+
+  get name(): string {
+    return "mutation";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const name = String(args.name ?? "");
+    if (name === "") throw new Error("Usage: kerpa generate mutation <name>");
+
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.mutation(config, name), args);
+  }
+}
+
+class GenerateValidationCommand extends BaseCommand {
+  readonly description = "Generate schema-derived validators.";
+
+  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "validation";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.validation(config), args);
+  }
+}
+
+class GenerateDatasetCommand extends BaseCommand {
+  readonly description = "Generate server read models and client loaders.";
+
+  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "dataset";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.datasets(config), args);
+  }
+}
+
+class GenerateSyncCommand extends BaseCommand {
+  readonly description = "Generate the outbox sync cell and tables.";
+
+  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "sync";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.sync(config), args);
+  }
+}
+
+class GenerateScreenCommand extends BaseCommand {
+  readonly description = "Scaffold a CRUD screen for one table.";
+
+  readonly args = {
+    table: {
+      type: "positional" as const,
+      description: "Table name.",
+      required: true,
+    },
+    "dry-run": dryRunArg,
+    schema: schemaArg,
+  };
+
+  get name(): string {
+    return "screen";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const table = String(args.table ?? "");
+    if (table === "") throw new Error("Usage: kerpa generate screen <table>");
+
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.screen(config, table), args);
+  }
+}
+
+class GenerateAdminCommand extends BaseCommand {
+  readonly description = "Scaffold a CRUD screen for every table.";
+
+  readonly args = { "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "admin";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.screens(config, true), args);
+  }
+}
+
+class GenerateRouterCommand extends BaseCommand {
+  readonly description = "Generate the client path router.";
+
+  readonly args = { check: checkArg, "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "router";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.router(config), args);
+  }
+}
+
+class GenerateTestsCommand extends BaseCommand {
+  readonly description = "Generate test scaffolds.";
+
+  readonly args = { "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "tests";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.tests(config), args);
+  }
+}
+
+class GenerateDeployCommand extends BaseCommand {
+  readonly description = "Generate deployment recipes.";
+
+  readonly args = { "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "deploy";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.deployment(config), args);
   }
 }
 

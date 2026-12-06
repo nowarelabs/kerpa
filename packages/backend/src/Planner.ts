@@ -13,6 +13,7 @@ import { PageWindow } from "./PageWindow.js";
 import { PlanStage } from "./PlanStage.js";
 import { QueryPlanner } from "./QueryPlanner.js";
 import { Results } from "./Results.js";
+import { Scopes, type Scope } from "./Scope.js";
 import { SqlIdentifier } from "./SqlIdentifier.js";
 import type { SqlValue } from "./SqlTypes.js";
 import { TableInput } from "./TableInput.js";
@@ -29,6 +30,8 @@ export class Planner extends PlanStage {
 
   readonly defaultLimit: number;
   readonly maxLimit: number;
+  /** When true, a scoped table cannot be queried without a scope. */
+  readonly requireScope: boolean;
 
   private readonly gate: WriteGate;
   private readonly defaults: GeneratedDefaults;
@@ -40,6 +43,7 @@ export class Planner extends PlanStage {
     const window = new PageWindow(options.defaultLimit, options.maxLimit);
     this.defaultLimit = window.defaultLimit;
     this.maxLimit = window.maxLimit;
+    this.requireScope = options.requireScope ?? false;
 
     this.gate = new WriteGate(options.blockedWrites ?? {});
     this.defaults = new GeneratedDefaults(
@@ -56,15 +60,21 @@ export class Planner extends PlanStage {
   }
 
   /** INSERT ... RETURNING *. */
-  insertPlan(meta: TableMeta, input: unknown): Result<Plan> {
+  insertPlan(meta: TableMeta, input: unknown, scope?: Scope | null): Result<Plan> {
     const writable = this.gate.assert(meta, "create");
     if (!writable.ok) return writable;
+
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
 
     const table = new TableInput(meta, this.problems);
     const object = table.object(input, "input");
     if (!object.ok) return object;
 
-    const { row } = this.defaults.fill(meta, object.value);
+    const scoped = Scopes.apply(object.value, resolved.value);
+    if (!scoped.ok) return scoped;
+
+    const { row } = this.defaults.fill(meta, scoped.value);
     const normalised = this.normaliser.row(meta, row);
     if (!normalised.ok) return normalised;
 
@@ -88,21 +98,28 @@ export class Planner extends PlanStage {
   }
 
   /** SELECT * by primary key. */
-  byPrimaryKeyPlan(meta: TableMeta, id: unknown): Result<Plan> {
+  byPrimaryKeyPlan(meta: TableMeta, id: unknown, scope?: Scope | null): Result<Plan> {
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
+
     const table = new TableInput(meta, this.problems);
     const value = table.key(id);
     if (!value.ok) return value;
 
+    const scoped = Scopes.clause(resolved.value);
     return Results.ok({
-      sql: `SELECT * FROM ${SqlIdentifier.quote(meta.name)} WHERE ${SqlIdentifier.quote(table.primaryKey)} = ?`,
-      args: [value.value],
+      sql: `SELECT * FROM ${SqlIdentifier.quote(meta.name)} WHERE ${SqlIdentifier.quote(table.primaryKey)} = ?${scoped.sql}`,
+      args: [value.value, ...scoped.args],
     });
   }
 
   /** UPDATE ... WHERE pk = ? RETURNING *. */
-  updatePlan(meta: TableMeta, id: unknown, patch: unknown): Result<Plan> {
+  updatePlan(meta: TableMeta, id: unknown, patch: unknown, scope?: Scope | null): Result<Plan> {
     const writable = this.gate.assert(meta, "update");
     if (!writable.ok) return writable;
+
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
 
     const table = new TableInput(meta, this.problems);
     const value = table.key(id);
@@ -124,27 +141,41 @@ export class Planner extends PlanStage {
       return this.reject("VALIDATION_ERROR", `${meta.name}: no columns to update.`);
     }
 
-    const normalised = this.normaliser.row(meta, patch as Record<string, unknown>);
+    const scoped = Scopes.apply(patch as Record<string, unknown>, resolved.value);
+    if (!scoped.ok) return scoped;
+
+    const normalised = this.normaliser.row(meta, scoped.value);
     if (!normalised.ok) return normalised;
 
+    const clause = Scopes.clause(resolved.value);
     return Results.ok({
       sql: `UPDATE ${SqlIdentifier.quote(meta.name)}
                SET ${keys.value.map((name) => `${SqlIdentifier.quote(name)} = ?`).join(", ")}
-             WHERE ${SqlIdentifier.quote(key)} = ? RETURNING *`,
-      args: [...keys.value.map((name) => normalised.value[name] as SqlValue), value.value],
+             WHERE ${SqlIdentifier.quote(key)} = ?${clause.sql} RETURNING *`,
+      args: [
+        ...keys.value.map((name) => normalised.value[name] as SqlValue),
+        value.value,
+        ...clause.args,
+      ],
     });
   }
 
   /** INSERT ... ON CONFLICT (pk) DO UPDATE ... RETURNING *. */
-  upsertPlan(meta: TableMeta, input: unknown): Result<Plan> {
+  upsertPlan(meta: TableMeta, input: unknown, scope?: Scope | null): Result<Plan> {
     const writable = this.gate.assert(meta, "upsert");
     if (!writable.ok) return writable;
+
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
 
     const table = new TableInput(meta, this.problems);
     const object = table.object(input, "input");
     if (!object.ok) return object;
 
-    const { row, generated } = this.defaults.fill(meta, object.value);
+    const scoped = Scopes.apply(object.value, resolved.value);
+    if (!scoped.ok) return scoped;
+
+    const { row, generated } = this.defaults.fill(meta, scoped.value);
     const normalised = this.normaliser.row(meta, row);
     if (!normalised.ok) return normalised;
 
@@ -179,22 +210,29 @@ export class Planner extends PlanStage {
   }
 
   /** DELETE by primary key. */
-  deletePlan(meta: TableMeta, id: unknown): Result<Plan> {
+  deletePlan(meta: TableMeta, id: unknown, scope?: Scope | null): Result<Plan> {
     const writable = this.gate.assert(meta, "delete");
     if (!writable.ok) return writable;
+
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
 
     const table = new TableInput(meta, this.problems);
     const value = table.key(id);
     if (!value.ok) return value;
 
+    const clause = Scopes.clause(resolved.value);
     return Results.ok({
-      sql: `DELETE FROM ${SqlIdentifier.quote(meta.name)} WHERE ${SqlIdentifier.quote(table.primaryKey)} = ?`,
-      args: [value.value],
+      sql: `DELETE FROM ${SqlIdentifier.quote(meta.name)} WHERE ${SqlIdentifier.quote(table.primaryKey)} = ?${clause.sql}`,
+      args: [value.value, ...clause.args],
     });
   }
 
   /** SELECT the first row matching one column. */
-  findByPlan(meta: TableMeta, input: unknown): Result<Plan> {
+  findByPlan(meta: TableMeta, input: unknown, scope?: Scope | null): Result<Plan> {
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
+
     const table = new TableInput(meta, this.problems);
     const object = table.object(input, "input");
     if (!object.ok) return object;
@@ -213,17 +251,24 @@ export class Planner extends PlanStage {
     if (!value.ok) return value;
 
     const match = value.value === null ? `${column.value} IS NULL` : `${column.value} = ?`;
+    const clause = Scopes.clause(resolved.value);
     return Results.ok({
       sql: `SELECT * FROM ${SqlIdentifier.quote(meta.name)}
-             WHERE ${match}
+             WHERE ${match}${clause.sql}
              ORDER BY ${SqlIdentifier.quote(table.primaryKey)}
              LIMIT 1`,
-      args: value.value === null ? [] : [value.value],
+      args: [...(value.value === null ? [] : [value.value]), ...clause.args],
     });
   }
 
   /** Count + page query for equality filters and a whitelisted ORDER BY. */
-  queryPlans<Row>(meta: TableMeta, input: QueryInput<Row> | null | undefined): Result<QueryPlans> {
-    return this.query.plan(meta, input);
+  queryPlans<Row>(
+    meta: TableMeta,
+    input: QueryInput<Row> | null | undefined,
+    scope?: Scope | null,
+  ): Result<QueryPlans> {
+    const resolved = Scopes.resolve(meta, scope, this.requireScope);
+    if (!resolved.ok) return resolved;
+    return this.query.plan(meta, input, resolved.value);
   }
 }

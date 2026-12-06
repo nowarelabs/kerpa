@@ -7,10 +7,25 @@
 // The base is deliberately not tied to an RPC framework. A generated adapter
 // can expose the same service over Cap'n Web or any other transport.
 
+import type { Database } from "./Database.js";
+import { Guard } from "./Guard.js";
 import { Guarded } from "./Guarded.js";
+import type { Scope } from "./Scope.js";
 import type { Result } from "./types.js";
 
 export abstract class TableService extends Guarded {
+  /**
+   * The tenant/store scope this call runs under. Generated services pass it to
+   * every planner call, so the scope is enforced in SQL rather than by a
+   * caller-side filter.
+   */
+  protected readonly scope?: Scope | null;
+
+  constructor(db: Database, scope?: Scope | null, guard: Guard = Guard.standard) {
+    super(db, guard);
+    this.scope = scope;
+  }
+
   protected abstract handle(input: unknown): Promise<Result<unknown>>;
 
   /** Never rejects. */

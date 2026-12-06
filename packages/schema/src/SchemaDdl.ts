@@ -31,40 +31,44 @@ export function schemaDdl(schema: SchemaBody): string[] {
   return statements;
 }
 
+/** One column's declaration, without a trailing comma. */
+export function columnDdl(table: TableSchema, column: TableSchema["columns"][number]): string {
+  const compositeKey = table.primaryKey.length > 1;
+  const type = column.type === "" ? "BLOB" : column.type;
+  if (!/^[A-Za-z0-9_ ]+(?:\(\s*\d+\s*(?:,\s*\d+\s*)?\))?$/.test(type)) {
+    throw new SchemaError(
+      "UNSAFE_DECLARED_TYPE",
+      `Unsafe declared type for ${table.name}.${column.name}.`,
+    );
+  }
+  const parts = [`${quoteIdentifier(column.name)} ${type}`];
+  if (!compositeKey && table.primaryKey.includes(column.name)) {
+    parts.push("PRIMARY KEY");
+    if (column.autoIncrement) parts.push("AUTOINCREMENT");
+    if (!column.nullable && !isRowidPrimaryKey(table, column)) parts.push("NOT NULL");
+  } else if (!column.nullable) {
+    parts.push("NOT NULL");
+  }
+  if (column.default !== null) {
+    if (column.generated !== null) {
+      throw new SchemaError(
+        "INVALID_COLUMN",
+        `${table.name}.${column.name} cannot have both DEFAULT and a generated expression.`,
+      );
+    }
+    parts.push(`DEFAULT ${expression(column.default, `${table.name}.${column.name} default`)}`);
+  }
+  if (column.generated !== null) {
+    parts.push(
+      `GENERATED ALWAYS AS (${expression(column.generated.expression, `${table.name}.${column.name} generated expression`)}) ${column.generated.stored ? "STORED" : "VIRTUAL"}`,
+    );
+  }
+  return parts.join(" ");
+}
+
 function tableDdl(table: TableSchema): string {
   const compositeKey = table.primaryKey.length > 1;
-  const columns = table.columns.map((column) => {
-    const type = column.type === "" ? "BLOB" : column.type;
-    if (!/^[A-Za-z0-9_ ]+(?:\(\s*\d+\s*(?:,\s*\d+\s*)?\))?$/.test(type)) {
-      throw new SchemaError(
-        "UNSAFE_DECLARED_TYPE",
-        `Unsafe declared type for ${table.name}.${column.name}.`,
-      );
-    }
-    const parts = [`${quoteIdentifier(column.name)} ${type}`];
-    if (!compositeKey && table.primaryKey.includes(column.name)) {
-      parts.push("PRIMARY KEY");
-      if (column.autoIncrement) parts.push("AUTOINCREMENT");
-      if (!column.nullable && !isRowidPrimaryKey(table, column)) parts.push("NOT NULL");
-    } else if (!column.nullable) {
-      parts.push("NOT NULL");
-    }
-    if (column.default !== null) {
-      if (column.generated !== null) {
-        throw new SchemaError(
-          "INVALID_COLUMN",
-          `${table.name}.${column.name} cannot have both DEFAULT and a generated expression.`,
-        );
-      }
-      parts.push(`DEFAULT ${expression(column.default, `${table.name}.${column.name} default`)}`);
-    }
-    if (column.generated !== null) {
-      parts.push(
-        `GENERATED ALWAYS AS (${expression(column.generated.expression, `${table.name}.${column.name} generated expression`)}) ${column.generated.stored ? "STORED" : "VIRTUAL"}`,
-      );
-    }
-    return parts.join(" ");
-  });
+  const columns = table.columns.map((column) => columnDdl(table, column));
   if (compositeKey) {
     columns.push(`PRIMARY KEY (${table.primaryKey.map(quoteIdentifier).join(", ")})`);
   }
@@ -131,6 +135,6 @@ function storedDdl(sql: string, kind: "index" | "view", pattern: RegExp, name: s
   return `${statement};`;
 }
 
-function quoteIdentifier(name: string): string {
+export function quoteIdentifier(name: string): string {
   return `"${name.replaceAll('"', '""')}"`;
 }

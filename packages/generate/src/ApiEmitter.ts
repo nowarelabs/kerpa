@@ -45,7 +45,7 @@ export class ApiEmitter extends Emitter {
       .map((shape) => `  readonly #${shape.getter}: ${shape.prefix}Rpc;`)
       .join("\n");
     const init = active
-      .map((shape) => `    this.#${shape.getter} = new ${shape.prefix}Rpc(db);`)
+      .map((shape) => `    this.#${shape.getter} = new ${shape.prefix}Rpc(db, scope);`)
       .join("\n");
     const getters = active
       .map(
@@ -121,8 +121,8 @@ export class ApiEmitter extends Emitter {
       )
       .join("\n\n");
     const constructorParameters = capabilityUsesRuntime
-      ? `db: Database, runtime: ${runtime!.name}`
-      : "db: Database";
+      ? `db: Database, runtime: ${runtime!.name}, scope?: Scope | null`
+      : "db: Database, scope?: Scope | null";
     const importsAll = [imports, queryImport, capabilityImport]
       .filter((line) => line.length > 0)
       .join("\n");
@@ -137,7 +137,7 @@ export class ApiEmitter extends Emitter {
       .join("\n\n");
 
     const content = `${this.banner("The generated table facade. Extend it in api.ts; never edit it.")}import { RpcTarget } from "capnweb";
-import type { Database } from "${this.config.backendImport}";
+import type { Database, Scope } from "${this.config.backendImport}";
 ${runtimeImport}${importsAll.length > 0 ? `${importsAll}\n` : ""}
 /**
  * One getter per table and capability, each backed by its own RPC adapter.

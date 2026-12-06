@@ -62,6 +62,40 @@ export { WriteGate } from "./WriteGate.js";
 export { CellBase, type CellContext } from "./CellBase.js";
 export { TableService } from "./TableService.js";
 export { UseCase } from "./UseCase.js";
+export {
+  AuthenticatedMutation,
+  MutationUseCase,
+  type MutationActor,
+  type MutationContext,
+} from "./Mutation.js";
+export { Scopes, type Scope, type ScopeClause } from "./Scope.js";
+export {
+  Validation,
+  type FieldKind,
+  type FieldRule,
+  type FieldRules,
+  type ValidationOptions,
+} from "./Validation.js";
+export {
+  DatasetLoader,
+  type DatasetDefinition,
+  type DatasetDocument,
+  type DatasetSource,
+} from "./Dataset.js";
+export {
+  ConsoleLogger,
+  MemoryAudit,
+  MemoryLogger,
+  MemoryMetrics,
+  Observed,
+  type AuditEvent,
+  type AuditSink,
+  type Logger,
+  type LogLevel,
+  type LogRecord,
+  type MetricPoint,
+  type Metrics,
+} from "./Observability.js";
 
 export {
   createHttpDatabase,

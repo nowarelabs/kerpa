@@ -6,6 +6,7 @@ import { PlanStage } from "./PlanStage.js";
 import type { ProblemFactory } from "./ProblemFactory.js";
 import { Results } from "./Results.js";
 import { RpcInput } from "./RpcInput.js";
+import { Scopes, type Scope } from "./Scope.js";
 import { SqlIdentifier } from "./SqlIdentifier.js";
 import type { SqlValue } from "./SqlTypes.js";
 import { TableInput } from "./TableInput.js";
@@ -28,7 +29,11 @@ export class QueryPlanner extends PlanStage {
     super(problems);
   }
 
-  plan<Row>(meta: TableMeta, input: QueryInput<Row> | null | undefined): Result<QueryPlans> {
+  plan<Row>(
+    meta: TableMeta,
+    input: QueryInput<Row> | null | undefined,
+    scope?: Scope | null,
+  ): Result<QueryPlans> {
     const table = new TableInput(meta, this.problems);
 
     const object = table.object(input ?? {}, "input");
@@ -36,6 +41,12 @@ export class QueryPlanner extends PlanStage {
 
     const filter = this.filter(meta, table, object.value.where);
     if (!filter.ok) return filter;
+
+    const scoped = Scopes.clause(scope);
+    if (scoped.sql !== "") {
+      filter.value.sql += filter.value.sql === "" ? scoped.sql.replace(/^ AND /, " WHERE ") : scoped.sql;
+      filter.value.args.push(...scoped.args);
+    }
 
     const order = this.order(meta, table, object.value.orderBy);
     if (!order.ok) return order;

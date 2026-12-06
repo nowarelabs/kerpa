@@ -24,7 +24,11 @@ import { normalisers } from "${normalisers}";
 
 export const plannerOptions: PlannerOptions = {
   normalisers,
-  blockedWrites: ${this.record(blocked)},
+  blockedWrites: ${this.record(blocked)},${
+    this.config.scoping !== undefined && this.config.scoping.required !== false
+      ? "\n  requireScope: true,"
+      : ""
+  }
 };
 
 export const planner = new Planner(plannerOptions);

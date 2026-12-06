@@ -58,7 +58,7 @@ ${createImport}
 
 export class ${this.shape.prefix}CreateService extends TableService {
   protected async handle(input: ${this.shape.newRowType}): Promise<Result<${this.shape.rowType}>> {
-    const plan = planner.insertPlan(table, input);
+    const plan = planner.insertPlan(table, input, this.scope);
     if (!plan.ok) return plan;
     const saved = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!saved.ok) return saved;
@@ -79,7 +79,7 @@ import { table, type ${this.shape.rowType} } from "./table.ts";
 
 export class ${this.shape.prefix}ReadService extends TableService {
   protected async handle(input: { id: ${this.shape.idType} }): Promise<Result<${this.shape.rowType}>> {
-    const plan = planner.byPrimaryKeyPlan(table, RpcInput.id(input));
+    const plan = planner.byPrimaryKeyPlan(table, RpcInput.id(input), this.scope);
     if (!plan.ok) return plan;
     const found = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!found.ok) return found;
@@ -96,7 +96,7 @@ import { table, type ${this.shape.patchType}, type ${this.shape.rowType} } from 
 
 export class ${this.shape.prefix}UpdateService extends TableService {
   protected async handle(input: { id: ${this.shape.idType}; patch: ${this.shape.patchType} }): Promise<Result<${this.shape.rowType}>> {
-    const plan = planner.updatePlan(table, RpcInput.id(input), RpcInput.patch(input));
+    const plan = planner.updatePlan(table, RpcInput.id(input), RpcInput.patch(input), this.scope);
     if (!plan.ok) return plan;
     const saved = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!saved.ok) return saved;
@@ -113,7 +113,7 @@ import { table, type ${this.shape.newRowType}, type ${this.shape.rowType} } from
 
 export class ${this.shape.prefix}UpsertService extends TableService {
   protected async handle(input: ${this.shape.newRowType}): Promise<Result<${this.shape.rowType}>> {
-    const plan = planner.upsertPlan(table, input);
+    const plan = planner.upsertPlan(table, input, this.scope);
     if (!plan.ok) return plan;
     const saved = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!saved.ok) return saved;
@@ -135,7 +135,7 @@ import { table } from "./table.ts";
 export class ${this.shape.prefix}DeleteService extends TableService {
   protected async handle(input: { id: ${this.shape.idType} }): Promise<Result<{ id: ${this.shape.idType}; deleted: boolean }>> {
     const id = RpcInput.id(input);
-    const plan = planner.deletePlan(table, id);
+    const plan = planner.deletePlan(table, id, this.scope);
     if (!plan.ok) return plan;
     const result = await this.db.run(plan.value.sql, plan.value.args);
     if (!result.ok) return result;
@@ -155,7 +155,7 @@ export class ${this.shape.prefix}FindByService extends TableService {
     column: keyof ${this.shape.rowType} & string;
     value: string | number | null;
   }): Promise<Result<${this.shape.rowType}>> {
-    const plan = planner.findByPlan(table, input);
+    const plan = planner.findByPlan(table, input, this.scope);
     if (!plan.ok) return plan;
     const found = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!found.ok) return found;
@@ -172,7 +172,7 @@ import { table, type ${this.shape.rowType} } from "./table.ts";
 
 export class ${this.shape.prefix}QueryService extends TableService {
   protected async handle(input: QueryInput<${this.shape.rowType}> = {}): Promise<Result<Page<${this.shape.rowType}>>> {
-    const plan = planner.queryPlans(table, input);
+    const plan = planner.queryPlans(table, input, this.scope);
     if (!plan.ok) return plan;
     const batch = await this.db.batch([
       { sql: plan.value.countSql, args: plan.value.countArgs },

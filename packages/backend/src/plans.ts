@@ -25,6 +25,11 @@ export interface PlannerOptions {
    * Reads stay available; the named operations return FORBIDDEN.
    */
   blockedWrites?: Record<string, readonly string[]>;
+  /**
+   * When true, a table with `scope` refuses every read and write that has no
+   * scope. Defaults to false so an existing single-tenant app keeps working.
+   */
+  requireScope?: boolean;
   defaultLimit?: number;
   maxLimit?: number;
   /** Fresh id for a `ulid` default. */

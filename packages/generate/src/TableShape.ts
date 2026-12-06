@@ -9,7 +9,7 @@ import { isRowidPrimaryKey, type ColumnSchema, type TableSchema } from "@kerpa/s
 
 import { Naming } from "./Naming.js";
 import { GenerateError } from "./GenerateError.js";
-import type { GeneratedStrategy, ResolvedConfig } from "./types.js";
+import type { GeneratedStrategy, ResolvedConfig, ValidationRule } from "./types.js";
 
 const AFFINITY_TYPES: Record<ColumnSchema["affinity"], string> = {
   integer: "number",
@@ -38,6 +38,10 @@ export class TableShape {
   readonly writable: string[];
   readonly defaults: Record<string, GeneratedStrategy>;
   readonly normalisers: Record<string, string>;
+  /** The tenant/store column, when this table is scoped. */
+  readonly scope?: string;
+  /** Generated field rules, including application overrides. */
+  readonly rules: Record<string, ValidationRule>;
   /** Query needs a primary key to order by. */
   readonly supportsQuery: boolean;
   /** Read/update/upsert/delete address a row by one primary-key value. */
@@ -109,6 +113,61 @@ export class TableShape {
       .map((column) => column.name);
     this.supportsQuery = table.primaryKey.length >= 1;
     this.supportsCrud = table.primaryKey.length === 1;
+    this.scope = TableShape.scopeOf(config, table);
+    this.rules = TableShape.rulesOf(config, table, this);
+  }
+
+  private static scopeOf(config: ResolvedConfig, table: TableSchema): string | undefined {
+    const scoping = config.scoping;
+    if (scoping === undefined) return undefined;
+    if (scoping.tables !== undefined && !scoping.tables.includes(table.name)) return undefined;
+    return table.columns.some((column) => column.name === scoping.column)
+      ? scoping.column
+      : undefined;
+  }
+
+  private static rulesOf(
+    config: ResolvedConfig,
+    table: TableSchema,
+    shape: Pick<TableShape, "defaults" | "databaseDefaults" | "writable">,
+  ): Record<string, ValidationRule> {
+    const overrides = config.validators[table.name] ?? {};
+    const rules: Record<string, ValidationRule> = {};
+
+    for (const column of table.columns) {
+      if (column.generated !== null) continue;
+      const override = overrides[column.name];
+      const required =
+        !column.nullable &&
+        shape.writable.includes(column.name) &&
+        !shape.databaseDefaults.includes(column.name) &&
+        shape.defaults[column.name] === undefined;
+      const rule: ValidationRule = {
+        type: TableShape.kindOf(column),
+        nullable: column.nullable,
+        required,
+        ...override,
+      };
+      rules[column.name] = rule;
+    }
+
+    return rules;
+  }
+
+  private static kindOf(column: ColumnSchema): ValidationRule["type"] {
+    switch (column.affinity) {
+      case "integer":
+        return "integer";
+      case "real":
+      case "numeric":
+        return "number";
+      case "text":
+        return "string";
+      case "blob":
+        return "blob";
+      case "any":
+        return "unknown";
+    }
   }
 
   private static hasDatabaseDefault(table: TableSchema, column: ColumnSchema): boolean {

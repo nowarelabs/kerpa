@@ -18,6 +18,8 @@ export interface ProjectLayout {
   plannerFile: string;
   /** Normaliser implementations, created once and then owned by the project. */
   normalisersFile: string;
+  /** Schema-derived field rules and per-table validators. */
+  validationFile: string;
   /** One directory per table. */
   servicesDir: string;
   /** Typed `.sql` queries discovered by `kerpa generate`. */
@@ -29,7 +31,19 @@ export interface ProjectLayout {
   capabilityUseCaseDir: string;
   /** Created-once validators and mappers, one file per typed query. */
   queryPolicyDir: string;
+  /** Created-once mutation use cases. */
+  mutationDir: string;
   cellsDir: string;
+  /** Generated server read models. */
+  datasetsDir: string;
+  /** Created-once screens and their templates. */
+  screensDir: string;
+  /** Generated client path router. */
+  routerFile: string;
+  /** Generated test scaffolds. */
+  testsDir: string;
+  /** Generated deployment recipes and documentation. */
+  deployDir: string;
   /** The generated registry and its stable project-owned entry point. */
   registryFile: string;
   registryIndexFile: string;
@@ -95,6 +109,117 @@ export interface CapabilityDescriptor {
   methods: CapabilityMethod[];
 }
 
+/** A field rule the schema cannot express, keyed by table and column. */
+export interface ValidationRule {
+  type?: "string" | "number" | "integer" | "boolean" | "blob" | "json" | "unknown";
+  nullable?: boolean;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  pattern?: string;
+  enum?: readonly (string | number | boolean | null)[];
+}
+
+export interface ScopeConfig {
+  /** The column that carries the tenant/store scope, e.g. `store_id`. */
+  column: string;
+  /** TypeScript type of the scope value. Defaults to `string`. */
+  type?: "string" | "number";
+  /** Tables that are scoped. Defaults to every table with `column`. */
+  tables?: string[];
+  /** Refuse unscoped reads and writes. Defaults to `true`. */
+  required?: boolean;
+}
+
+export interface DatasetSourceConfig {
+  /** Property name on the generated document. */
+  key: string;
+  table: string;
+  columns?: string[];
+  where?: Record<string, string | number | boolean | null>;
+  scopeColumn?: string;
+  orderBy?: string;
+  direction?: "asc" | "desc";
+  limit?: number;
+  single?: boolean;
+}
+
+export interface DatasetDescriptor {
+  /** PascalCase base name, `StoreDataset` -> `StoreDatasetDocument`. */
+  name: string;
+  /** Client getter. Defaults to camelCase `name`. */
+  getter?: string;
+  /** The column scoped sources are filtered by. */
+  scopeColumn?: string;
+  sources: DatasetSourceConfig[];
+}
+
+export interface SyncDescriptor {
+  /** Cell and module base name. Defaults to `sync`. */
+  name?: string;
+  /** Outbox table. Defaults to `outbox_events`. */
+  outboxTable?: string;
+  /** Cursor table. Defaults to `sync_cursors`. */
+  cursorTable?: string;
+  /** Archive marker table. Defaults to `sync_archive`. */
+  archiveTable?: string;
+  /** Default peer. Defaults to `default`. */
+  peer?: string;
+  /** Scope column used by the generated SQL store. Defaults to `scope`. */
+  scopeColumn?: string;
+}
+
+export interface ScreenDescriptor {
+  /** Table to render. */
+  table: string;
+  /** PascalCase screen base name. Defaults to `<Table>Screen`. */
+  name?: string;
+  /** Route path. Defaults to `/<table>`. */
+  path?: string;
+  title?: string;
+  mode?: "crud" | "list" | "detail" | "form";
+}
+
+export interface WorkerRouteConfig {
+  path: string;
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "ANY";
+  /** Module exporting the handler, project-relative. */
+  handler?: string;
+  /** Exported function name. Defaults to `handle`. */
+  exportName?: string;
+}
+
+export interface WorkerConfig {
+  /** Extra routes the generated Worker dispatches before `/api`. */
+  routes?: WorkerRouteConfig[];
+  /** Scheduled handlers. Each names a module and export. */
+  scheduled?: Array<{ module: string; exportName?: string; cron?: string }>;
+  /** Cell classes the Worker re-exports. */
+  cells?: Array<{ className: string; module: string }>;
+  /** Close the database after a non-WebSocket request. Defaults to true. */
+  closeDatabase?: boolean;
+  /** Add CORS headers to `/api` responses. Defaults to false. */
+  cors?: boolean;
+  /** Resolve a scope from the request. Defaults to no scope. */
+  scope?: { module: string; exportName?: string };
+}
+
+export interface TestConfig {
+  /** Emit test scaffolds during `kerpa generate`. Defaults to false. */
+  enabled?: boolean;
+  /** Generate table-service tests. Defaults to true. */
+  tables?: boolean;
+  /** Generate client/router tests. Defaults to true. */
+  client?: boolean;
+}
+
+export interface DeploymentConfig {
+  /** Recipes to emit. Defaults to `["cloudflare", "workerd", "docker"]`. */
+  targets?: Array<"cloudflare" | "workerd" | "docker" | "nix" | "systemd">;
+}
+
 export interface GenerateConfig {
   /** The canonical schema that produced these files. */
   schema: Schema;
@@ -144,6 +269,22 @@ export interface GenerateConfig {
   header?: string;
   /** Typed queries to wrap in generated use cases. */
   queries?: QueryDescriptor[];
+  /** Tenant/store scoping applied to generated services and clients. */
+  scoping?: ScopeConfig;
+  /** Field rules beyond what the schema expresses, keyed by table. */
+  validators?: Record<string, Record<string, ValidationRule>>;
+  /** Declarative server read models. */
+  datasets?: DatasetDescriptor[];
+  /** Outbox/cursor sync cell. */
+  sync?: SyncDescriptor;
+  /** Generated CRUD screens. */
+  screens?: ScreenDescriptor[];
+  /** Production Worker composition. */
+  worker?: WorkerConfig;
+  /** Generated test scaffolds. */
+  tests?: TestConfig;
+  /** Generated deployment recipes. */
+  deployment?: DeploymentConfig;
 }
 
 export interface ResolvedConfig {
@@ -163,6 +304,14 @@ export interface ResolvedConfig {
   queries: QueryDescriptor[];
   capabilities: CapabilityDescriptor[];
   capabilityRuntime?: CapabilityTypeRef;
+  scoping?: ScopeConfig;
+  validators: Record<string, Record<string, ValidationRule>>;
+  datasets: DatasetDescriptor[];
+  sync?: SyncDescriptor;
+  screens: ScreenDescriptor[];
+  worker?: WorkerConfig;
+  tests: Required<TestConfig>;
+  deployment: Required<DeploymentConfig>;
 }
 
 /** A file the generator proposes. Paths are project-relative and POSIX. */

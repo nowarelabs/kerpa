@@ -25,6 +25,31 @@ export class PathRouter<TRoot> {
     return this;
   }
 
+  /**
+   * Register dotted paths with one generic resolver.
+   *
+   * `"sales.create"` becomes `root.sales.create(args[0])`. This is the router a
+   * generated client uses: the path list is generated, the dispatch is not
+   * repeated per method.
+   */
+  routeGenerated(paths: readonly string[]): this {
+    for (const path of paths) {
+      this.route(path, (root, args) => {
+        const segments = path.split(".");
+        let target = root as unknown as Record<string, unknown>;
+        for (const segment of segments.slice(0, -1)) {
+          target = target[segment] as Record<string, unknown>;
+        }
+        const method = target[segments.at(-1)!];
+        if (typeof method !== "function") {
+          throw new RpcProtocolError(path);
+        }
+        return (method as (...input: readonly unknown[]) => unknown).apply(target, args);
+      });
+    }
+    return this;
+  }
+
   has(path: string): boolean {
     return this.#handlers.has(path);
   }

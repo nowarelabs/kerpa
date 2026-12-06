@@ -19,10 +19,13 @@ export { CellEmitter } from "./CellEmitter.js";
 export { ClientEmitter } from "./ClientEmitter.js";
 export { ClientIndexEmitter } from "./ClientIndexEmitter.js";
 export { ConfigResolver } from "./ConfigResolver.js";
+export { DatasetEmitter } from "./DatasetEmitter.js";
 export { DefaultInference } from "./DefaultInference.js";
+export { DeploymentEmitter } from "./DeploymentEmitter.js";
 export { Emitter } from "./Emitter.js";
 export { GenerateError } from "./GenerateError.js";
 export { GeneratedWriter } from "./GeneratedWriter.js";
+export { MutationEmitter } from "./MutationEmitter.js";
 export { Naming } from "./Naming.js";
 export { NormaliserInference } from "./NormaliserInference.js";
 export { NormalisersEmitter } from "./NormalisersEmitter.js";
@@ -35,20 +38,28 @@ export { ProjectBuilder } from "./ProjectBuilder.js";
 export { RegistryEmitter } from "./RegistryEmitter.js";
 export { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
 export { RelationsEmitter } from "./RelationsEmitter.js";
+export { RouterEmitter } from "./RouterEmitter.js";
 export { RpcEmitter } from "./RpcEmitter.js";
+export { ScreenEmitter } from "./ScreenEmitter.js";
 export { SchemaEmitter } from "./SchemaEmitter.js";
 export { ServerEmitter } from "./ServerEmitter.js";
 export { ServiceEmitter } from "./ServiceEmitter.js";
+export { SyncEmitter } from "./SyncEmitter.js";
 export { TableEmitter } from "./TableEmitter.js";
 export { TableOperations, type OperationFile, type TableOperation } from "./TableOperations.js";
 export { TableShape } from "./TableShape.js";
+export { TestEmitter } from "./TestEmitter.js";
 export { UseCaseEmitter } from "./UseCaseEmitter.js";
+export { ValidationEmitter } from "./ValidationEmitter.js";
 export type {
   ApplyOptions,
   ApplyResult,
   CapabilityDescriptor,
   CapabilityMethod,
   CapabilityTypeRef,
+  DatasetDescriptor,
+  DatasetSourceConfig,
+  DeploymentConfig,
   FileReport,
   FileStatus,
   GenerateConfig,
@@ -57,4 +68,11 @@ export type {
   ProjectLayout,
   QueryDescriptor,
   ResolvedConfig,
+  ScopeConfig,
+  ScreenDescriptor,
+  SyncDescriptor,
+  TestConfig,
+  ValidationRule,
+  WorkerConfig,
+  WorkerRouteConfig,
 } from "./types.js";

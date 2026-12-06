@@ -25,6 +25,8 @@ export interface DatabaseConfig {
   file?: string;
   /** Directory containing ordered `.sql` migrations. Defaults to `src/db/migrations`. */
   migrations?: string;
+  /** Files or directories of seed SQL. Defaults to `src/db/seeds`. */
+  seeds?: string[];
 }
 
 export interface GenerateBlock extends Omit<GenerateConfig, "schema"> {

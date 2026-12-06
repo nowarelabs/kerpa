@@ -1,5 +1,11 @@
 export { AckWindow, type AckDecision, type AckWindowRange } from "./AckWindow.js";
 export { BackoffPolicy, type BackoffOptions } from "./BackoffPolicy.js";
+export {
+  etag,
+  FetchArchiveSink,
+  MemoryArchiveSink,
+  type FetchArchiveSinkOptions,
+} from "./ArchiveSinks.js";
 export { MemoryOutboxStore } from "./MemoryOutboxStore.js";
 export { OutboxAppender, type OutboxEntryInput, type OutboxRecord } from "./OutboxAppender.js";
 export {

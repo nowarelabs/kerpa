@@ -32,7 +32,7 @@ export class RpcEmitter extends Emitter {
       "Result",
       ...(this.shape.supportsQuery ? ["Page", "QueryInput"] : []),
     ].sort();
-    const typeImport = `import type { ${typeNames.join(", ")} } from "${this.config.backendImport}";`;
+    const typeImport = `import type { ${[...typeNames, "Scope"].sort().join(", ")} } from "${this.config.backendImport}";`;
 
     const transportImport = `import { RpcTarget } from "capnweb";`;
 
@@ -51,19 +51,19 @@ export class RpcEmitter extends Emitter {
     const methods: string[] = [];
     if (this.shape.supportsCrud) {
       methods.push(`  create(input: ${this.shape.newRowType}): Promise<Result<${this.shape.rowType}>> {
-    return new ${this.shape.prefix}CreateService(this.#db).call<${this.shape.rowType}>(input);
+    return new ${this.shape.prefix}CreateService(this.#db, this.#scope).call<${this.shape.rowType}>(input);
   }`);
       methods.push(`  read(input: { id: ${this.shape.idType} }): Promise<Result<${this.shape.rowType}>> {
-    return new ${this.shape.prefix}ReadService(this.#db).call<${this.shape.rowType}>(input);
+    return new ${this.shape.prefix}ReadService(this.#db, this.#scope).call<${this.shape.rowType}>(input);
   }`);
       methods.push(`  update(input: { id: ${this.shape.idType}; patch: ${this.shape.patchType} }): Promise<Result<${this.shape.rowType}>> {
-    return new ${this.shape.prefix}UpdateService(this.#db).call<${this.shape.rowType}>(input);
+    return new ${this.shape.prefix}UpdateService(this.#db, this.#scope).call<${this.shape.rowType}>(input);
   }`);
       methods.push(`  upsert(input: ${this.shape.newRowType}): Promise<Result<${this.shape.rowType}>> {
-    return new ${this.shape.prefix}UpsertService(this.#db).call<${this.shape.rowType}>(input);
+    return new ${this.shape.prefix}UpsertService(this.#db, this.#scope).call<${this.shape.rowType}>(input);
   }`);
       methods.push(`  delete(input: { id: ${this.shape.idType} }): Promise<Result<{ id: ${this.shape.idType}; deleted: boolean }>> {
-    return new ${this.shape.prefix}DeleteService(this.#db).call<{ id: ${this.shape.idType}; deleted: boolean }>(input);
+    return new ${this.shape.prefix}DeleteService(this.#db, this.#scope).call<{ id: ${this.shape.idType}; deleted: boolean }>(input);
   }`);
     }
     if (this.shape.supportsQuery) {
@@ -71,10 +71,10 @@ export class RpcEmitter extends Emitter {
     column: keyof ${this.shape.rowType} & string;
     value: string | number | null;
   }): Promise<Result<${this.shape.rowType}>> {
-    return new ${this.shape.prefix}FindByService(this.#db).call<${this.shape.rowType}>(input);
+    return new ${this.shape.prefix}FindByService(this.#db, this.#scope).call<${this.shape.rowType}>(input);
   }`);
       methods.push(`  query(input: QueryInput<${this.shape.rowType}> = {}): Promise<Result<Page<${this.shape.rowType}>>> {
-    return new ${this.shape.prefix}QueryService(this.#db).call<Page<${this.shape.rowType}>>(input);
+    return new ${this.shape.prefix}QueryService(this.#db, this.#scope).call<Page<${this.shape.rowType}>>(input);
   }`);
     }
 
@@ -92,10 +92,12 @@ ${imports}
  */
 export class ${this.shape.prefix}Rpc extends RpcTarget {
   readonly #db: Database;
+  readonly #scope?: Scope | null;
 
-  constructor(db: Database) {
+  constructor(db: Database, scope?: Scope | null) {
     super();
     this.#db = db;
+    this.#scope = scope;
   }
 
 ${methods.join("\n\n")}

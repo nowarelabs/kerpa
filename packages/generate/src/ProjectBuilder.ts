@@ -14,7 +14,10 @@ import { CellEmitter } from "./CellEmitter.js";
 import { ClientEmitter } from "./ClientEmitter.js";
 import { ClientIndexEmitter } from "./ClientIndexEmitter.js";
 import { ConfigResolver } from "./ConfigResolver.js";
+import { DatasetEmitter } from "./DatasetEmitter.js";
+import { DeploymentEmitter } from "./DeploymentEmitter.js";
 import { GenerateError } from "./GenerateError.js";
+import { MutationEmitter } from "./MutationEmitter.js";
 import { NormalisersEmitter } from "./NormalisersEmitter.js";
 import { PlannerEmitter } from "./PlannerEmitter.js";
 import { QueryPolicyEmitter } from "./QueryPolicyEmitter.js";
@@ -25,11 +28,16 @@ import { RegistryIndexEmitter } from "./RegistryIndexEmitter.js";
 import { RelationsEmitter } from "./RelationsEmitter.js";
 import { RpcEmitter } from "./RpcEmitter.js";
 import { SchemaEmitter } from "./SchemaEmitter.js";
+import { RouterEmitter } from "./RouterEmitter.js";
+import { ScreenEmitter } from "./ScreenEmitter.js";
 import { ServerEmitter } from "./ServerEmitter.js";
 import { ServiceEmitter } from "./ServiceEmitter.js";
+import { SyncEmitter } from "./SyncEmitter.js";
 import { TableEmitter } from "./TableEmitter.js";
 import { TableShape } from "./TableShape.js";
+import { TestEmitter } from "./TestEmitter.js";
 import { UseCaseEmitter } from "./UseCaseEmitter.js";
+import { ValidationEmitter } from "./ValidationEmitter.js";
 import type { GenerateConfig, GeneratedFile, ResolvedConfig } from "./types.js";
 
 export class ProjectBuilder {
@@ -43,6 +51,7 @@ export class ProjectBuilder {
       ...new RelationsEmitter(config).emit(),
       ...new PlannerEmitter(config).emit(),
       ...new NormalisersEmitter(config).emit(),
+      ...new ValidationEmitter(config, shapes).emit(),
       ...shapes.flatMap((shape) => ProjectBuilder.vertical(config, shape)),
       ...new RegistryEmitter(config, shapes).emit(),
       ...(config.emitRegistryIndex ? new RegistryIndexEmitter(config).emit() : []),
@@ -51,11 +60,16 @@ export class ProjectBuilder {
       ...new QueryRpcEmitter(config).emit(),
       ...new CapabilityUseCasesEmitter(config).emit(),
       ...new CapabilityRpcEmitter(config).emit(),
+      ...new DatasetEmitter(config).emit(),
+      ...new SyncEmitter(config).emit(),
+      ...ProjectBuilder.configuredScreens(config, shapes),
       ...new ApiEmitter(config, shapes).emit(),
       ...new ApiIndexEmitter(config).emit(),
       ...new ClientEmitter(config, shapes).emit(),
       ...new ClientIndexEmitter(config).emit(),
+      ...new RouterEmitter(config, shapes).emit(),
       ...new ServerEmitter(config).emit(),
+      ...(config.tests.enabled ? new TestEmitter(config, shapes).emit() : []),
     ]);
   }
 
@@ -77,6 +91,11 @@ export class ProjectBuilder {
   /** The scaffold for a use case and its transport-neutral adapter. */
   static useCase(input: GenerateConfig, name: string): GeneratedFile[] {
     return ProjectBuilder.finalise(new UseCaseEmitter(ConfigResolver.resolve(input), name).emit());
+  }
+
+  /** The scaffold for a mutation with an authorization hook. */
+  static mutation(input: GenerateConfig, name: string): GeneratedFile[] {
+    return ProjectBuilder.finalise(new MutationEmitter(ConfigResolver.resolve(input), name).emit());
   }
 
   /** Generated use cases, their created-once policies and the transport adapter. */
@@ -110,9 +129,87 @@ export class ProjectBuilder {
     return ProjectBuilder.finalise(new ServerEmitter(ConfigResolver.resolve(input)).emit());
   }
 
+  /** Schema-derived validators. */
+  static validation(input: GenerateConfig): GeneratedFile[] {
+    const config = ConfigResolver.resolve(input);
+    const shapes = ConfigResolver.included(config).map((table) => new TableShape(config, table));
+    return ProjectBuilder.finalise(new ValidationEmitter(config, shapes).emit());
+  }
+
+  /** Server read models and their browser loaders. */
+  static datasets(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new DatasetEmitter(ConfigResolver.resolve(input)).emit());
+  }
+
+  /** The outbox/cursor sync scaffold. */
+  static sync(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new SyncEmitter(ConfigResolver.resolve(input)).emit());
+  }
+
+  /** One generated CRUD screen. */
+  static screen(input: GenerateConfig, tableName: string): GeneratedFile[] {
+    const config = ConfigResolver.resolve(input);
+    const table = ProjectBuilder.find(config, tableName);
+    const shape = new TableShape(config, table);
+    return ProjectBuilder.finalise(new ScreenEmitter(config, shape).emit());
+  }
+
+  /** Every configured screen, or one per included table when none are configured. */
+  static screens(input: GenerateConfig, all = false): GeneratedFile[] {
+    const config = ConfigResolver.resolve(input);
+    const shapes = ConfigResolver.included(config).map((table) => new TableShape(config, table));
+    if (!all && config.screens.length === 0) return [];
+    const screens =
+      config.screens.length === 0
+        ? shapes.map((shape) => ({ shape, screen: { table: shape.table.name } }))
+        : config.screens.map((screen) => ({
+            shape: shapes.find((shape) => shape.table.name === screen.table)!,
+            screen,
+          }));
+    return ProjectBuilder.finalise(
+      screens.flatMap(({ shape, screen }) => new ScreenEmitter(config, shape, screen).emit()),
+    );
+  }
+
+  /** Generated test scaffolds. */
+  static tests(input: GenerateConfig): GeneratedFile[] {
+    const config = ConfigResolver.resolve(input);
+    const shapes = ConfigResolver.included(config).map((table) => new TableShape(config, table));
+    return ProjectBuilder.finalise(new TestEmitter(config, shapes).emit());
+  }
+
+  /** The client router for generated dotted paths. */
+  static router(input: GenerateConfig): GeneratedFile[] {
+    const config = ConfigResolver.resolve(input);
+    const shapes = ConfigResolver.included(config).map((table) => new TableShape(config, table));
+    return ProjectBuilder.finalise(new RouterEmitter(config, shapes).emit());
+  }
+
+  /** Deployment recipes. */
+  static deployment(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new DeploymentEmitter(ConfigResolver.resolve(input)).emit());
+  }
+
   /** Table names a project would generate, in schema order. */
   static tableNames(input: GenerateConfig): string[] {
     return ConfigResolver.included(ConfigResolver.resolve(input)).map((table) => table.name);
+  }
+
+  private static configuredScreens(
+    config: ResolvedConfig,
+    shapes: readonly TableShape[],
+  ): GeneratedFile[] {
+    if (config.screens.length === 0) return [];
+    return config.screens.flatMap((screen) => {
+      const shape = shapes.find((candidate) => candidate.table.name === screen.table);
+      if (shape === undefined) {
+        throw new GenerateError(
+          "UNKNOWN_TABLE",
+          `screens names ${screen.table}, which is not an included table.`,
+        );
+      }
+      return new ScreenEmitter(config, shape, screen).emit();
+    });
   }
 
   private static vertical(config: ResolvedConfig, shape: TableShape): GeneratedFile[] {

@@ -32,6 +32,11 @@ export class Naming {
       .toLowerCase();
   }
 
+  /** `SalesSummary` -> `sales-summary`, safe for a custom-element tag. */
+  static kebab(value: string): string {
+    return Naming.snake(value).replaceAll("_", "-");
+  }
+
   /** A property or object key, quoted only when it is not a plain identifier. */
   static quoteKey(value: string): string {
     return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value) ? value : JSON.stringify(value);

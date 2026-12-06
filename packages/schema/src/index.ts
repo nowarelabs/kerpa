@@ -16,6 +16,11 @@ export { JsonReader } from "./JsonReader.js";
 export { RelationGraph, type RelationEdge, type RelationStep } from "./RelationGraph.js";
 export { SchemaDiffer, type DifferenceKind, type SchemaDifference } from "./SchemaDiffer.js";
 export { SchemaFingerprint } from "./SchemaFingerprint.js";
+export {
+  SchemaMigration,
+  type MigrationPlan,
+  type MigrationStep,
+} from "./SchemaMigration.js";
 export { SchemaNormalizer } from "./SchemaNormalizer.js";
 export { SchemaReader } from "./SchemaReader.js";
 export { schemaDdl } from "./SchemaDdl.js";

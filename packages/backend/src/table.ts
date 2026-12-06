@@ -30,6 +30,11 @@ export interface TableMeta {
    * agrees on the stored form.
    */
   normalisers?: Record<string, string>;
+  /**
+   * The column that carries the tenant/store scope. When present, generated
+   * services pin it on writes and add it to every read they issue.
+   */
+  scope?: string;
 }
 
 export interface QueryInput<Row> {

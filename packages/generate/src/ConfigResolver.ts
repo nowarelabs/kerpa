@@ -18,13 +18,20 @@ export class ConfigResolver {
     relationsFile: "src/db/relations.generated.ts",
     plannerFile: "src/db/planner.generated.ts",
     normalisersFile: "src/db/normalisers.ts",
+    validationFile: "src/db/validation.generated.ts",
     servicesDir: "src/services",
     queriesDir: "src/db/queries",
     rpcDir: "src/rpcs",
     useCasesDir: "src/use_cases",
     capabilityUseCaseDir: "src/use_cases/capabilities",
     queryPolicyDir: "src/use_cases/queries",
+    mutationDir: "src/use_cases/mutations",
     cellsDir: "src/cells",
+    datasetsDir: "src/datasets",
+    screensDir: "src/screens",
+    routerFile: "src/client/router.generated.ts",
+    testsDir: "test",
+    deployDir: "deploy",
     registryFile: "src/services/registry.generated.ts",
     registryIndexFile: "src/services/registry.ts",
     apiFile: "src/api.generated.ts",
@@ -69,6 +76,20 @@ export class ConfigResolver {
       queries: config.queries ?? [],
       capabilities: config.capabilities ?? [],
       capabilityRuntime: config.capabilityRuntime,
+      scoping: config.scoping,
+      validators: config.validators ?? {},
+      datasets: config.datasets ?? [],
+      sync: config.sync,
+      screens: config.screens ?? [],
+      worker: config.worker,
+      tests: {
+        enabled: config.tests?.enabled ?? false,
+        tables: config.tests?.tables ?? true,
+        client: config.tests?.client ?? true,
+      },
+      deployment: {
+        targets: config.deployment?.targets ?? ["cloudflare", "workerd", "docker"],
+      },
     };
   }
 
@@ -116,6 +137,38 @@ export class ConfigResolver {
     }
     for (const table of config.exclude ?? []) {
       this.assertKnown(known, table, "exclude");
+    }
+    for (const table of config.scoping?.tables ?? []) {
+      this.assertKnown(known, table, "scoping.tables");
+    }
+    for (const [table, rules] of Object.entries(config.validators ?? {})) {
+      this.assertKnown(known, table, "validators");
+      const columns = new Set(
+        config.schema.tables.find((candidate) => candidate.name === table)?.columns.map((column) => column.name),
+      );
+      for (const column of Object.keys(rules)) {
+        if (!columns.has(column)) {
+          throw new GenerateError(
+            "UNKNOWN_COLUMN",
+            `validators.${table}.${column} does not name a column of ${table}.`,
+          );
+        }
+      }
+    }
+    for (const dataset of config.datasets ?? []) {
+      for (const source of dataset.sources) {
+        this.assertKnown(known, source.table, `datasets.${dataset.name}`);
+      }
+    }
+    for (const screen of config.screens ?? []) {
+      this.assertKnown(known, screen.table, "screens");
+    }
+    for (const table of [
+      config.sync?.outboxTable,
+      config.sync?.cursorTable,
+      config.sync?.archiveTable,
+    ]) {
+      if (table !== undefined) this.assertKnown(known, table, "sync");
     }
   }
 
