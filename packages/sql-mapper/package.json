@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/sql-mapper",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Convention-based typed .sql content mapping for Kerpa.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "bin",
     "src"

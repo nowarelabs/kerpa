@@ -1,22 +1,29 @@
 {
   "name": "@kerpa/sync",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Domain-neutral outbox, cursor, ack window, archival, rescue sweep, and alarm-driven sync cell.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./node": {
-      "types": "./src/node.ts",
-      "default": "./src/node.ts"
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
     },
     "./package.json": "./package.json"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "test": "vp test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

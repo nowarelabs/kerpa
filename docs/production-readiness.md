@@ -16,6 +16,11 @@ that makes the product a POS rather than a database admin.
 This document records the gap between "a schema and a few files" and a
 Mocho-scale application, and orders the work that would close it.
 
+> **Status (this branch).** The gaps below have since been implemented in the
+> generator and the runtime packages. See [Status](#status) for the item-by-item
+> outcome. The "Short answer" and the numbers are kept as the original
+> assessment that motivated the work.
+
 ## What Mocho actually contains
 
 The numbers below are from the migrated `services/pos-backend` and
@@ -130,6 +135,35 @@ The schema describes shape, not behaviour:
   disk-backed Durable Object, a systemd timer) is an operational decision, not
   a table.
 
+## Status
+
+Every item below has a generated or configured path now. The table records the
+landing point and what, if anything, is still application-owned.
+
+| # | Item | Outcome |
+| - | ---- | ------- |
+| P0.1 | Schema-derived validation and contracts | **Landed.** `validators` (`ValidationRule`: type, nullable, required, enum, min/max, length, pattern) → `ValidationEmitter` emits field rules and one validator per table. |
+| P0.2 | Server-side auth, scoping, authorization | **Landed (flow).** `@kerpa/auth` ships `Directory`, `Pin`, and `PinSessions`; scoping is generated. Which principal may touch which row is still an app guard. |
+| P0.3 | Multi-tenant scoping | **Landed.** `scoping` → scoped query/create/update services and a scoped client. |
+| P0.4 | Server-side read models | **Landed.** `datasets` (`DatasetDescriptor` sources) → `DatasetEmitter`: typed server loader plus a created-once browser loader. |
+| P0.5 | Production Worker composition | **Landed.** `worker` (routes, scheduled, cells, scope resolver, CORS, graceful close) → `ServerEmitter`; capnp extended for external services and disks. |
+| P0.6 | Sync cell genericization | **Landed.** `sync` → `SyncEmitter`: outbox/cursor/archive tables, SQL store, feed, cell, and migration DDL. |
+| P0.7 | Migration, diff, seed, fixture tooling | **Mostly landed.** `db diff`, `db migrate`, `db seed`, `db status` exist. Automatic rollback and fixture loading do not. |
+| P0.8 | Generated screens and admin CRUD | **Landed.** `screens` → `ScreenEmitter`: created-once list/detail/form wired to the generated client. |
+| P0.9 | Publishing and distribution | **Landed.** Packages are MIT-licensed, non-private, and declare `publishConfig`, `dist` exports and a `prepare` build; `kerpa create` pins published `@kerpa/*` versions. Not yet on a registry. |
+| P1.10 | Capability manifest ergonomics | **Landed.** `defineCapability()` / `defineCapabilities()` with duplicate-method checks. |
+| P1.11 | Mutation generation and authorization | **Landed.** `MutationEmitter` emits created-once mutation use cases (`mutationDir`); the transport still hides raw `exec`. |
+| P1.12 | Test scaffolding | **Landed.** `tests` → `TestEmitter` (table-service and client/router harnesses). |
+| P1.13 | Deployment recipes | **Landed.** `deployment.targets` → `DeploymentEmitter` (cloudflare, workerd, docker, nix, systemd). |
+| P1.14 | Observability and operations | **Partial.** `opsScreens` generates migrations/sync/backups/errors scaffolds over a client `ops` surface; the server-side metrics, audit, and backup runs are app code. |
+| P1.15 | Generated router for dotted paths | **Landed.** `RouterEmitter` emits the client path router from the API surface. |
+| P1.16 | Object storage adapters | **Landed.** `@kerpa/sync` `ArchiveSinks`: memory, R2/S3-over-HTTP (`FetchArchiveSink`), and filesystem. |
+| P1.17 | Offline/PWA and schema upgrades | **Landed.** `pwa` → `PwaEmitter` (service worker + manifest, fingerprint cache); `ClientSchema` in `@kerpa/client` records and migrates the client schema version. |
+| P2.18 | Internationalization and formatting | **Landed.** `i18n` → `I18nEmitter` (per-locale catalogs); `@kerpa/format` `I18n` adds plurals, negotiation, and locale-aware number/money/date/list. |
+| P2.19 | Admin/ops screens | **Landed.** `opsScreens` → `OpsScreenEmitter` (migrations, sync, backups, errors). |
+| P2.20 | Mocho-to-generated migration guide | **Landed.** [`migration-from-mocho.md`](./migration-from-mocho.md). |
+| P2.21 | More built-in normalisers and validators | **Partial.** Validators cover enum/range/length/pattern; normaliser tags stay configurable, but the built-in normaliser set is unchanged. |
+
 ## Gaps, in priority order
 
 ### P0 — required for a faithful Mocho rebuild
@@ -242,5 +276,9 @@ external integrations, and deployment topology.
 4. **Screens and admin CRUD** — make it usable.
 5. **Tooling, tests, publishing** — make it adoptable.
 
-Until steps 1–6 land, the honest description is: Kerpa generates the CRUD
-backend and the typed transport, and the application still writes the product.
+Steps 1–6 (P0.1–P0.6) have landed, so the honest description is now: Kerpa
+generates the whole-app structure from a schema and `kerpa.config.ts`, and the
+application writes the business policy, the product UI, and the deployment
+topology. The remaining open items are narrow: migration rollback and fixtures
+(P0.7), server-side observability primitives (P1.14), and the built-in
+normaliser/validator library (P2.21).

@@ -18,9 +18,11 @@ cd todo-app
 pnpm install   # or: symlink node_modules/@kerpa like the reference apps
 ```
 
-`kerpa create` writes a backend skeleton: `kerpa.config.ts`, a `todos`
+`kerpa create` writes a working skeleton: `kerpa.config.ts`, a `todos`
 migration, `src/services/database.ts` (a stub you implement), `src/env.d.ts`,
-and the frontend shell. It then prints the next steps.
+the Worker's tsconfig, the browser app's `tsconfig.app.json`, and a todo UI
+(`src/index.html`, `src/app/client.ts`, `src/app/store.ts`, `src/app/rpc.ts`).
+It then prints the next steps.
 
 ## 2. Define the schema
 
@@ -66,11 +68,12 @@ import { GeneratedApi } from "./api.generated.ts";
 export class Api extends GeneratedApi {}
 ```
 
-`src/index.ts` (generated) serves it over Cap'n Web:
+`src/index.ts` (generated) serves it over Cap'n Web and passes the resolved
+scope through the facade:
 
 ```ts
 const db = await databaseFor(env);
-return await newWorkersRpcResponse(request, new Api(db));
+return await newWorkersRpcResponse(request, new Api(db, scope));
 ```
 
 Run it:
@@ -82,21 +85,23 @@ kerpa start   # serves the worker on the configured port
 
 ## 5. Frontend
 
-The frontend lives in its own package (see `pos-app`). The RPC wiring is the
-same shape as the reference:
+The browser app lives in `src/app`. `kerpa generate` writes the router, so the
+RPC wiring is one import:
 
 ```ts
 // src/app/rpc.ts
-const routes = new PathRouter<RootApi>()
-  .route("todos.query", (root, [i]) => root.todos().query(i))
-  .route("todos.create", (root, [i]) => root.todos().create(i))
-  .route("todos.update", (root, [i]) => root.todos().update(i as { id: string; patch: unknown }))
-  .route("todos.delete", (root, [i]) => root.todos().delete(i as { id: string }));
+const routes = createPathRouter(); // src/client/router.generated.ts
+const sessions = new ConfigSessionFactory(new ConfigSource(), (url) =>
+  new RoutedSession(newWebSocketRpcSession<GeneratedApi>(url) as Root, routes),
+);
+export const rpc = new RpcClient({ sessions });
+export const client = new Client(rpc); // src/client.ts
 ```
 
-A `ScopedDataset<TodoDocument>` holds the read model; mutations call `tables.*`
-and then `emit()`. Templates are `.template.html` files patched in place by
-`@kerpa/content-mapper`.
+A `ScopedDataset<TodoDocument>` holds the read model and calls
+`client.todos.*`; mutations update the document and then `emit()`. Templates
+are `.template.html` files patched in place by `@kerpa/content-mapper`, or the
+generated screens under `src/screens`.
 
 ```bash
 kerpa types      # ambient declarations for templates and SQL
@@ -106,8 +111,10 @@ kerpa dev        # frontend + backend + workerd together
 ## 6. Verify
 
 ```bash
-kerpa check      # format, lint, invariants, freshness
-kerpa verify     # template graph, no-innerHTML, binding checks
+kerpa check                # format, lint, invariants
+kerpa typecheck            # tsc for the Worker and the browser app
+kerpa generate --check     # fail when a generated file is missing or stale
+kerpa verify               # template graph, no-innerHTML, binding checks
 ```
 
 ## Security (baked in)
@@ -133,24 +140,23 @@ Kerpa defaults to a secure posture even for local-first apps:
 | `@kerpa/backend` (Database, TableService, Result, ProblemFactory) | `databaseFor()` for your runtime |
 | `kerpa generate table` (services, RPC adapter, registry) | Domain use cases and cells |
 | `kerpa generate` (Worker entry) | `src/api.ts` extensions (use cases, auth) |
-| `@kerpa/client` (config, routed sessions, table calls, live updates) | `src/app/rpc.ts` routes + `api` object |
-| `@kerpa/auth` (better-auth RPC adapter) | `src/api.ts` `auth()` getter + frontend session |
+| `@kerpa/client` (config, routed sessions, table surface, live updates) | screens and elements |
+| `@kerpa/generate` (router, generated client) | `src/app/rpc.ts` session wiring |
+| `@kerpa/auth` (better-auth RPC adapter, directory, PIN sessions) | `src/api.ts` `auth()` getter + frontend session |
 | `@kerpa/core` / content-mapper (templates, elements, pages) | `.template.html` + element classes |
 | `kerpa shell` (workerd.capnp, asset worker) | `kerpa.config.ts` |
 
-## Extracting more from pos-backend
+## From the todo app to Mocho
 
-The remaining work to make Kerpa fully self-contained for full-stack apps:
+`kerpa create` already writes the todo app, including the frontend. From there:
 
-- **`kerpa generate rpc <table>`** — the RPC adapter is already emitted by
-  `kerpa generate table`; a dedicated command would just re-run that slice.
-- **`@kerpa/auth-backend`** — the directory + PIN sign-in use case from
-  `pos-backend` (`AuthenticationRpc` / `AuthenticationUseCase`) is still
-  copy-pasted per app. Extracting it into a package removes the last piece of
-  hand-written backend boilerplate.
-- **`kerpa create`** (shipped) scaffolds the skeleton above; a future
-  `--template todo` would also drop in the frontend package.
+- **`kerpa generate`** adds validation, scoping, datasets, sync, screens,
+  i18n, PWA assets, tests, and deployment recipes from `kerpa.config.ts`.
+- **`@kerpa/auth`** carries the directory and PIN flow; extend `src/api.ts`
+  with `createSqlAuth` when the app has users, roles, and stores.
+- **`@kerpa/generate`** keeps the router and typed client in step with the
+  schema; the only handwritten transport file is `src/app/rpc.ts`.
 
-Until those land, the supported workflow is the one this document follows:
-scaffold with `kerpa create`, implement `databaseFor`, then `kerpa db schema`,
+The supported workflow is the one this document follows: scaffold with
+`kerpa create`, implement `databaseFor`, then `kerpa db schema`,
 `kerpa generate`, and `kerpa dev`.

@@ -11,44 +11,45 @@ published package names, the project layout, the generation contract, and the
 runtime APIs. For the implementation of each package, follow the package
 READMEs linked at the end.
 
-> **Status.** The generated table/query/capability layer is usable today. The
-> whole-app layer is still being built: server-side auth/scoping, generated
-> read models, a production sync cell, generated screens, and deployment
-> recipes are partial. See [Current limits](#current-limits) before planning a
-> production app.
+> **Status.** The whole-app layer is now generated or configured. From a
+> schema and `kerpa.config.ts`, `kerpa generate` produces schema-derived
+> validation, tenant scoping, declarative read models, a sync cell, a composed
+> Worker entry, CRUD and ops screens, i18n, offline/PWA assets, test
+> scaffolds, and deployment recipes. `@kerpa/auth` carries the directory/PIN
+> flow. What stays handwritten is the business policy only the application can
+> decide — pricing, stock invariants, approvals, custom screens, integrations,
+> and deployment topology. See [Current limits](#current-limits) for the exact
+> boundary.
 
-## Published packages
+## Packages
 
-Kerpa is published in the `@nowarelabs/kerpa` namespace. The CLI is
-`@nowarelabs/kerpa` (binary `kerpa`); the libraries are
-`@nowarelabs/kerpa-<name>`.
+Kerpa is published under the `@kerpa` scope and is MIT-licensed. The CLI is
+`@kerpa/cli` (binary `kerpa`); every library is `@kerpa/<name>`. The monorepo
+package names are the published names.
 
-| Published name                    | Monorepo package      | Role                                                                 |
-| --------------------------------- | --------------------- | -------------------------------------------------------------------- |
-| `@nowarelabs/kerpa`               | `@kerpa/cli`          | CLI, `defineConfig`, shell/build/dev/db/generate/verify               |
-| `@nowarelabs/kerpa-backend`       | `@kerpa/backend`      | `Database`, `TableService`, `UseCase`, `CellBase`, planners, results  |
-| `@nowarelabs/kerpa-schema`        | `@kerpa/schema`       | Canonical schema model, DDL parser, introspection, relation graph     |
-| `@nowarelabs/kerpa-generate`      | `@kerpa/generate`     | Deterministic emitters for every generated file                       |
-| `@nowarelabs/kerpa-sql-mapper`    | `@kerpa/sql-mapper`   | Typed `.sql` files: parameter and row types from SQLite metadata      |
-| `@nowarelabs/kerpa-content-mapper` | `@kerpa/content-mapper` | Build-time `.template.html` parser, types, and Vite plugin           |
-| `@nowarelabs/kerpa-core`          | `@kerpa/core`         | `BaseTemplate` → `BaseElement` → … → `BaseApp`, router, events        |
-| `@nowarelabs/kerpa-store`         | `@kerpa/store`        | Normalized client cache, optimistic changes, snapshots                |
-| `@nowarelabs/kerpa-queue`         | `@kerpa/queue`        | Durable mutation queue with idempotency, backoff, offline gating      |
-| `@nowarelabs/kerpa-session`       | `@kerpa/session`      | Session lifecycle, persisted sign-in, directory hydration, expiry     |
-| `@nowarelabs/kerpa-access`        | `@kerpa/access`       | Action catalog, role grants, approval thresholds, route/view guards   |
-| `@nowarelabs/kerpa-auth`          | `@kerpa/auth`         | better-auth wrapped as a Cap'n Web RPC adapter                        |
-| `@nowarelabs/kerpa-rpc`           | `@kerpa/rpc`          | Lazy RPC session, envelope decoding, typed calls, reconnect           |
-| `@nowarelabs/kerpa-client`        | `@kerpa/client`       | Config discovery, routed sessions, table surface, live updates        |
-| `@nowarelabs/kerpa-dataset`       | `@kerpa/dataset`      | Scoped read model, hydrated once per scope, replaced on demand        |
-| `@nowarelabs/kerpa-format`        | `@kerpa/format`       | Currency, number, date and text formatting                            |
-| `@nowarelabs/kerpa-database`      | `@kerpa/database`     | SQL-over-HTTP driver re-exports and the `ServiceTarget` seam          |
-| `@nowarelabs/kerpa-sync`          | `@kerpa/sync`         | Outbox, cursor, ack window, archival, rescue sweep, sync cell         |
-| `@nowarelabs/kerpa-testing`       | `@kerpa/testing`      | `DomHarness` for element tests and the invariant suite                |
-| `@nowarelabs/kerpa-desktop`       | `@kerpa/desktop`      | Tauri v2 preset, macOS SDK locator, packaging runner                  |
-| `@nowarelabs/kerpa-typedoc`       | `@kerpa/typedoc`      | Shared TypeDoc preset used by `kerpa docs`                            |
-
-If your registry exposes the libraries as subpath exports of one package,
-replace `@nowarelabs/kerpa-backend` with `@nowarelabs/kerpa/backend`, and so on.
+| Package                 | Role                                                                 |
+| ----------------------- | -------------------------------------------------------------------- |
+| `@kerpa/cli`            | CLI, `defineConfig`, shell/build/dev/db/generate/verify               |
+| `@kerpa/backend`        | `Database`, `TableService`, `UseCase`, `CellBase`, planners, results  |
+| `@kerpa/schema`         | Canonical schema model, DDL parser, introspection, relation graph     |
+| `@kerpa/generate`       | Deterministic emitters for every generated file                       |
+| `@kerpa/sql-mapper`     | Typed `.sql` files: parameter and row types from SQLite metadata      |
+| `@kerpa/content-mapper` | Build-time `.template.html` parser, types, and Vite plugin           |
+| `@kerpa/core`           | `BaseTemplate` → `BaseElement` → … → `BaseApp`, router, events        |
+| `@kerpa/store`          | Normalized client cache, optimistic changes, snapshots                |
+| `@kerpa/queue`          | Durable mutation queue with idempotency, backoff, offline gating      |
+| `@kerpa/session`        | Session lifecycle, persisted sign-in, directory hydration, expiry     |
+| `@kerpa/access`         | Action catalog, role grants, approval thresholds, route/view guards   |
+| `@kerpa/auth`           | better-auth wrapped as a Cap'n Web RPC adapter                        |
+| `@kerpa/rpc`            | Lazy RPC session, envelope decoding, typed calls, reconnect           |
+| `@kerpa/client`         | Config discovery, routed sessions, table surface, live updates        |
+| `@kerpa/dataset`        | Scoped read model, hydrated once per scope, replaced on demand        |
+| `@kerpa/format`         | Currency, number, date and text formatting                            |
+| `@kerpa/database`       | SQL-over-HTTP driver re-exports and the `ServiceTarget` seam          |
+| `@kerpa/sync`           | Outbox, cursor, ack window, archival, rescue sweep, sync cell         |
+| `@kerpa/testing`        | `DomHarness` for element tests and the invariant suite                |
+| `@kerpa/desktop`        | Tauri v2 preset, macOS SDK locator, packaging runner                  |
+| `@kerpa/typedoc`        | Shared TypeDoc preset used by `kerpa docs`                            |
 
 ## Requirements
 
@@ -67,28 +68,29 @@ A typical app installs the CLI, the server kernel, the browser runtime, and the
 build-time mappers:
 
 ```bash
-# CLI and code generation
-pnpm add -D @nowarelabs/kerpa \
-  @nowarelabs/kerpa-content-mapper \
-  @nowarelabs/kerpa-schema \
-  @nowarelabs/kerpa-sql-mapper
+# CLI, code generation, and Worker globals
+pnpm add -D @kerpa/cli \
+  @kerpa/content-mapper \
+  @kerpa/schema \
+  @kerpa/sql-mapper \
+  @cloudflare/workers-types
 
 # server
-pnpm add @nowarelabs/kerpa-backend \
-  @nowarelabs/kerpa-database \
-  @nowarelabs/kerpa-auth \
-  @nowarelabs/kerpa-sync
+pnpm add @kerpa/backend \
+  @kerpa/database \
+  @kerpa/auth \
+  @kerpa/sync
 
 # browser
-pnpm add @nowarelabs/kerpa-core \
-  @nowarelabs/kerpa-client \
-  @nowarelabs/kerpa-rpc \
-  @nowarelabs/kerpa-store \
-  @nowarelabs/kerpa-queue \
-  @nowarelabs/kerpa-session \
-  @nowarelabs/kerpa-access \
-  @nowarelabs/kerpa-dataset \
-  @nowarelabs/kerpa-format
+pnpm add @kerpa/core \
+  @kerpa/client \
+  @kerpa/rpc \
+  @kerpa/store \
+  @kerpa/queue \
+  @kerpa/session \
+  @kerpa/access \
+  @kerpa/dataset \
+  @kerpa/format
 ```
 
 `pnpm exec kerpa --help` lists every command. Add the common ones to
@@ -115,7 +117,8 @@ pnpm add @nowarelabs/kerpa-core \
 my-app/
   kerpa.config.ts
   package.json
-  tsconfig.json
+  tsconfig.json             # Worker: workerd globals
+  tsconfig.app.json         # browser app: DOM globals
   src/
     index.html
     index.ts                 # server entry, created once by `kerpa generate`
@@ -131,10 +134,13 @@ my-app/
       queries/               # optional typed `.sql` files
 ```
 
-`kerpa create my-app` scaffolds a backend skeleton, but today it writes `link:`
-dependencies that only resolve inside the Kerpa monorepo and does not create the
-HTML shell. For a published install, create the files above yourself and use
-the dependencies listed under [Install](#install).
+`kerpa create my-app` scaffolds a working todo app — Worker entry, config, a
+starter migration, `src/index.html`, a browser entry, and a `ScopedDataset`
+store over the generated client — and pins published `@kerpa/*` versions (no
+`link:` dependencies). `kerpa generate` then creates the table verticals, the
+typed client, and the router it uses. To add Kerpa to an existing project
+instead, create the files above yourself and use the dependencies listed under
+[Install](#install).
 
 ### 2. Write a migration
 
@@ -152,7 +158,7 @@ CREATE TABLE products (
 
 ```ts
 // kerpa.config.ts
-import { defineConfig } from "@nowarelabs/kerpa";
+import { defineConfig } from "@kerpa/cli";
 
 export default defineConfig({
   db: { migrations: "src/db/migrations" },
@@ -201,11 +207,11 @@ schema/planner modules. The first run also creates the project-owned files
 ### 5. Implement the database driver
 
 The generated Worker imports `databaseFor(env)` and expects a
-`@nowarelabs/kerpa-backend` `Database`. Pick a driver:
+`@kerpa/backend` `Database`. Pick a driver:
 
 ```ts
 // src/services/database.ts (the generated entry's default import)
-import { Database, D1SqlClient } from "@nowarelabs/kerpa-backend";
+import { Database, D1SqlClient } from "@kerpa/backend";
 
 export async function databaseFor(env: Env): Promise<Database> {
   return new Database(new D1SqlClient(env.DB));
@@ -215,8 +221,8 @@ export async function databaseFor(env: Env): Promise<Database> {
 For a local Node process, use the separate SQLite entry point:
 
 ```ts
-import type { Database } from "@nowarelabs/kerpa-backend";
-import { openDatabase } from "@nowarelabs/kerpa-backend/sqlite";
+import type { Database } from "@kerpa/backend";
+import { openDatabase } from "@kerpa/backend/sqlite";
 
 export async function databaseFor(): Promise<Database> {
   return openDatabase({
@@ -227,11 +233,11 @@ export async function databaseFor(): Promise<Database> {
 ```
 
 For a database process reached over HTTP (the POS reference shape), use
-`createHttpDatabase` from `@nowarelabs/kerpa-database`:
+`createHttpDatabase` from `@kerpa/database`:
 
 ```ts
-import type { Database } from "@nowarelabs/kerpa-backend";
-import { createHttpDatabase } from "@nowarelabs/kerpa-database";
+import type { Database } from "@kerpa/backend";
+import { createHttpDatabase } from "@kerpa/database";
 
 export async function databaseFor(env: Env): Promise<Database> {
   return createHttpDatabase(env.POS_DB);
@@ -270,7 +276,7 @@ src/
     *.element.ts              # one element per file
   db/
     migrations/               # NNNN_description.sql
-    queries/                  # *.sql, typed by @nowarelabs/kerpa-sql-mapper
+    queries/                  # *.sql, typed by @kerpa/sql-mapper
     schema.json               # committed canonical schema
     schema.generated.ts       # generated
     relations.generated.ts    # generated
@@ -309,8 +315,11 @@ GeneratedApi -> RPC adapters -> use cases -> database tables
   and that use case imports the domain operation.
 - `src/services/` contains the generated table folders and the registry
   (`registry.generated.ts`, plus the created-once `registry.ts` unless
-  `emitRegistryIndex` is `false`). Put handwritten code in `src/domains/`,
-  `src/use_cases/`, or `src/cells/`.
+  `emitRegistryIndex` is `false`). The one exception is the created-once
+  `services/database.ts` that the generated Worker imports; move it to
+  `src/domains/transports/database.ts` and update `src/index.ts` if you want
+  `src/services` to hold generated code only. Put other handwritten code in
+  `src/domains/`, `src/use_cases/`, or `src/cells/`.
 
 ## The regeneration contract
 
@@ -342,7 +351,7 @@ data. `defineConfig` is a type helper, not a runtime validator.
 | ---------- | ---------------------------------------------------------------------------------------- |
 | `db`       | Local SQLite file and migration directory. Defaults: `.kerpa/db.sqlite3`, `src/db/migrations`. |
 | `schema`   | Canonical schema source: `json`, `sql` files/directories, or a `database` to introspect. |
-| `generate` | Everything `@nowarelabs/kerpa-generate` accepts: layout, policy, queries, capabilities.   |
+| `generate` | Everything `@kerpa/generate` accepts: layout, policy, queries, capabilities.   |
 | `client`   | Browser entry, HTML shell, templates directory, output directory and filename.            |
 | `server`   | Custom Worker entry, output directory and filename.                                       |
 | `css`      | Tailwind input and output.                                                                |
@@ -406,7 +415,7 @@ GROUP BY store_id;
 ```
 
 `kerpa generate` discovers the file, infers parameter and row types through
-`@nowarelabs/kerpa-sql-mapper`, and emits:
+`@kerpa/sql-mapper`, and emits:
 
 - `src/use_cases/queries.generated.ts` — `GeneratedQueries extends UseCase`,
   one method per query.
@@ -545,7 +554,7 @@ The domain operation owns policy, validation, and SQL:
 
 ```ts
 // src/domains/capabilities/sale_create.ts
-import { Results, type Database, type Result } from "@nowarelabs/kerpa-backend";
+import { Results, type Database, type Result } from "@kerpa/backend";
 import type { CapabilityRuntime } from "../../runtime.ts";
 
 export interface SaleCreateResult {
@@ -580,7 +589,7 @@ Durable Object composes the class and supplies its constructor:
 
 ```ts
 // src/cells/sync.cell.ts (created once, then yours)
-import { CellBase, Results, type Result } from "@nowarelabs/kerpa-backend";
+import { CellBase, Results, type Result } from "@kerpa/backend";
 
 export interface SyncCellPing {
   scope: string | null;
@@ -612,7 +621,7 @@ result, and `HttpResponses` serialises the same problem document as
 `application/problem+json`.
 
 ```ts
-import { ProblemFactory, Results, type Result } from "@nowarelabs/kerpa-backend";
+import { ProblemFactory, Results, type Result } from "@kerpa/backend";
 
 const problems = ProblemFactory.standard;
 
@@ -631,7 +640,7 @@ function validate(input: unknown): Result<string> {
 `get`, `run`, `exec`, and `query` over typed `.sql` modules.
 
 ```ts
-import { Database } from "@nowarelabs/kerpa-backend";
+import { Database } from "@kerpa/backend";
 
 const db = new Database(client);
 const rows = await db.all<{ id: string }>('SELECT "id" FROM "products"');
@@ -652,31 +661,50 @@ service calls are not automatically part of a batch.
 
 ### Auth
 
-`@nowarelabs/kerpa-auth` wraps better-auth as a Kerpa RPC adapter:
+`@kerpa/auth` wraps better-auth as a Kerpa RPC adapter:
 
 ```ts
-import { createAuth } from "@nowarelabs/kerpa-auth";
+import { createAuth } from "@kerpa/auth";
 
 const { auth, AuthRpc } = createAuth({ secret: env.AUTH_SECRET });
 const rpc = new AuthRpc(auth);
 ```
 
-`AuthRpc extends RpcTarget` and exposes `signUp`, `signIn`, `signOut`,
-`session`, and `directory`, returning `Result` values. Pass a better-auth
-database adapter via `createAuth({ database: d1Adapter(env.DB) })`; omit it for
-the in-memory development adapter.
+`AuthRpc extends RpcTarget` and exposes `signUp`, `signIn`, `signInWithPin`,
+`signOut`, `session`, `scope`, and `directory`, returning `Result` values. Pass
+a better-auth database adapter via `createAuth({ database: d1Adapter(env.DB) })`;
+omit it for the in-memory development adapter.
 
-`directory()` returns an empty directory by default, because better-auth has no
-store/role vocabulary. A POS-style directory and PIN sign-in is still
-application code. Server-side row scoping and per-operation authorization are
-not generated today; see [Current limits](#current-limits).
+The directory is a `DirectorySource`, not a fixed schema. `MemoryDirectory`
+serves tests and development, and `SqlDirectory` maps the application's user,
+role, store, and permission tables with configurable names:
+
+```ts
+import { createSqlAuth, Pin } from "@kerpa/auth";
+
+const pinHash = await Pin.hash("1234");
+const { auth, createRpc } = createSqlAuth(db, {
+  auth: { secret: env.AUTH_SECRET },
+  directory: {
+    tables: { users: "staff", roles: "roles", stores: "stores", permissions: "role_permissions" },
+  },
+});
+const rpc = createRpc({ pin: { minLength: 4, maxLength: 8 } });
+```
+
+`signInWithPin({ storeId, pin })` checks active users in that store and mints a
+short-lived `pin_…` session; `PinAttempts` locks a key after repeated failures,
+and hashes are PBKDF2 (`Pin.hash` / `Pin.verify`). `directory()` never returns a
+PIN hash, only `hasPin`. `scope()` resolves a session to the store id a scoped
+service should receive. Which principal may perform which mutation is still an
+application guard.
 
 ### Sync
 
-`@nowarelabs/kerpa-sync` owns the domain-neutral outbox protocol:
+`@kerpa/sync` owns the domain-neutral outbox protocol:
 
 ```ts
-import { OutboxAppender, OutboxArchiver, RescueSweep, SyncCell, SyncFeed } from "@nowarelabs/kerpa-sync";
+import { OutboxAppender, OutboxArchiver, RescueSweep, SyncCell, SyncFeed } from "@kerpa/sync";
 ```
 
 - `OutboxAppender.toStatement(sql, event)` builds the outbox row to include in
@@ -709,7 +737,7 @@ export class Client extends GeneratedClient {}
 Every method calls a dotted path through one invoker:
 
 ```ts
-import { RpcClient } from "@nowarelabs/kerpa-rpc";
+import { RpcClient } from "@kerpa/rpc";
 import { Client } from "./client.ts";
 
 const client = new Client(new RpcClient({ sessions }));
@@ -741,7 +769,7 @@ import {
   ConfigSource,
   PathRouter,
   RoutedSession,
-} from "@nowarelabs/kerpa-client";
+} from "@kerpa/client";
 
 const routes = new PathRouter<RootApi>()
   .route("products.query", (root, [input]) => root.products().query(input))
@@ -753,8 +781,16 @@ const sessions = new ConfigSessionFactory(
 );
 ```
 
-This route table is handwritten today. A generated router is a planned
-improvement; the reference app keeps one route per dotted path.
+`kerpa generate router` writes this table from the API surface. The generated
+`createPathRouter()` registers every table operation, query method, and
+capability method with `PathRouter.routeGenerated`, so a project no longer
+hand-maintains one route per dotted path:
+
+```ts
+import { createPathRouter } from "./client/router.generated.ts";
+
+const routes = createPathRouter();
+```
 
 `RemoteRecords` is the generic table surface for code that dispatches by table
 name. It calls `service.call` with `{ table, operation, input }`, so the API
@@ -767,14 +803,14 @@ const rows = await tables.query("products", { limit: 20 });
 
 ### Elements and templates
 
-`@nowarelabs/kerpa-core` supplies the base chain:
+`@kerpa/core` supplies the base chain:
 
 ```text
 BaseTemplate → BaseElement → BaseComponent → BaseSection → BaseLayout → BasePage → BaseApp
 ```
 
 A `.template.html` file declares one `<template>` whose id matches the file
-stem. `@nowarelabs/kerpa-content-mapper` turns it into a runtime template plus
+stem. `@kerpa/content-mapper` turns it into a runtime template plus
 `*Data` and `*Refs` interfaces:
 
 ```html
@@ -788,7 +824,7 @@ stem. `@nowarelabs/kerpa-content-mapper` turns it into a runtime template plus
 ```
 
 ```ts
-import { BaseElement, BaseTemplate, BaseUiEvent } from "@nowarelabs/kerpa-core";
+import { BaseElement, BaseTemplate, BaseUiEvent } from "@kerpa/core";
 import template, { type ProductCardData, type ProductCardRefs } from "./product-card.template.html";
 
 export class ProductAdd extends BaseUiEvent<{ name: string }> {
@@ -827,15 +863,15 @@ editors that do not execute content mappers.
 
 ### Store, queue, session, access, dataset
 
-- `@nowarelabs/kerpa-store` — normalized entity cache with optimistic changes,
+- `@kerpa/store` — normalized entity cache with optimistic changes,
   transactions, dirty tracking, snapshots, and tag invalidation.
-- `@nowarelabs/kerpa-queue` — serializable mutation queue with idempotency,
+- `@kerpa/queue` — serializable mutation queue with idempotency,
   backoff, offline gating, and dead letters.
-- `@nowarelabs/kerpa-session` — session lifecycle, persisted sign-in, directory
+- `@kerpa/session` — session lifecycle, persisted sign-in, directory
   hydration, expiry.
-- `@nowarelabs/kerpa-access` — action catalog, role grants, approval
+- `@kerpa/access` — action catalog, role grants, approval
   thresholds, route/view guards.
-- `@nowarelabs/kerpa-dataset` — scoped read model, hydrated once per scope and
+- `@kerpa/dataset` — scoped read model, hydrated once per scope and
   replaced on demand.
 
 These packages are independent: a small app can use only the client and the
@@ -867,24 +903,37 @@ shell does not claim.
 ### workerd and the shell
 
 `kerpa shell` generates `workerd.capnp` from `kerpa.config.ts`: modules, socket
-port, compatibility date, text/json bindings, and Durable Object namespaces.
-When `shell` is configured, `kerpa dev` writes a separate `workerd.dev.capnp`
-with injected companion URLs; otherwise it uses the existing `workerd.capnp`.
+port, compatibility date, bindings, Durable Object namespaces, external
+services, disk services, outbound networking, and environment secrets. When
+`shell` is configured, `kerpa dev` writes a separate `workerd.dev.capnp` with
+injected companion URLs; otherwise it uses the existing `workerd.capnp`.
 
-The generated capnp is intentionally small. If a worker needs external
-services, disk-backed Durable Objects, custom outbound networking, or secrets
-from the environment, omit `shell` from `kerpa.config.ts` and keep a
-hand-written `workerd.capnp`; `kerpa dev` uses that file unchanged. Do not run
-`kerpa shell` against it. Extending the generator is the alternative. The POS
-reference does this; see [Current limits](#current-limits).
+```ts
+shell: {
+  services: [{ name: "pos-db", address: "127.0.0.1:5174" }],
+  disks: [{ name: "archive", writable: true }],
+  outbound: { allow: ["public", "private", "local"] },
+  durableObjectStorage: "doDisk",
+  secrets: ["FLAGSHIP_TOKEN", "SWEEP_TOKEN"],
+  bindings: [
+    { name: "POS_DB", type: "service", value: "pos-db" },
+    { name: "ARCHIVE", type: "service", value: "archive" },
+  ],
+  cells: [{ className: "SyncCell", uniqueKey: "app:SyncCell" }],
+}
+```
+
+`type: "secret"` binds an environment variable by name; `type: "service"`
+binds another declared service. A hand-written `workerd.capnp` is still
+supported by omitting `shell`.
 
 ### Local SQLite, D1, and external SQL
 
 | Runtime                     | Driver                                                                 | Notes                                                                 |
 | --------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Node/local process          | `openDatabase` from `@nowarelabs/kerpa-backend/sqlite`                 | Applies migrations, one transaction per batch.                        |
-| Cloudflare Worker + D1      | `D1SqlClient` from `@nowarelabs/kerpa-backend`                         | Structural binding types; pass `{ session: "first-primary" }` for sequential consistency. |
-| workerd + external DB       | `createHttpDatabase` from `@nowarelabs/kerpa-database`                 | One statement, one atomic batch, one multi-statement exec over HTTP.  |
+| Node/local process          | `openDatabase` from `@kerpa/backend/sqlite`                 | Applies migrations, one transaction per batch.                        |
+| Cloudflare Worker + D1      | `D1SqlClient` from `@kerpa/backend`                         | Structural binding types; pass `{ session: "first-primary" }` for sequential consistency. |
+| workerd + external DB       | `createHttpDatabase` from `@kerpa/database`                 | One statement, one atomic batch, one multi-statement exec over HTTP.  |
 
 The external SQL wire format is `POST /query`, `POST /batch`, and `POST /exec`.
 BLOBs travel as `{ "blob": "<base64>" }`; dates bind as epoch milliseconds;
@@ -926,12 +975,12 @@ kerpa typecheck
 
 Projects add their own invariants under `verify.invariants`.
 
-For element tests, `@nowarelabs/kerpa-testing` installs `linkedom` globals so
-`@nowarelabs/kerpa-core` elements can be registered, mounted, flushed, and torn
+For element tests, `@kerpa/testing` installs `linkedom` globals so
+`@kerpa/core` elements can be registered, mounted, flushed, and torn
 down without a real browser:
 
 ```ts
-import { DomHarness } from "@nowarelabs/kerpa-testing";
+import { DomHarness } from "@kerpa/testing";
 
 const harness = new DomHarness().install();
 const mounted = harness.mount("product-card", { name: "Tea" });
@@ -939,38 +988,42 @@ await mounted.flush();
 ```
 
 Package tests use `vp test`; applications use the `kerpa` scripts.
+`kerpa typecheck` checks `tsconfig.json` and, when present,
+`tsconfig.app.json`, so the Worker and the browser app are checked with the
+globals each one actually has.
 
 ## Current limits
 
-Kerpa generates the CRUD shell well. It does not yet generate a whole
-production app. The main gaps:
+`kerpa generate` now produces the whole-app structure, not just the CRUD
+shell. From a schema, migrations, `.sql` queries, and `kerpa.config.ts`, it
+generates: the table verticals and typed client; schema-derived field rules and
+per-table validators; scoped services and a scoped client; server read models
+and their browser loaders; the outbox/cursor sync cell and feed; a composed
+Worker entry (routes, scheduled handlers, cell exports, a scope resolver, CORS,
+graceful close); CRUD and operational screens; the client path router; test
+scaffolds; deployment recipes; i18n catalogs; and offline service-worker and
+manifest assets.
 
-- **Server-side auth and scoping.** `@nowarelabs/kerpa-auth` is a thin
-  better-auth adapter; `directory()` is empty, and generated services have no
-  session principal, tenant/store scope, or per-operation authorization.
-- **Schema-derived validation.** The planner validates column types and
-  nullability, but there are no generated cross-field validators, enums,
-  check-constraint mirrors, or capability input DTOs.
-- **Read models.** There is no server-side generated dataset/projection layer.
-  A large app writes its read model by hand (the POS reference's store dataset
-  is over 1,200 lines).
-- **Generated screens.** There is no admin/CRUD/list/detail/form generator.
-  Browser pages, elements, and templates are handwritten.
-- **Production Worker composition.** The generated entry only serves `/api`.
-  Routes, scheduled/alarm handlers, external service bindings, disk-backed
-  Durable Objects, and secrets are application code.
-- **Sync cell.** `@nowarelabs/kerpa-sync` provides the protocol pieces, but the
-  cell scaffold is a ping. Alarm wiring, cursor persistence, retry/backoff, and
-  the rescue route are still written per app.
-- **Migration/seed tooling.** `db migrate`, `db schema`, and `db check` exist;
-  migration diffing, rollback, seed runners, and fixtures do not.
-- **Test scaffolding.** `DomHarness` and invariants exist; generated service,
-  use-case, cell, and client test harnesses do not.
-- **Deployment recipes.** Local SQLite, D1, and external SQL drivers exist; no
-  Docker/Nix/systemd/Cloudflare recipe is generated.
-- **Publishing.** The packages are still `private`, some export `src` rather
-  than `dist`, and `kerpa create` writes `link:` dependencies. The published
-  install above describes the intended surface, not the current registry state.
+What still has to be written is the part a schema cannot express:
+
+- **Business policy.** Pricing, discount thresholds, stock invariants,
+  approval routing, and reconciliation live in your capability modules and
+  policies. The generator wires the transport; you own the rules.
+- **Row-level authorization.** Services carry a scope and the Worker resolves
+  one per request, and `@kerpa/auth` provides the directory/PIN flow, but
+  which principal may mutate which row is an application guard.
+- **Custom screens.** Generated screens are a working list/detail/form
+  starting point. The product UI — the till, checkout, receipts, reports — is
+  handwritten.
+- **Integrations and topology.** External services, object-store credentials
+  (the archive sink is memory, R2/S3-over-HTTP, or filesystem), and the
+  deployment topology are operational decisions.
+- **Migration rollback and fixtures.** `db diff`, `db migrate`, `db seed`,
+  and `db status` exist; automatic rollback and fixture loading do not.
+- **Publishing.** The packages carry publish metadata (`publishConfig`, `dist`
+  exports, a `prepare` build) and `kerpa create` pins published `@kerpa/*`
+  versions, but nothing is on a registry yet, so the install above describes
+  the intended surface.
 
 The detailed assessment, including the Mocho line counts and a prioritized
 work list, is in

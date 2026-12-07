@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/content-mapper",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "TypeScript content mapper and Vite plugin for Kerpa template files.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

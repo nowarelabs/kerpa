@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/testing",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "DOM test harness and project invariant checks for Kerpa applications.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist"
   ],

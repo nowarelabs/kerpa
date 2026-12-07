@@ -20,17 +20,28 @@ export { ClientEmitter } from "./ClientEmitter.js";
 export { ClientIndexEmitter } from "./ClientIndexEmitter.js";
 export { ConfigResolver } from "./ConfigResolver.js";
 export { DatasetEmitter } from "./DatasetEmitter.js";
+export {
+  defineCapabilities,
+  defineCapability,
+  type CapabilityMethodSpec,
+  type CapabilityModule,
+  type CapabilityResult,
+  type CapabilitySpec,
+} from "./DefineCapability.js";
 export { DefaultInference } from "./DefaultInference.js";
 export { DeploymentEmitter } from "./DeploymentEmitter.js";
 export { Emitter } from "./Emitter.js";
 export { GenerateError } from "./GenerateError.js";
 export { GeneratedWriter } from "./GeneratedWriter.js";
+export { I18nEmitter } from "./I18nEmitter.js";
 export { MutationEmitter } from "./MutationEmitter.js";
 export { Naming } from "./Naming.js";
 export { NormaliserInference } from "./NormaliserInference.js";
 export { NormalisersEmitter } from "./NormalisersEmitter.js";
+export { OpsScreenEmitter } from "./OpsScreenEmitter.js";
 export { Paths } from "./Paths.js";
 export { PlannerEmitter } from "./PlannerEmitter.js";
+export { PwaEmitter } from "./PwaEmitter.js";
 export { QueryPolicyEmitter } from "./QueryPolicyEmitter.js";
 export { QueryRpcEmitter } from "./QueryRpcEmitter.js";
 export { QueryUseCasesEmitter } from "./QueryUseCasesEmitter.js";
@@ -65,7 +76,11 @@ export type {
   GenerateConfig,
   GeneratedFile,
   GeneratedStrategy,
+  I18nConfig,
+  OpsScreen,
+  OpsScreenConfig,
   ProjectLayout,
+  PwaConfig,
   QueryDescriptor,
   ResolvedConfig,
   ScopeConfig,

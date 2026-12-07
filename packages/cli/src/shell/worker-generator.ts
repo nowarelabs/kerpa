@@ -60,9 +60,11 @@ export class ShellWorkerGenerator {
 
     const envLines = [
       ...bindings.map((binding) => {
-        const tsType = binding.type === "json" ? "unknown" : "string";
+        const tsType =
+          binding.type === "json" || binding.type === "service" ? "unknown" : "string";
         return `  ${propertyKey(binding.name)}: ${tsType};`;
       }),
+      ...(shell.secrets ?? []).map((name) => `  ${propertyKey(name)}: string;`),
       ...cells.map((cell) => `  ${propertyKey(cell.bindingName ?? cell.className)}: unknown;`),
     ];
 

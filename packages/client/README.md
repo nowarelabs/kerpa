@@ -45,3 +45,28 @@ await tables.query("products", { storeId });
 | `RemoteRecords`, `ClientInvoker`                   | The conventional query/create/update/upsert/delete surface |
 | `liveUpdates`, `LiveSource`                      | Queue an element update when a source changes              |
 | `togglePanel`, `revealDetailPanel`, `PanelState` | Center/side panel visibility                               |
+| `ClientSchema`, `SchemaUpgrade`                  | Record the hydrated schema version and run upgrades         |
+
+## Offline schema upgrades
+
+```ts
+import { ClientSchema } from "@kerpa/client";
+
+const schema = new ClientSchema({
+  version: 2,
+  upgrades: [
+    {
+      version: 2,
+      describe: "Drop cached line items from the old shape",
+      run: () => localStorage.removeItem("kerpa:cart"),
+    },
+  ],
+});
+
+await schema.migrate(serverSchemaVersion);
+```
+
+`ClientSchema` stores the last reconciled version, runs only the upgrades
+needed to reach the server's version in ascending order, and keeps upgrades
+away from a rollback. Use it before trusting any cache hydrated under the old
+schema.

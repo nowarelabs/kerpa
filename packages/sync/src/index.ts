@@ -15,6 +15,7 @@ export {
   type OutboxArchiveResult,
 } from "./OutboxArchiver.js";
 export { RescueSweep, type RescueSweepResult } from "./RescueSweep.js";
+export { SqlOutboxStore, type SqlOutboxStoreOptions } from "./SqlOutboxStore.js";
 export { SyncCell, type SyncCellOptions, type SyncCellStorage } from "./SyncCell.js";
 export { DEFAULT_PAGE_LIMIT, DEFAULT_PEER, MAX_PAGE_LIMIT, SyncFeed } from "./SyncFeed.js";
 export type {

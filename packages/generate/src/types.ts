@@ -38,6 +38,14 @@ export interface ProjectLayout {
   datasetsDir: string;
   /** Created-once screens and their templates. */
   screensDir: string;
+  /** Created-once operational screens and their templates. */
+  opsScreensDir: string;
+  /** Internationalization message catalogs. */
+  i18nDir: string;
+  /** The generated service worker. */
+  serviceWorkerFile: string;
+  /** The generated web app manifest. */
+  manifestFile: string;
   /** Generated client path router. */
   routerFile: string;
   /** Generated test scaffolds. */
@@ -182,6 +190,44 @@ export interface ScreenDescriptor {
   mode?: "crud" | "list" | "detail" | "form";
 }
 
+/** One generated operational screen. */
+export type OpsScreen = "migrations" | "sync" | "backups" | "errors";
+
+export interface OpsScreenConfig {
+  /** Which operational screens to emit. Defaults to all of them. */
+  screens?: OpsScreen[];
+  /** Route base for the screens. Defaults to `/ops`. */
+  basePath?: string;
+  /** Client method that returns the operations summary. Defaults to `ops`. */
+  getter?: string;
+}
+
+/** Offline/PWA assets: a service worker and a web app manifest. */
+export interface PwaConfig {
+  /** Application name in the install prompt. Defaults to `Kerpa App`. */
+  name?: string;
+  /** Short name on the home screen. Defaults to `name`. */
+  shortName?: string;
+  /** Manifest `theme_color`. Defaults to `#18181b`. */
+  themeColor?: string;
+  /** Manifest `background_color`. Defaults to `#ffffff`. */
+  backgroundColor?: string;
+  /** Manifest `start_url`. Defaults to `/`. */
+  startUrl?: string;
+  /** Manifest `display` mode. Defaults to `standalone`. */
+  display?: "standalone" | "fullscreen" | "minimal-ui" | "browser";
+  /** Cache storage prefix for the generated service worker. Defaults to `kerpa`. */
+  cacheName?: string;
+}
+
+/** Internationalization catalogs. */
+export interface I18nConfig {
+  /** Locales to scaffold, most specific first. Defaults to `["en"]`. */
+  locales?: string[];
+  /** The locale `t()` falls back to. Defaults to the first locale. */
+  fallback?: string;
+}
+
 export interface WorkerRouteConfig {
   path: string;
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "ANY";
@@ -279,6 +325,12 @@ export interface GenerateConfig {
   sync?: SyncDescriptor;
   /** Generated CRUD screens. */
   screens?: ScreenDescriptor[];
+  /** Generated operational screens. */
+  opsScreens?: OpsScreenConfig;
+  /** Offline service worker and web app manifest. */
+  pwa?: PwaConfig;
+  /** Internationalization catalogs. */
+  i18n?: I18nConfig;
   /** Production Worker composition. */
   worker?: WorkerConfig;
   /** Generated test scaffolds. */
@@ -309,6 +361,9 @@ export interface ResolvedConfig {
   datasets: DatasetDescriptor[];
   sync?: SyncDescriptor;
   screens: ScreenDescriptor[];
+  opsScreens?: OpsScreenConfig;
+  pwa?: PwaConfig;
+  i18n?: I18nConfig;
   worker?: WorkerConfig;
   tests: Required<TestConfig>;
   deployment: Required<DeploymentConfig>;

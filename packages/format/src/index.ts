@@ -10,6 +10,14 @@
 import { Currency } from "./Currency.js";
 
 export { Currency } from "./Currency.js";
+export {
+  I18n,
+  createI18n,
+  type I18nOptions,
+  type Message,
+  type Messages,
+  type PluralCategory,
+} from "./Catalog.js";
 export { round2, toMinor, fromMinor, pct } from "./Numbers.js";
 export {
   DAY,

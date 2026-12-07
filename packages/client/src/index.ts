@@ -15,3 +15,10 @@ export { RoutedSession, type DisposableRoot } from "./RoutedSession.js";
 export { RemoteRecords, type ClientInvoker } from "./RemoteRecords.js";
 export { liveUpdates, type LiveSource } from "./liveUpdates.js";
 export { togglePanel, revealDetailPanel, type PanelState } from "./Panels.js";
+export {
+  ClientSchema,
+  type ClientSchemaOptions,
+  type MigrateResult,
+  type SchemaUpgrade,
+  type VersionStorage,
+} from "./SchemaVersion.js";

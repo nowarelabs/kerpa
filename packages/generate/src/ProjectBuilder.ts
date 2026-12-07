@@ -17,9 +17,12 @@ import { ConfigResolver } from "./ConfigResolver.js";
 import { DatasetEmitter } from "./DatasetEmitter.js";
 import { DeploymentEmitter } from "./DeploymentEmitter.js";
 import { GenerateError } from "./GenerateError.js";
+import { I18nEmitter } from "./I18nEmitter.js";
 import { MutationEmitter } from "./MutationEmitter.js";
 import { NormalisersEmitter } from "./NormalisersEmitter.js";
+import { OpsScreenEmitter } from "./OpsScreenEmitter.js";
 import { PlannerEmitter } from "./PlannerEmitter.js";
+import { PwaEmitter } from "./PwaEmitter.js";
 import { QueryPolicyEmitter } from "./QueryPolicyEmitter.js";
 import { QueryRpcEmitter } from "./QueryRpcEmitter.js";
 import { QueryUseCasesEmitter } from "./QueryUseCasesEmitter.js";
@@ -62,7 +65,10 @@ export class ProjectBuilder {
       ...new CapabilityRpcEmitter(config).emit(),
       ...new DatasetEmitter(config).emit(),
       ...new SyncEmitter(config).emit(),
+      ...new I18nEmitter(config).emit(),
       ...ProjectBuilder.configuredScreens(config, shapes),
+      ...new OpsScreenEmitter(config).emit(),
+      ...new PwaEmitter(config).emit(),
       ...new ApiEmitter(config, shapes).emit(),
       ...new ApiIndexEmitter(config).emit(),
       ...new ClientEmitter(config, shapes).emit(),
@@ -146,6 +152,21 @@ export class ProjectBuilder {
     return ProjectBuilder.finalise(new SyncEmitter(ConfigResolver.resolve(input)).emit());
   }
 
+  /** Generated operational screens. */
+  static opsScreens(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new OpsScreenEmitter(ConfigResolver.resolve(input)).emit());
+  }
+
+  /** The offline service worker and web app manifest. */
+  static pwa(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new PwaEmitter(ConfigResolver.resolve(input)).emit());
+  }
+
+  /** Generated internationalization catalogs. */
+  static i18n(input: GenerateConfig): GeneratedFile[] {
+    return ProjectBuilder.finalise(new I18nEmitter(ConfigResolver.resolve(input)).emit());
+  }
+
   /** One generated CRUD screen. */
   static screen(input: GenerateConfig, tableName: string): GeneratedFile[] {
     const config = ConfigResolver.resolve(input);
@@ -162,10 +183,16 @@ export class ProjectBuilder {
     const screens =
       config.screens.length === 0
         ? shapes.map((shape) => ({ shape, screen: { table: shape.table.name } }))
-        : config.screens.map((screen) => ({
-            shape: shapes.find((shape) => shape.table.name === screen.table)!,
-            screen,
-          }));
+        : config.screens.map((screen) => {
+            const shape = shapes.find((candidate) => candidate.table.name === screen.table);
+            if (shape === undefined) {
+              throw new GenerateError(
+                "UNKNOWN_TABLE",
+                `screens names ${screen.table}, which is not an included table.`,
+              );
+            }
+            return { shape, screen };
+          });
     return ProjectBuilder.finalise(
       screens.flatMap(({ shape, screen }) => new ScreenEmitter(config, shape, screen).emit()),
     );

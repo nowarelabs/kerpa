@@ -23,6 +23,12 @@ export class CapnpGenerator {
     const { projectName, config, hasClient, hasHtml, hasCss, bindingOverrides } = options;
     const shell = config.shell ?? {};
     const cells = shell.cells ?? [];
+    const externalServices = shell.services ?? [];
+    const disks = shell.disks ?? [];
+    const networkServices = [...(shell.networkServices ?? [])];
+    if (typeof shell.outbound === "object") {
+      networkServices.unshift({ name: "outbound", ...shell.outbound });
+    }
     const port = shell.port ?? 3000;
     const compatDate = shell.compatibilityDate ?? "2026-01-20";
     const baseName = camelCase(projectName.replace(/^@[^/]+\//, "").replace(/[^a-zA-Z0-9]+/g, "-"));
@@ -58,19 +64,61 @@ export class CapnpGenerator {
     const bindings: string[] = [];
     for (const binding of shell.bindings ?? []) {
       const value = bindingOverrides?.[binding.name] ?? binding.value ?? "";
-      if (binding.type === "json") {
-        bindings.push(
-          `    (name = ${JSON.stringify(binding.name)}, json = ${JSON.stringify(value)})`,
-        );
-      } else {
-        bindings.push(
-          `    (name = ${JSON.stringify(binding.name)}, text = ${JSON.stringify(value)})`,
-        );
+      switch (binding.type) {
+        case "json":
+          bindings.push(
+            `    (name = ${JSON.stringify(binding.name)}, json = ${JSON.stringify(value)})`,
+          );
+          break;
+        case "service":
+          bindings.push(
+            `    (name = ${JSON.stringify(binding.name)}, service = ${JSON.stringify(value)})`,
+          );
+          break;
+        case "secret":
+          bindings.push(
+            `    (name = ${JSON.stringify(binding.name)}, fromEnvironment = ${JSON.stringify(value || binding.name)})`,
+          );
+          break;
+        default:
+          bindings.push(
+            `    (name = ${JSON.stringify(binding.name)}, text = ${JSON.stringify(value)})`,
+          );
       }
+    }
+    for (const name of shell.secrets ?? []) {
+      bindings.push(`    (name = ${JSON.stringify(name)}, fromEnvironment = ${JSON.stringify(name)})`);
     }
     for (const cell of cells) {
       bindings.push(
         `    (name = ${JSON.stringify(cell.bindingName ?? cell.className)}, durableObjectNamespace = (className = ${JSON.stringify(cell.className)}))`,
+      );
+    }
+
+    const serviceEntries: string[] = [
+      '    (name = "main", worker = .' + workerName + ")",
+    ];
+    for (const service of externalServices) {
+      const http = service.http === false ? "" : ", http = ()";
+      serviceEntries.push(
+        `    (name = ${JSON.stringify(service.name)}, external = (address = ${JSON.stringify(service.address)}${http}))`,
+      );
+    }
+    for (const disk of disks) {
+      const parts = [disk.writable === false ? "writable = false" : "writable = true"];
+      if (disk.path !== undefined) parts.push(`path = ${JSON.stringify(disk.path)}`);
+      serviceEntries.push(
+        `    (name = ${JSON.stringify(disk.name)}, disk = (${parts.join(", ")}))`,
+      );
+    }
+    for (const network of networkServices) {
+      const allow = (network.allow ?? ["public"]).map((item) => JSON.stringify(item)).join(", ");
+      const deny =
+        network.deny === undefined || network.deny.length === 0
+          ? ""
+          : `, deny = [${network.deny.map((item) => JSON.stringify(item)).join(", ")}]`;
+      serviceEntries.push(
+        `    (name = ${JSON.stringify(network.name ?? "outbound")}, network = (allow = [${allow}]${deny}))`,
       );
     }
 
@@ -80,7 +128,9 @@ export class CapnpGenerator {
       'using Workerd = import "/workerd/workerd.capnp";',
       "",
       `const ${configName} :Workerd.Config = (`,
-      `  services = [ (name = "main", worker = .${workerName}) ],`,
+      "  services = [",
+      serviceEntries.join(",\n"),
+      "  ],",
       "",
       "  sockets = [",
       `    ( name = "http", address = "*:${port}", http = (), service = "main" )`,
@@ -92,10 +142,21 @@ export class CapnpGenerator {
       modules.join(",\n"),
       "  ],",
       `  compatibilityDate = ${JSON.stringify(compatDate)},`,
+      ...(typeof shell.outbound === "string"
+        ? [`  globalOutbound = ${JSON.stringify(shell.outbound)},`]
+        : typeof shell.outbound === "object"
+          ? [`  globalOutbound = "outbound",`]
+          : []),
+      ...(shell.durableObjectStorage === undefined
+        ? []
+        : [`  durableObjectStorage = (localDisk = ${JSON.stringify(shell.durableObjectStorage)}),`]),
       ...(cells.length > 0
         ? [
             "  durableObjectNamespaces = [",
-            ...cells.map((cell) => `    (className = ${JSON.stringify(cell.className)})`),
+            ...cells.map(
+              (cell) =>
+                `    (className = ${JSON.stringify(cell.className)}${cell.uniqueKey === undefined ? "" : `, uniqueKey = ${JSON.stringify(cell.uniqueKey)}`})`,
+            ),
             "  ],",
           ]
         : []),

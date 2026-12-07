@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/cli",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "The Kerpa command line. One front door to build, check and run a Kerpa project.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "kerpa": "./bin/kerpa"
   },

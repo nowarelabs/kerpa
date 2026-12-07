@@ -101,6 +101,40 @@ describe("CapnpGenerator", () => {
     expect(capnp).toContain('(name = "BACKEND_URL", text = "ws://127.0.0.1:5173/api")');
   });
 
+  it("declares external services, disks, outbound networking, and secrets", () => {
+    const config = defineConfig({
+      shell: {
+        services: [{ name: "pos-db", address: "127.0.0.1:5174" }],
+        disks: [{ name: "archive", writable: true }],
+        outbound: { allow: ["public", "private", "local"] },
+        durableObjectStorage: "doDisk",
+        secrets: ["SWEEP_TOKEN"],
+        cells: [{ className: "SyncCell", uniqueKey: "app:SyncCell" }],
+        bindings: [
+          { name: "POS_DB", type: "service", value: "pos-db" },
+          { name: "API_TOKEN", type: "secret" },
+        ],
+      },
+    });
+    const capnp = CapnpGenerator.generate({
+      projectName: "demo-app",
+      config,
+      hasClient: false,
+      hasHtml: false,
+      hasCss: false,
+    });
+
+    expect(capnp).toContain('(name = "pos-db", external = (address = "127.0.0.1:5174", http = ()))');
+    expect(capnp).toContain('(name = "archive", disk = (writable = true))');
+    expect(capnp).toContain('(name = "outbound", network = (allow = ["public", "private", "local"]))');
+    expect(capnp).toContain('globalOutbound = "outbound"');
+    expect(capnp).toContain('durableObjectStorage = (localDisk = "doDisk")');
+    expect(capnp).toContain('uniqueKey = "app:SyncCell"');
+    expect(capnp).toContain('(name = "POS_DB", service = "pos-db")');
+    expect(capnp).toContain('(name = "API_TOKEN", fromEnvironment = "API_TOKEN")');
+    expect(capnp).toContain('(name = "SWEEP_TOKEN", fromEnvironment = "SWEEP_TOKEN")');
+  });
+
   it("declares Durable Object namespaces and bindings", () => {
     const config = defineConfig({
       shell: {

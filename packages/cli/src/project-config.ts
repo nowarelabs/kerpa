@@ -85,8 +85,12 @@ export interface AssetRoute {
 export interface BindingConfig {
   /** Binding name in `workerd.capnp` and `Env` (e.g. `BACKEND_URL`). */
   name: string;
-  /** Binding kind. Defaults to `text`. */
-  type?: "text" | "json";
+  /**
+   * Binding kind. Defaults to `text`. `service` binds another entry in
+   * `shell.services` (its name is `value`); `secret` reads an environment
+   * variable of the same name.
+   */
+  type?: "text" | "json" | "service" | "secret";
   /** Default value for `workerd.capnp` when not overridden by `kerpa dev`. */
   value?: string;
   /** Expose this binding in `/config.json`. Defaults to `false`. */
@@ -100,6 +104,38 @@ export interface ShellCellConfig {
   className: string;
   /** Binding name in `Env`. Defaults to `className`. */
   bindingName?: string;
+  /**
+   * Stable namespace key. Changing it after a store has run orphans the
+   * Durable Object storage; leave it unset for a new project.
+   */
+  uniqueKey?: string;
+}
+
+/** An external HTTP/TCP service declared beside the Worker. */
+export interface ShellExternalServiceConfig {
+  name: string;
+  /** For example `127.0.0.1:5174` or `unix:/run/kerpa.sock`. */
+  address: string;
+  /** Speak HTTP to the service. Defaults to true. */
+  http?: boolean;
+}
+
+/** A writable or read-only directory exposed as a disk service. */
+export interface ShellDiskConfig {
+  name: string;
+  /** Absolute path. Omit to let `workerd --directory-path` choose. */
+  path?: string;
+  /** Defaults to true. */
+  writable?: boolean;
+}
+
+/** A service that grants outbound fetch reach. */
+export interface ShellNetworkConfig {
+  name?: string;
+  /** Address classes to allow. Defaults to `["public"]`. */
+  allow?: Array<"public" | "private" | "local">;
+  /** Address classes to deny. */
+  deny?: Array<"public" | "private" | "local">;
 }
 
 export interface ShellConfig {
@@ -115,6 +151,21 @@ export interface ShellConfig {
   assets?: AssetRoute[];
   /** Worker bindings declared for `Env` and `workerd.capnp`. */
   bindings?: BindingConfig[];
+  /** External services (a database process, an object-store gateway, …). */
+  services?: ShellExternalServiceConfig[];
+  /** Directory services, for archives and other on-disk state. */
+  disks?: ShellDiskConfig[];
+  /**
+   * The service `globalOutbound` uses. Pass a name from `networkServices`, or
+   * an inline policy, which is emitted as a service named `outbound`.
+   */
+  outbound?: string | ShellNetworkConfig;
+  /** Additional network-policy services referenced by `outbound` or bindings. */
+  networkServices?: ShellNetworkConfig[];
+  /** Disk service that backs `durableObjectStorage`. */
+  durableObjectStorage?: string;
+  /** Environment variable names exposed to the Worker without a value. */
+  secrets?: string[];
   /** Durable Object classes and bindings exported by the worker. */
   cells?: ShellCellConfig[];
   /** workerd compatibility date. Defaults to `2026-01-20`. */

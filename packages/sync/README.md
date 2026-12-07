@@ -28,8 +28,19 @@ const statement = OutboxAppender.toStatement(
 );
 ```
 
-Use `MemoryOutboxStore` in tests and local prototypes. Production applications
-implement `OutboxStore` over their SQL or storage layer.
+Use `MemoryOutboxStore` in tests and local prototypes. `SqlOutboxStore` is the
+production SQL implementation: it owns the outbox, cursor, and archive tables,
+assigns per-scope sequence numbers, and exposes the DDL through `schema()`:
+
+```ts
+import { SqlOutboxStore } from "@kerpa/sync";
+
+for (const statement of SqlOutboxStore.schema()) await db.exec(statement);
+const store = new SqlOutboxStore(db, { scopeColumn: "store_id" });
+```
+
+`kerpa generate sync` writes this scaffold and the matching migration. A
+project with a different storage layer still implements `OutboxStore` directly.
 
 ## 2. Deliver through a `SyncCell`
 
@@ -72,6 +83,11 @@ should delegate its alarm to `await cell.alarm()`; Kerpa schedules the alarm, an
 the cell decides whether to continue or back off. `cell.status()` and
 `cell.readPage()` use the same configured peer unless a caller explicitly
 overrides it.
+
+For retention, `OutboxArchiver` writes acknowledged events to an `ArchiveSink`.
+`MemoryArchiveSink` is in-memory; `FetchArchiveSink` PUTs to an R2/S3-compatible
+HTTP endpoint (signing is a callback); `FileArchiveSink` writes below a directory
+and is reachable from `@kerpa/sync/node`.
 
 `AckWindow.validate()` rejects acknowledgments outside `(fromSeq, lastSeq]` or
 with no progress. `SyncFeed` and `MemoryOutboxStore` also reject acknowledgments

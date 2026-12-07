@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/desktop",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Tauri v2 desktop preset, macOS SDK locator, and packaging runner for Kerpa apps.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist"
   ],

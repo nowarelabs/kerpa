@@ -1,18 +1,25 @@
 {
   "name": "@kerpa/store",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Normalized client entity cache with optimistic changes, transactions, dirty tracking, snapshots and tag invalidation.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "default": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "tsc -p tsconfig.build.json",
     "test": "vp test",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

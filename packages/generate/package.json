@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/generate",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Deterministic emitters for Kerpa schema modules, table verticals, services, RPC adapters, registries, facades and typed clients.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist"
   ],

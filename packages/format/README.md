@@ -26,6 +26,29 @@ relative(Date.now() - 90_000); // "2m ago"
 | `DAY`, `startOfDay`, `fmtTime`, `fmtDate`, `dayLabel`, `hourLabel`, `parseDay`, `dateValue`, `relative` | Dates for rows and receipts     |
 | `plural`, `initials`                                                                                    | Short text for list rows        |
 | `esc`, `stat`                                                                                           | Trusted HTML fragments          |
+| `I18n`, `createI18n`, `Messages`, `PluralCategory`                                                       | Catalogs, plurals, negotiation  |
+
+## Catalogs and locale
+
+```ts
+import { I18n } from "@kerpa/format";
+
+const i18n = new I18n({
+  locale: I18n.negotiate(request.headers.get("accept-language") ?? "", ["en", "sw"], "en"),
+  catalogs: {
+    en: { "cart.items": { one: "{count} item", other: "{count} items" } },
+    sw: { "cart.items": { one: "bidhaa {count}", other: "bidhaa {count}" } },
+  },
+});
+
+i18n.p("cart.items", 3); // "3 items"
+i18n.money(1250, "KES");
+i18n.date(Date.now(), { dateStyle: "medium" });
+```
+
+`kerpa generate i18n` writes one created-once catalog per configured locale and
+a bootstrap instance. Keys fall back to the configured fallback locale, then to
+the key itself.
 
 Money is held as decimal currency units in the client and formatted only at the
 edge. Switching currency never changes a stored amount.

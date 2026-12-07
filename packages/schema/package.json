@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/schema",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Canonical SQLite schema model, DDL parser, introspection and relation graph for Kerpa.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist"
   ],

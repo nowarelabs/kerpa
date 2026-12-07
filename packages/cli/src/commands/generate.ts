@@ -50,6 +50,9 @@ export class GenerateCommand extends BaseCommand {
     new GenerateSyncCommand(),
     new GenerateScreenCommand(),
     new GenerateAdminCommand(),
+    new GenerateOpsCommand(),
+    new GeneratePwaCommand(),
+    new GenerateI18nCommand(),
     new GenerateRouterCommand(),
     new GenerateTestsCommand(),
     new GenerateDeployCommand(),
@@ -240,6 +243,51 @@ class GenerateAdminCommand extends BaseCommand {
   async run(context: ProjectContext, args: CommandArgs) {
     const config = await projectConfig(context, args);
     await applyFiles(context, ProjectBuilder.screens(config, true), args);
+  }
+}
+
+class GenerateOpsCommand extends BaseCommand {
+  readonly description = "Scaffold the operational screens (migrations, sync, backups, errors).";
+
+  readonly args = { "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "ops";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.opsScreens(config), args);
+  }
+}
+
+class GeneratePwaCommand extends BaseCommand {
+  readonly description = "Generate the offline service worker and web app manifest.";
+
+  readonly args = { "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "pwa";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.pwa(config), args);
+  }
+}
+
+class GenerateI18nCommand extends BaseCommand {
+  readonly description = "Scaffold internationalization message catalogs.";
+
+  readonly args = { "dry-run": dryRunArg, schema: schemaArg };
+
+  get name(): string {
+    return "i18n";
+  }
+
+  async run(context: ProjectContext, args: CommandArgs) {
+    const config = await projectConfig(context, args);
+    await applyFiles(context, ProjectBuilder.i18n(config), args);
   }
 }
 

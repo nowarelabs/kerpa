@@ -142,6 +142,7 @@ describe("production emitters", () => {
     expect(screen.emit().map((file) => file.path).sort()).toEqual([
       "src/screens/products_screen.element.ts",
       "src/screens/products_screen.template.html",
+      "src/screens/products_screen.template.ts",
     ]);
 
     const tests = new TestEmitter(

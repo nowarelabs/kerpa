@@ -1,9 +1,11 @@
 {
   "name": "@kerpa/backend",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Kerpa backend kernel: results, database access, table metadata, SQL planners and service bases.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "files": [
     "dist"
   ],

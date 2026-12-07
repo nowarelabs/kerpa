@@ -1,10 +1,15 @@
 {
   "name": "@kerpa/auth",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Kerpa auth backend: better-auth wrapped as a Kerpa RPC adapter.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

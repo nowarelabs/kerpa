@@ -2,7 +2,9 @@
     "name": "@kerpa/typedoc",
     "description": "Create api documentation for TypeScript projects.",
     "version": "0.28.20",
-    "private": true,
+    "publishConfig": {
+        "access": "public"
+    },
     "homepage": "https://typedoc.org",
     "type": "module",
     "exports": {
@@ -78,7 +80,8 @@
         "/LICENSE",
         "/static",
         "/tsdoc.json",
-        "/typedoc-config.schema.json"
+        "/typedoc-config.schema.json",
+        "/scripts/build-kerpa.mjs"
     ],
     "scripts": {
         "build:kerpa": "node scripts/build-kerpa.mjs",

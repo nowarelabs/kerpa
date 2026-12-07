@@ -44,7 +44,7 @@ export class PathRouter<TRoot> {
         if (typeof method !== "function") {
           throw new RpcProtocolError(path);
         }
-        return (method as (...input: readonly unknown[]) => unknown).apply(target, args);
+        return Reflect.apply(method as (...input: unknown[]) => unknown, target, args);
       });
     }
     return this;
