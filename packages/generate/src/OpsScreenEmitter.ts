@@ -60,6 +60,9 @@ export class OpsScreenEmitter extends Emitter {
     const title = TITLE[screen];
     const route = `${base}/${screen}`;
     const element = className(screen);
+    // The content mapper names declarations after the filename stem, while the
+    // element keeps the `Screen` suffix.
+    const types = element.slice(0, -"Screen".length);
 
     const templateFile = Paths.join(this.config.layout.opsScreensDir, `${stem}.template.html`);
     const templateClassFile = Paths.join(this.config.layout.opsScreensDir, `${stem}.template.ts`);
@@ -106,9 +109,9 @@ export class OpsScreenEmitter extends Emitter {
 // express.
 import { BaseTemplate } from "@kerpa/core";
 
-import template, { type ${element}Data } from "./${stem}.template.html";
+import template, { type ${types}Data } from "./${stem}.template.html";
 
-export class ${element}Template extends BaseTemplate<${element}Data> {
+export class ${types}Template extends BaseTemplate<${types}Data> {
   constructor(source: HTMLTemplateElement = template) {
     super(source);
   }
@@ -121,8 +124,8 @@ export class ${element}Template extends BaseTemplate<${element}Data> {
 // placeholder transport with the client the app already owns.
 import { BaseElement } from "@kerpa/core";
 
-import { ${element}Template } from "./${stem}.template.ts";
-import type { ${element}Data, ${element}Refs } from "./${stem}.template.html";
+import { ${types}Template } from "./${stem}.template.ts";
+import type { ${types}Data, ${types}Refs } from "./${stem}.template.html";
 
 /** One row of the ${title.toLowerCase()} report. */
 export interface ${element}Row {
@@ -136,9 +139,9 @@ export interface ${element}Ops {
   ${METHOD[screen]}(): Promise<${element}Row[]>;
 }
 
-export class ${element} extends BaseElement<${element}Data, ${element}Refs> {
+export class ${element} extends BaseElement<${types}Data, ${types}Refs> {
   static tag = ${JSON.stringify(tag)};
-  static template = new ${element}Template();
+  static template = new ${types}Template();
 
   /** Route this screen is mounted at. */
   static readonly path = ${JSON.stringify(route)};
