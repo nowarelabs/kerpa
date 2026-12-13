@@ -14,6 +14,7 @@ import { consola } from "consola";
 import { BaseCommand } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
+import { Formatter } from "../quality/formatter.js";
 import { readCommittedSchema } from "../schema-source.js";
 import { CapnpGenerator } from "../shell/capnp-generator.js";
 import { ShellDeclarationsGenerator } from "../shell/declarations-generator.js";
@@ -51,14 +52,18 @@ export class VerifyCommand extends BaseCommand {
     if (shellConfigured) {
       generatedFiles.push({
         path: workerOut,
-        expected: ShellWorkerGenerator.generate({
-          projectName: context.name,
-          config,
-          hasClient: parts.hasClient,
-          hasHtml: parts.hasHtml,
-          hasCss: parts.hasCss,
-          serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
-        }),
+        expected: Formatter.format(
+          ShellWorkerGenerator.generate({
+            projectName: context.name,
+            config,
+            hasClient: parts.hasClient,
+            hasHtml: parts.hasHtml,
+            hasCss: parts.hasCss,
+            serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
+          }),
+          workerOut,
+          context.root,
+        ),
       });
       generatedFiles.push({
         path: "workerd.capnp",
@@ -72,12 +77,16 @@ export class VerifyCommand extends BaseCommand {
       });
       generatedFiles.push({
         path: ShellDeclarationsGenerator.path,
-        expected: ShellDeclarationsGenerator.generate({
-          config,
-          hasClient: parts.hasClient,
-          hasHtml: parts.hasHtml,
-          hasCss: parts.hasCss,
-        }),
+        expected: Formatter.format(
+          ShellDeclarationsGenerator.generate({
+            config,
+            hasClient: parts.hasClient,
+            hasHtml: parts.hasHtml,
+            hasCss: parts.hasCss,
+          }),
+          ShellDeclarationsGenerator.path,
+          context.root,
+        ),
       });
     }
 

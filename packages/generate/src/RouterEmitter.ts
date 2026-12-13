@@ -25,7 +25,7 @@ export class RouterEmitter extends Emitter {
 
     for (const shape of this.shapes.filter((candidate) => candidate.supportsQuery)) {
       for (const operation of TableOperations.names(shape)) {
-        paths.push(this.path(`${shape.table.name}.${operation}`));
+        paths.push(this.path(`${shape.getter}.${operation}`));
       }
     }
     for (const entry of exposedQueryEntries(this.config.queries)) {

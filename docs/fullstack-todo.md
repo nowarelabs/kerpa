@@ -51,8 +51,10 @@ so your edits there survive regeneration.
 
 Replace the stub in `src/services/database.ts` with a real driver. The simplest
 beta option is a service binding to a local SQLite process (see
-`pos-backend/src/services/pos-db.ts`); on Cloudflare, use `D1SqlClient` from
-`@kerpa/backend` against a D1 binding. The contract is one function:
+`services/atlas/scripts/serve-db.ts` for the wire format and
+`services/atlas/kerpa.config.ts` for the `shell.services` + `bindings` pair);
+on Cloudflare, use `D1SqlClient` from `@kerpa/backend` against a D1 binding. The
+contract is one function:
 
 ```ts
 export async function databaseFor(env: Env): Promise<Database> { … }

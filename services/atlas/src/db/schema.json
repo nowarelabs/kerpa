@@ -1,0 +1,724 @@
+{
+  "tables": [
+    {
+      "name": "blueprints",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": true,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "root_path",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "revision",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "1",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [],
+      "uniques": [],
+      "indexes": [],
+      "strict": true,
+      "withoutRowid": false
+    },
+    {
+      "name": "change_sets",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": true,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "blueprint_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "summary",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "author_kind",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'human'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "author",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'you'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'applied'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "applied_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": true,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [
+        {
+          "columns": ["blueprint_id"],
+          "table": "blueprints",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        }
+      ],
+      "uniques": [],
+      "indexes": [
+        {
+          "name": "change_sets_by_blueprint",
+          "columns": ["blueprint_id", "created_at"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX change_sets_by_blueprint ON change_sets(blueprint_id, created_at)"
+        }
+      ],
+      "strict": true,
+      "withoutRowid": false
+    },
+    {
+      "name": "edges",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": true,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "blueprint_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "source_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "target_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "label",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'sync'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [
+        {
+          "columns": ["blueprint_id"],
+          "table": "blueprints",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        },
+        {
+          "columns": ["source_id"],
+          "table": "nodes",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        },
+        {
+          "columns": ["target_id"],
+          "table": "nodes",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        }
+      ],
+      "uniques": [],
+      "indexes": [
+        {
+          "name": "edges_by_blueprint",
+          "columns": ["blueprint_id"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX edges_by_blueprint ON edges(blueprint_id)"
+        }
+      ],
+      "strict": true,
+      "withoutRowid": false
+    },
+    {
+      "name": "events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": true,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "blueprint_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "message",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "actor",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'system'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [
+        {
+          "columns": ["blueprint_id"],
+          "table": "blueprints",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        }
+      ],
+      "uniques": [],
+      "indexes": [
+        {
+          "name": "events_by_blueprint",
+          "columns": ["blueprint_id", "created_at"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX events_by_blueprint ON events(blueprint_id, created_at)"
+        }
+      ],
+      "strict": true,
+      "withoutRowid": false
+    },
+    {
+      "name": "intents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": true,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "change_set_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "node_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "target_name",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'{}'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "position",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "0",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [
+        {
+          "columns": ["change_set_id"],
+          "table": "change_sets",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        }
+      ],
+      "uniques": [],
+      "indexes": [
+        {
+          "name": "intents_by_change_set",
+          "columns": ["change_set_id"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX intents_by_change_set ON intents(change_set_id)"
+        }
+      ],
+      "strict": true,
+      "withoutRowid": false
+    },
+    {
+      "name": "nodes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": true,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "blueprint_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "parent_id",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": true,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "level",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'service'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "technology",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "''",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "affinity": "text",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "'stable'",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "x",
+          "type": "REAL",
+          "affinity": "real",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "0",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "y",
+          "type": "REAL",
+          "affinity": "real",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "0",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "width",
+          "type": "REAL",
+          "affinity": "real",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "220",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "height",
+          "type": "REAL",
+          "affinity": "real",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "104",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "sort",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": "0",
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "created_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        },
+        {
+          "name": "updated_at",
+          "type": "INTEGER",
+          "affinity": "integer",
+          "nullable": false,
+          "primaryKey": false,
+          "default": null,
+          "autoIncrement": false,
+          "generated": null
+        }
+      ],
+      "primaryKey": ["id"],
+      "foreignKeys": [
+        {
+          "columns": ["blueprint_id"],
+          "table": "blueprints",
+          "toColumns": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": null,
+          "deferred": false
+        },
+        {
+          "columns": ["parent_id"],
+          "table": "nodes",
+          "toColumns": ["id"],
+          "onDelete": "set null",
+          "onUpdate": null,
+          "deferred": false
+        }
+      ],
+      "uniques": [],
+      "indexes": [
+        {
+          "name": "nodes_by_blueprint",
+          "columns": ["blueprint_id"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX nodes_by_blueprint ON nodes(blueprint_id)"
+        },
+        {
+          "name": "nodes_by_level",
+          "columns": ["blueprint_id", "level"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX nodes_by_level ON nodes(blueprint_id, level)"
+        },
+        {
+          "name": "nodes_by_parent",
+          "columns": ["parent_id"],
+          "unique": false,
+          "partial": false,
+          "sql": "CREATE INDEX nodes_by_parent ON nodes(parent_id)"
+        }
+      ],
+      "strict": true,
+      "withoutRowid": false
+    }
+  ],
+  "fingerprint": "fnv1a64:79da17ee3eb86c09"
+}

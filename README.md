@@ -19,7 +19,10 @@ cd services/app
 pnpm dev           # http://localhost:3000
 ```
 
-`services/app` is a complete example. `services/` holds one small app per
+`services/app` is a complete example. `services/atlas` is the full-stack
+reference: a local-first C4 blueprint studio with a SQLite service binding, a
+Cap'n Web capability, a generated typed client, and a Konva canvas that humans
+and agents edit through one change set. `services/` holds one small app per
 capability area; they all share the same framework shape.
 
 ## How an app is shaped

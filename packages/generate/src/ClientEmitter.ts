@@ -154,7 +154,7 @@ ${getters.length > 0 ? `\n${getters}\n` : ""}}
     const call = (operation: string, args: string, result: string): string =>
       `  ${operation}(${args}, options?: ClientCallOptions): Promise<${result}> {
     return this.#invoker.call<${result}>(
-      this.#paths.path(${JSON.stringify(shape.table.name)}, ${JSON.stringify(operation)}),
+      this.#paths.path(${JSON.stringify(shape.getter)}, ${JSON.stringify(operation)}),
       input,
       options,
     );

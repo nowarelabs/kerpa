@@ -11,6 +11,7 @@ import { BaseCommand, type CommandArgs } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
 import { discoverQueries } from "../query-source.js";
+import { Formatter } from "../quality/formatter.js";
 import { loadSchema } from "../schema-source.js";
 
 const checkArg = {
@@ -362,7 +363,11 @@ async function applyFiles(
 ): Promise<void> {
   const check = args.check === true;
   const dryRun = args["dry-run"] === true;
-  const result = await new GeneratedWriter(context.root, { check, dryRun }).apply(files);
+  const formatted = files.map((file) => ({
+    ...file,
+    content: Formatter.format(file.content, file.path, context.root),
+  }));
+  const result = await new GeneratedWriter(context.root, { check, dryRun }).apply(formatted);
 
   const details = GeneratedWriter.format(result);
   if (details !== "") consola.log(details);
@@ -373,17 +378,17 @@ async function applyFiles(
         `${result.missing.length} generated files are missing and ${result.stale.length} are stale. Run \`kerpa generate\`.`,
       );
     }
-    consola.success(`All ${files.length} generated files are fresh.`);
+    consola.success(`All ${formatted.length} generated files are fresh.`);
     return;
   }
 
   if (dryRun) {
-    consola.info(`Dry run: ${result.written.length} of ${files.length} files would change.`);
+    consola.info(`Dry run: ${result.written.length} of ${formatted.length} files would change.`);
     return;
   }
 
   if (result.written.length === 0) {
-    consola.info(`${files.length} generated files are already up to date.`);
+    consola.info(`${formatted.length} generated files are already up to date.`);
     return;
   }
 

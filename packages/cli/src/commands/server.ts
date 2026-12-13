@@ -6,6 +6,7 @@ import { consola } from "consola";
 import { BaseCommand } from "../base.js";
 import type { ProjectContext } from "../context.js";
 import { loadKerpaConfig } from "../project-config.js";
+import { Formatter } from "../quality/formatter.js";
 import {
   resolveProjectParts,
   resolveShellServerImport,
@@ -43,26 +44,34 @@ export class ServerCommand extends BaseCommand {
       mkdirSync(dirname(generatedPath), { recursive: true });
       writeFileSync(
         generatedPath,
-        ShellWorkerGenerator.generate({
-          projectName: context.name,
-          config,
-          hasClient: parts.hasClient,
-          hasHtml: parts.hasHtml,
-          hasCss: parts.hasCss,
-          serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
-        }),
+        Formatter.format(
+          ShellWorkerGenerator.generate({
+            projectName: context.name,
+            config,
+            hasClient: parts.hasClient,
+            hasHtml: parts.hasHtml,
+            hasCss: parts.hasCss,
+            serverEntryImport: resolveShellServerImport(workerOut, parts.serverEntry),
+          }),
+          workerOut,
+          context.root,
+        ),
       );
 
       const declarationsPath = context.path(ShellDeclarationsGenerator.path);
       mkdirSync(dirname(declarationsPath), { recursive: true });
       writeFileSync(
         declarationsPath,
-        ShellDeclarationsGenerator.generate({
-          config,
-          hasClient: parts.hasClient,
-          hasHtml: parts.hasHtml,
-          hasCss: parts.hasCss,
-        }),
+        Formatter.format(
+          ShellDeclarationsGenerator.generate({
+            config,
+            hasClient: parts.hasClient,
+            hasHtml: parts.hasHtml,
+            hasCss: parts.hasCss,
+          }),
+          ShellDeclarationsGenerator.path,
+          context.root,
+        ),
       );
 
       entry = generatedPath;
@@ -76,6 +85,10 @@ export class ServerCommand extends BaseCommand {
       root: context.root,
       configFile: false,
       plugins: [sqlQueries({ ...sqlOptions(config), root: context.root })],
+      // A workerd worker is one embedded module: no bare specifier survives
+      // to runtime, so every package import must be bundled. The externals
+      // below are workerd `text` modules injected by the generated capnp.
+      ssr: { noExternal: true, target: "webworker" },
       build: {
         ssr: entry,
         outDir: config.server?.outDir ?? "build",
