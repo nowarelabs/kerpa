@@ -62,15 +62,6 @@ export interface CssConfig {
   output?: string;
 }
 
-export interface DocsConfig {
-  /** Build TypeDoc API pages when `typedoc.json` is present. Defaults to `true`. */
-  enabled?: boolean;
-  /** Path to `typedoc.json`. Defaults to `typedoc.json`. */
-  config?: string;
-  /** Output directory for docs. Defaults to `docs`. */
-  out?: string;
-}
-
 export interface AssetRoute {
   /** Public URL path (e.g. `/favicon.ico` or `/robots.txt`). */
   path: string;
@@ -222,7 +213,6 @@ export interface KerpaConfig {
   client?: ClientConfig;
   server?: ServerConfig;
   css?: CssConfig;
-  docs?: DocsConfig;
   shell?: ShellConfig;
   desktop?: DesktopConfig;
   dev?: DevConfig;

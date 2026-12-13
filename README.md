@@ -116,12 +116,11 @@ mutations, `@kerpa/session` and `@kerpa/access` decide what the user may do, and
 
 ### Tooling
 
-| Package                                        | Role                                                                                                                                     |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@kerpa/cli`](packages/cli/README.md)         | The front door: config, shell and `workerd.capnp`, build/dev/start, types, db, generate, verify/check/fmt/lint/typecheck, docs, desktop. |
-| [`@kerpa/testing`](packages/testing/README.md) | `DomHarness` for element tests and the invariant suite behind `kerpa verify`.                                                            |
-| [`@kerpa/desktop`](packages/desktop/README.md) | Tauri v2 preset, macOS SDK locator and packaging runner.                                                                                 |
-| [`@kerpa/typedoc`](packages/typedoc/README.md) | Shared API documentation preset used by `kerpa docs`.                                                                                    |
+| Package                                        | Role                                                                                                                               |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [`@kerpa/cli`](packages/cli/README.md)         | The front door: config, shell and `workerd.capnp`, build/dev/start, types, db, generate, verify/check/fmt/lint/typecheck, desktop. |
+| [`@kerpa/testing`](packages/testing/README.md) | `DomHarness` for element tests and the invariant suite behind `kerpa verify`.                                                      |
+| [`@kerpa/desktop`](packages/desktop/README.md) | Tauri v2 preset, macOS SDK locator and packaging runner.                                                                           |
 
 ## How the pieces fit
 
@@ -167,39 +166,38 @@ what the application's rows mean.
 Dependencies point one way. Each package may import only the packages listed
 for it:
 
-| Package                                                                                                                        | May depend on                                  |
-| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| `@kerpa/content-mapper`, `@kerpa/schema`, `@kerpa/access`, `@kerpa/queue`, `@kerpa/session`, `@kerpa/format`, `@kerpa/dataset` | nothing internal                               |
-| `@kerpa/auth`                                                                             | `backend`                                      |
-| `@kerpa/core`                                                                                                                  | `content-mapper`                               |
-| `@kerpa/store`, `@kerpa/rpc`                                                                                                   | `core`                                         |
-| `@kerpa/client`                                                                                                                | `core`, `rpc`                                  |
-| `@kerpa/backend`                                                                                                               | `schema`                                       |
-| `@kerpa/sql-mapper`, `@kerpa/generate`                                                                                         | `schema`                                       |
-| `@kerpa/sync`                                                                                                                  | `backend`                                      |
-| `@kerpa/testing`                                                                                                               | `core`, `content-mapper`                       |
-| `@kerpa/cli`                                                                                                                   | everything above, plus `desktop` and `typedoc` |
+| Package                                                                                                                        | May depend on                    |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `@kerpa/content-mapper`, `@kerpa/schema`, `@kerpa/access`, `@kerpa/queue`, `@kerpa/session`, `@kerpa/format`, `@kerpa/dataset` | nothing internal                 |
+| `@kerpa/auth`                                                                                                                  | `backend`                        |
+| `@kerpa/core`                                                                                                                  | `content-mapper`                 |
+| `@kerpa/store`, `@kerpa/rpc`                                                                                                   | `core`                           |
+| `@kerpa/client`                                                                                                                | `core`, `rpc`                    |
+| `@kerpa/backend`                                                                                                               | `schema`                         |
+| `@kerpa/sql-mapper`, `@kerpa/generate`                                                                                         | `schema`                         |
+| `@kerpa/sync`                                                                                                                  | `backend`                        |
+| `@kerpa/testing`                                                                                                               | `core`, `content-mapper`         |
+| `@kerpa/cli`                                                                                                                   | everything above, plus `desktop` |
 
 Browser-safe runtime packages (`core`, `store`, `queue`, `session`, `access`,
 `rpc`, `client`, `dataset`, `format`, and `sync`) never import Node.js built-ins
 or a DOM implementation.
 `backend` targets SQLite runtimes such as Node.js, workerd, or browsers.
 Filesystem parsing and orchestration belong to `generate`, `schema` utilities,
-`sql-mapper`, `content-mapper`, `cli`, `desktop`, and `typedoc`; the mapper
+`sql-mapper`, `content-mapper`, `cli`, and `desktop`; the mapper
 packages expose browser-safe runtime APIs separately from their Node tooling.
 
 ## The CLI is the front door
 
 ```bash
 kerpa dev            # companion services, proxy, watchers, workerd
-kerpa build          # client, HTML, CSS, server worker, docs
+kerpa build          # client, HTML, CSS, server worker
 kerpa start          # serve the built worker
 kerpa shell          # regenerate shell worker, workerd.capnp, declarations
 kerpa types          # regenerate template and SQL declarations
 kerpa db migrate     # apply local migrations
 kerpa db schema      # write src/db/schema.json
 kerpa generate       # emit services, RPC, client and schema modules
-kerpa docs           # API documentation
 kerpa verify         # structural invariants
 kerpa check          # fmt + lint + verify
 ```

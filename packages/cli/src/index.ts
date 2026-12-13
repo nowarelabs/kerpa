@@ -18,7 +18,6 @@ import { CssCommand } from "./commands/css.js";
 import { DbCommand } from "./commands/db.js";
 import { DesktopCommand } from "./commands/desktop.js";
 import { DevCommand } from "./commands/dev.js";
-import { DocsCommand } from "./commands/docs.js";
 import { FmtCommand } from "./commands/fmt.js";
 import { GenerateCommand } from "./commands/generate.js";
 import { LintCommand } from "./commands/lint.js";
@@ -37,7 +36,6 @@ const commands: BaseCommand[] = [
   new StartCommand(),
   new ShellCommand(),
   new TypesCommand(),
-  new DocsCommand(),
   new ClientCommand(),
   new ServerCommand(),
   new CssCommand(),

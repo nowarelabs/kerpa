@@ -14,10 +14,9 @@ let
     pkgs = prev;
     inherit src vpDeps;
     node = nodejs;
-    # Lifecycle scripts are skipped during install, so the two packages the CLI
+    # Lifecycle scripts are skipped during install, so the packages the CLI
     # needs at runtime are built here, in order, before the service itself.
     buildScript = ''
-      pnpm --filter @kerpa/typedoc run build:kerpa
       pnpm --filter @kerpa/cli run build
       pnpm --filter tv run build
     '';

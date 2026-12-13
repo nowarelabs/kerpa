@@ -62,9 +62,9 @@ kerpa dev --port 4000 --no-build --no-watch
 kerpa start
 ```
 
-- `kerpa build` builds the configured client, HTML pages, docs, server worker,
-  and stylesheet. Default outputs are `build/client.js`, `build/index.html`,
-  `build/server.js`, `build/tailwind.css`, and `docs/`.
+- `kerpa build` builds the configured client, HTML pages, server worker, and
+  stylesheet. Default outputs are `build/client.js`, `build/index.html`,
+  `build/server.js`, and `build/tailwind.css`.
 - `kerpa shell` generates the static asset worker, `workerd.capnp`, and the
   ambient declarations for the injected text modules
   (`src/types/shell.d.ts`). The default worker source is
@@ -92,7 +92,6 @@ kerpa generate table products
 kerpa generate usecase checkout
 kerpa generate cell cleanup
 kerpa db check
-kerpa docs
 ```
 
 - `kerpa types` validates `.template.html` and `.sql` files and writes
@@ -103,7 +102,6 @@ kerpa docs
   source.
 - `kerpa generate` emits backend services, RPC adapters, the typed client, and
   schema modules. Use `--check` in CI or `--dry-run` to inspect changes.
-- `kerpa docs` generates API documentation with `@kerpa/typedoc`.
 
 ## Local SQLite and typed queries
 
@@ -166,8 +164,8 @@ barrel/export checks, and custom `verify.invariants`. `kerpa check` adds
 formatting and linting; pass `--no-verify` when you only want those two checks.
 
 `kerpa fmt` and `kerpa lint` skip dependency trees, caches and build output
-(`build/`, `dist/`, `coverage/`, the configured `client.outDir`,
-`server.outDir` and `docs.out`) in addition to your `.gitignore`,
+(`build/`, `dist/`, `coverage/`, the configured `client.outDir` and
+`server.outDir`) in addition to your `.gitignore`,
 `.prettierignore` and `.eslintignore`.
 
 ## Desktop shell

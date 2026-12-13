@@ -8,7 +8,6 @@ import tailwindCss from "tailwind.css";
 import type { Env } from "../shared/types.ts";
 
 import { ApiImpl } from "./api.ts";
-import { DOCS_PATH, serveDocs } from "./docs.ts";
 
 const NO_STORE = { "cache-control": "no-store" };
 
@@ -26,18 +25,6 @@ export default {
 
     if (pathname === "/api") {
       return newWorkersRpcResponse(request, new ApiImpl());
-    }
-
-    // TypeDoc pages use relative URLs (assets/main.js, interfaces/Api.html), so
-    // /docs must end in a slash for them to resolve under /docs/.
-    if (pathname === "/docs") {
-      const redirect = new URL(url);
-      redirect.pathname = DOCS_PATH;
-      return Response.redirect(redirect.toString(), 308);
-    }
-
-    if (pathname.startsWith(DOCS_PATH)) {
-      return serveDocs(pathname) ?? notFound();
     }
 
     switch (pathname) {

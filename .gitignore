@@ -7,11 +7,9 @@ node_modules/*
 packages/*/node_modules/*
 packages/*/dist/*
 packages/*/build/*
-packages/*/build/docs/*
 packages/*/types/*
 services/*/node_modules/*
 services/*/dist/*
 services/*/build/*
-services/*/build/docs/*
 workerd.dev.capnp
 .kerpa.ignore*

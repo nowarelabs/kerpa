@@ -1,7 +1,7 @@
 // The ignore list shared by `kerpa fmt` and `kerpa lint`.
 //
-// Build output, documentation output, caches and dependency trees are produced
-// by tools, not authored source. A project's own `.gitignore`,
+// Build output, caches and dependency trees are produced by tools, not
+// authored source. A project's own `.gitignore`,
 // `.prettierignore` and `.eslintignore` still apply, so the CLI writes one
 // combined file instead of letting the formatter and the linter disagree about
 // what is source.
@@ -44,7 +44,7 @@ export class IgnoreFile {
 
   static #content(context: ProjectContext, config: KerpaConfig): string {
     const project = IgnoreFile.#projectPatterns(context);
-    const generated = IgnoreFile.#generatedPatterns(context, config);
+    const generated = IgnoreFile.#generatedPatterns(config);
 
     return `${[project, generated].filter(Boolean).join("\n")}\n`;
   }
@@ -57,7 +57,7 @@ export class IgnoreFile {
       .join("\n");
   }
 
-  static #generatedPatterns(context: ProjectContext, config: KerpaConfig): string {
+  static #generatedPatterns(config: KerpaConfig): string {
     const directories = new Set<string>([
       ".kerpa/",
       "node_modules/",
@@ -66,12 +66,7 @@ export class IgnoreFile {
       "coverage/",
     ]);
 
-    for (const configured of [
-      config.client?.outDir,
-      config.server?.outDir,
-      config.docs?.out,
-      context.has("typedoc.json") ? "docs" : undefined,
-    ]) {
+    for (const configured of [config.client?.outDir, config.server?.outDir]) {
       if (configured) directories.add(IgnoreFile.#directory(configured));
     }
 

@@ -17,7 +17,7 @@ VALUES (
 INSERT INTO nodes (id, blueprint_id, parent_id, level, name, kind, technology, description, status, x, y, width, height, sort, created_at, updated_at) VALUES
   ('sys-framework', 'bp-kerpa', NULL, 'system', 'Kerpa Framework', 'system', 'TypeScript', 'The runtime contract every application inherits.', 'stable', 60, 40, 420, 140, 0, 1765000000000, 1765000000000),
   ('sys-services', 'bp-kerpa', NULL, 'system', 'Reference Services', 'system', 'workerd', 'One small application per capability, all sharing one shape.', 'stable', 540, 40, 420, 140, 1, 1765000000000, 1765000000000),
-  ('sys-tooling', 'bp-kerpa', NULL, 'system', 'Toolchain', 'system', 'Node.js', 'The generator, the CLI and the docs pipeline.', 'changing', 1020, 40, 380, 140, 2, 1765000000000, 1765000000000),
+  ('sys-tooling', 'bp-kerpa', NULL, 'system', 'Toolchain', 'system', 'Node.js', 'The generator and the CLI.', 'changing', 1020, 40, 380, 140, 2, 1765000000000, 1765000000000),
 
   ('ctr-core', 'bp-kerpa', 'sys-framework', 'container', 'Core', 'library', 'TypeScript', 'Elements, templates and the update lifecycle.', 'stable', 60, 240, 190, 104, 0, 1765000000000, 1765000000000),
   ('ctr-backend', 'bp-kerpa', 'sys-framework', 'container', 'Backend', 'library', 'TypeScript', 'Table services, SQL plans and RFC 9457 problems.', 'stable', 270, 240, 190, 104, 1, 1765000000000, 1765000000000),
@@ -26,12 +26,11 @@ INSERT INTO nodes (id, blueprint_id, parent_id, level, name, kind, technology, d
 
   ('ctr-app', 'bp-kerpa', 'sys-services', 'container', 'App', 'app', 'workerd', 'Serves the shell, the client bundle and the RPC API.', 'stable', 900, 240, 190, 104, 0, 1765000000000, 1765000000000),
   ('ctr-admin', 'bp-kerpa', 'sys-services', 'container', 'Admin', 'app', 'workerd', 'Operational screens over the same generated client.', 'stable', 1110, 240, 190, 104, 1, 1765000000000, 1765000000000),
-  ('ctr-docs', 'bp-kerpa', 'sys-services', 'container', 'Docs', 'app', 'workerd', 'The generated reference, served by the app worker.', 'stable', 1320, 240, 190, 104, 2, 1765000000000, 1765000000000),
+  ('ctr-docs', 'bp-kerpa', 'sys-services', 'container', 'Docs', 'app', 'workerd', 'A reference service with the standard worker shell.', 'stable', 1320, 240, 190, 104, 2, 1765000000000, 1765000000000),
 
   ('ctr-cli', 'bp-kerpa', 'sys-tooling', 'container', 'CLI', 'cli', 'Node.js', 'One front door to build, check, generate and run.', 'stable', 60, 420, 190, 104, 0, 1765000000000, 1765000000000),
   ('ctr-generate', 'bp-kerpa', 'sys-tooling', 'container', 'Generate', 'codegen', 'TypeScript', 'Pure emitters: the same schema produces the same bytes.', 'changing', 270, 420, 190, 104, 1, 1765000000000, 1765000000000),
   ('ctr-content-mapper', 'bp-kerpa', 'sys-tooling', 'container', 'Content Mapper', 'codegen', 'TypeScript', 'Compiles templates into patchable custom elements.', 'stable', 480, 420, 190, 104, 2, 1765000000000, 1765000000000),
-  ('ctr-typedoc', 'bp-kerpa', 'sys-tooling', 'container', 'Typedoc', 'library', 'TypeScript', 'A vendored API reference generator.', 'stable', 690, 420, 190, 104, 3, 1765000000000, 1765000000000),
 
   ('cmp-base-element', 'bp-kerpa', 'ctr-core', 'component', 'BaseElement', 'class', 'TypeScript', 'Owns the template stamp and the render subscription.', 'stable', 60, 580, 190, 96, 0, 1765000000000, 1765000000000),
   ('cmp-template-engine', 'bp-kerpa', 'ctr-core', 'component', 'Template Engine', 'class', 'TypeScript', 'Hydrates data-slot nodes without innerHTML.', 'stable', 60, 700, 190, 96, 1, 1765000000000, 1765000000000),
@@ -49,7 +48,6 @@ INSERT INTO nodes (id, blueprint_id, parent_id, level, name, kind, technology, d
   ('cmp-client-emitter', 'bp-kerpa', 'ctr-generate', 'component', 'ClientEmitter', 'class', 'TypeScript', 'Writes the typed table client.', 'stable', 460, 940, 190, 96, 1, 1765000000000, 1765000000000),
   ('cmp-capability-emitter', 'bp-kerpa', 'ctr-generate', 'component', 'CapabilityEmitter', 'class', 'TypeScript', 'Wires domain operations onto the API.', 'changing', 650, 940, 190, 96, 2, 1765000000000, 1765000000000),
   ('cmp-template-compiler', 'bp-kerpa', 'ctr-content-mapper', 'component', 'Template Compiler', 'class', 'TypeScript', 'Turns .template.html into typed builders.', 'stable', 480, 820, 190, 96, 0, 1765000000000, 1765000000000),
-  ('cmp-typedoc-fork', 'bp-kerpa', 'ctr-typedoc', 'component', 'Typedoc Fork', 'package', 'TypeScript', 'Generates the reference the app inlines.', 'stable', 690, 700, 190, 96, 0, 1765000000000, 1765000000000),
 
   ('code-capability-entries', 'bp-kerpa', 'cmp-capability-emitter', 'code', 'CapabilityEntries.ts', 'file', 'TypeScript', 'Resolves method descriptors into RPC names.', 'stable', 650, 1080, 190, 84, 0, 1765000000000, 1765000000000),
   ('code-capability-rpc', 'bp-kerpa', 'cmp-capability-emitter', 'code', 'CapabilityRpcEmitter.ts', 'file', 'TypeScript', 'Emits one RpcTarget per capability.', 'changing', 830, 1080, 190, 84, 1, 1765000000000, 1765000000000),

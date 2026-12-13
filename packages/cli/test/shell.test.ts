@@ -124,9 +124,13 @@ describe("CapnpGenerator", () => {
       hasCss: false,
     });
 
-    expect(capnp).toContain('(name = "pos-db", external = (address = "127.0.0.1:5174", http = ()))');
+    expect(capnp).toContain(
+      '(name = "pos-db", external = (address = "127.0.0.1:5174", http = ()))',
+    );
     expect(capnp).toContain('(name = "archive", disk = (writable = true))');
-    expect(capnp).toContain('(name = "outbound", network = (allow = ["public", "private", "local"]))');
+    expect(capnp).toContain(
+      '(name = "outbound", network = (allow = ["public", "private", "local"]))',
+    );
     expect(capnp).toContain('globalOutbound = "outbound"');
     expect(capnp).toContain('durableObjectStorage = (localDisk = "doDisk")');
     expect(capnp).toContain('uniqueKey = "app:SyncCell"');
@@ -165,11 +169,9 @@ describe("shell paths", () => {
       hasClient: false,
       hasHtml: false,
       hasCss: false,
-      hasDocs: false,
       hasServer: true,
       htmlFile: "src/index.html",
       cssOutput: "build/tailwind.css",
-      docsConfig: "typedoc.json",
       healthPath: "/healthz",
       port: "3000",
       serverEntry: "src/server.ts",

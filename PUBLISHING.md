@@ -11,7 +11,8 @@ You cannot publish an entire workspace as a single monolithic package unless you
 For every package in `packages/*` that you want to publish (and make sure internal apps in `services/*` have `"private": true` so they don't get published accidentally), verify its `package.json` has:
 
 1. **Public Access for Scoped Packages:**
-By default, npm treats `@kerpa/*` scoped packages as private (which requires a paid npm org). For public packages, add `publishConfig`:
+   By default, npm treats `@kerpa/*` scoped packages as private (which requires a paid npm org). For public packages, add `publishConfig`:
+
 ```json
 {
   "name": "@kerpa/backend",
@@ -20,10 +21,7 @@ By default, npm treats `@kerpa/*` scoped packages as private (which requires a p
   "publishConfig": {
     "access": "public"
   },
-  "files": [
-    "dist",
-    "README.md"
-  ],
+  "files": ["dist", "README.md"],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -33,23 +31,14 @@ By default, npm treats `@kerpa/*` scoped packages as private (which requires a p
     }
   }
 }
-
 ```
-
 
 (Note: For `@kerpa/cli`, `@kerpa/content-mapper`, and `@kerpa/sql-mapper`, also include `"bin"` in `"files"`.)
 
-
 2. **Check Your `dist/` Imports (Important Gotcha):**
-In your tree, `packages/*/dist/` contains compiled `.js` and `.d.ts` files (presumably emitted by `tsc -p tsconfig.build.json`). Ensure:
+   In your tree, `packages/*/dist/` contains compiled `.js` and `.d.ts` files (presumably emitted by `tsc -p tsconfig.build.json`). Ensure:
 
-
-* Every package that is imported by another package (e.g., `@kerpa/schema`, `@kerpa/core`, `@kerpa/rpc`) is also published, because `pnpm publish` will rewrite `"@kerpa/schema": "workspace:*"` to `"@kerpa/schema": "^0.1.0"`. If `@kerpa/schema` isn't on the registry, `npm install @kerpa/backend` will fail with a 404.
-* Keep `@kerpa/typedoc` marked `"private": true` unless you intentionally want to publish your fork of `typedoc`.
-
-
-
-
+- Every package that is imported by another package (e.g., `@kerpa/schema`, `@kerpa/core`, `@kerpa/rpc`) is also published, because `pnpm publish` will rewrite `"@kerpa/schema": "workspace:*"` to `"@kerpa/schema": "^0.1.0"`. If `@kerpa/schema` isn't on the registry, `npm install @kerpa/backend` will fail with a 404.
 
 ---
 
@@ -69,33 +58,30 @@ pnpm --filter "./packages/*" --workspace-concurrency=1 run build
 ### 3. Authenticate and Publish
 
 1. **Log in to npm** (or configure `~/.npmrc` for a private registry):
+
 ```bash
 pnpm login
 
 ```
 
-
 2. **Dry-run first** to inspect the exact tarballs and rewritten `package.json` files:
+
 ```bash
 pnpm -r --filter "./packages/*" publish --dry-run
 
 ```
 
-
 3. **Publish all public packages in the workspace:**
+
 ```bash
 pnpm -r --filter "./packages/*" publish --access public
 
 ```
 
+- `pnpm -r` traverses your dependency graph in topological order (`@kerpa/core` and `@kerpa/schema` publish first, followed by packages that depend on them).
 
-* `pnpm -r` traverses your dependency graph in topological order (`@kerpa/core` and `@kerpa/schema` publish first, followed by packages that depend on them).
-
-
-* Any package with `"private": true` is automatically skipped.
-* `"workspace:*"` and `"catalog:"` entries in `dependencies` are automatically replaced with the resolved versions in the published artifact.
-
-
+- Any package with `"private": true` is automatically skipped.
+- `"workspace:*"` and `"catalog:"` entries in `dependencies` are automatically replaced with the resolved versions in the published artifact.
 
 ---
 
@@ -114,7 +100,6 @@ Your release cycle then becomes:
 1. `pnpm changeset` — select modified packages and bump type (`patch`/`minor`/`major`).
 2. `pnpm changeset version` — updates versions across `packages/*` and internal dependency ranges.
 3. `pnpm --filter "./packages/*" run build` — compiles `dist/`.
-
 
 4. `pnpm changeset publish` — runs `pnpm publish` across all bumped packages cleanly.
 

@@ -10,7 +10,6 @@ export interface ResolvedProjectParts {
   hasClient: boolean;
   hasHtml: boolean;
   hasCss: boolean;
-  hasDocs: boolean;
   hasServer: boolean;
   clientEntry?: string;
   htmlFile: string;
@@ -18,7 +17,6 @@ export interface ResolvedProjectParts {
   cssInput?: string;
   cssOutput: string;
   serverEntry?: string;
-  docsConfig: string;
   healthPath: string;
   port: string;
 }
@@ -52,9 +50,6 @@ export function resolveProjectParts(
   const hasCss = Boolean(cssInput && context.has(cssInput));
   const cssOutput = config.css?.output ?? "build/tailwind.css";
 
-  const docsConfig = config.docs?.config ?? "typedoc.json";
-  const hasDocs = config.docs?.enabled !== false && context.has(docsConfig);
-
   const serverEntry =
     config.server?.entry ??
     (context.has("src/server.ts")
@@ -82,7 +77,6 @@ export function resolveProjectParts(
     hasClient,
     hasHtml,
     hasCss,
-    hasDocs,
     hasServer,
     clientEntry,
     htmlFile,
@@ -90,7 +84,6 @@ export function resolveProjectParts(
     cssInput,
     cssOutput,
     serverEntry,
-    docsConfig,
     healthPath,
     port,
   };

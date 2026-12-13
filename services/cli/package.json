@@ -7,7 +7,6 @@
     "build": "kerpa build",
     "dev": "kerpa dev",
     "start": "kerpa start",
-    "docs:build": "kerpa docs",
     "types:build": "kerpa types",
     "check": "kerpa check",
     "fmt": "kerpa fmt",
@@ -21,7 +20,6 @@
   "devDependencies": {
     "@kerpa/cli": "workspace:*",
     "@kerpa/content-mapper": "workspace:*",
-    "@kerpa/typedoc": "workspace:*",
     "@tailwindcss/cli": "catalog:",
     "@types/node": "catalog:",
     "tailwindcss": "catalog:",
