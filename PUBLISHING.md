@@ -16,7 +16,7 @@ For every package in `packages/*` that you want to publish (and make sure intern
 ```json
 {
   "name": "@kerpa/backend",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "publishConfig": {
     "access": "public"

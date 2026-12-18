@@ -1,6 +1,6 @@
 {
   "name": "@kerpa/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The Kerpa command line. One front door to build, check and run a Kerpa project.",
   "license": "MIT",
   "bin": {
