@@ -197,7 +197,11 @@ describe("openDatabase", () => {
   });
 
   it("exposes only openDatabase from sqlite and no Node-only helpers from root", () => {
-    expect(Object.keys(sqliteEntry)).toEqual(["openDatabase"]);
+    expect(Object.keys(sqliteEntry).sort()).toEqual([
+      "isLocalSqliteServerRunning",
+      "openDatabase",
+      "startLocalSqliteServer",
+    ]);
     expect(backend).toHaveProperty("QueryBinder");
     expect(backend).not.toHaveProperty("Migrator");
     expect(backend).not.toHaveProperty("LocalSqliteClient");

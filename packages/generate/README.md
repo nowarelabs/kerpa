@@ -149,6 +149,71 @@ Some files are `mode: "create"`: `normalisers.ts`, the registry entry point, the
 API entry point and the client entry point belong to the application after the
 first run, so they are created once and then reported as `skipped`.
 
+## Declarative apps
+
+The `generate.app` block turns a schema into an application surface for either
+the Durable Object runtime or a local SQLite database:
+
+```ts
+export default defineConfig({
+  generate: {
+    runtime: "durable-object",
+    app: {
+      entities: [{ table: "notes", className: "Note", revisionColumn: "revision" }],
+      collections: [{ name: "notes", entity: "notes", seed: ["note-welcome"] }],
+      reads: [
+        {
+          name: "snapshot",
+          collection: "notes",
+          entity: "notes",
+          includePresence: true,
+          includeStaging: true,
+          rowsKey: "notes",
+          path: "app.snapshot",
+        },
+      ],
+      operations: [
+        {
+          name: "createNote",
+          kind: "create",
+          entity: "notes",
+          collection: "notes",
+          idPrefix: "note",
+          stage: "note",
+          path: "note.create",
+        },
+      ],
+      presence: {},
+      staging: {},
+      ui: { elements: [{ tag: "note-card", title: "Note Card" }] },
+    },
+  },
+});
+```
+
+`runtime: "durable-object"` emits entity, collection, presence and staging
+Durable Objects, idempotent migrations, the Cap'n Web root, app client, dotted
+path router, store plumbing and Worker entry. `runtime: "local-sqlite"` emits
+the same API/client/policy surface over one local database, plus the loopback
+HTTP database driver and server script.
+
+Writes become generated CRUD or delegate to a created-once policy module via
+`policyModule`/`policyExport` or `kind: "custom"`. The policy receives an
+`AppPolicyContext` with `entity`, `collection`, `presence`, `staging`, `key`,
+`now` and `clientId` helpers, so the generated root owns transport, workspace
+scoping and `Result` envelopes while the policy owns domain rules. Reads can
+also set `transform: true` to call `transform<Name>` in `src/policy/app.ts`.
+
+Created-once files are never overwritten. That includes `src/api.ts`,
+`src/client.app.ts`, `src/policy/*.ts`, store wrappers and UI elements. UI
+descriptors with `template: false` leave both the element and its markup to the
+project. Generated SQL migrations use `--` banners and `IF NOT EXISTS` so the
+same statements are valid SQLite and safe to run on every wake-up.
+
+`kerpa generate --check` verifies both rewritten and created-once output. See
+[`docs/declarative-app-dsl.md`](../../docs/declarative-app-dsl.md) for the full
+reference, including presence, staging, policy context and runtime differences.
+
 ## Policy
 
 The schema fixes names and shapes. The application fixes policy:

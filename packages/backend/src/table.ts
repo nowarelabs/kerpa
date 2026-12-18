@@ -7,6 +7,9 @@
 /** A value the planner generates when the caller omits a column. */
 export type GeneratedValue = "ulid" | "now";
 
+/** How a column's TypeScript value is stored in SQLite. */
+export type ColumnCodec = "json" | "boolean";
+
 export interface TableMeta {
   name: string;
   primaryKey: string[];
@@ -30,6 +33,16 @@ export interface TableMeta {
    * agrees on the stored form.
    */
   normalisers?: Record<string, string>;
+  /**
+   * Column -> storage codec. The planner encodes values before binding and
+   * generated services decode rows before returning them.
+   */
+  codecs?: Record<string, ColumnCodec>;
+  /**
+   * Column touched with the current clock on every update and upsert. Usually
+   * `updated_at`.
+   */
+  updatedAt?: string;
   /**
    * The column that carries the tenant/store scope. When present, generated
    * services pin it on writes and add it to every read they issue.

@@ -162,11 +162,19 @@ describe("TableEmitter", () => {
     const Service = new Function(
       "Results",
       "RowDecoder",
+      "TableCodecs",
       "TableService",
       "planner",
       "table",
       `${output}\nreturn PostsQueryService;`,
-    )(backend.Results, backend.RowDecoder, backend.TableService, planner, metadata) as new (
+    )(
+      backend.Results,
+      backend.RowDecoder,
+      backend.TableCodecs,
+      backend.TableService,
+      planner,
+      metadata,
+    ) as new (
       db: Database,
     ) => {
       call(input: unknown): Promise<Result<Page<Record<string, unknown>>>>;

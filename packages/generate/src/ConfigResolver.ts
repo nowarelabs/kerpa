@@ -43,6 +43,18 @@ export class ConfigResolver {
     clientFile: "src/client.generated.ts",
     clientIndexFile: "src/client.ts",
     serverEntryFile: "src/index.ts",
+    envFile: "src/env.d.ts",
+    migrationsDir: "src/db/migrations",
+    doDir: "src/do",
+    policyDir: "src/policy",
+    storeFile: "src/store.generated.ts",
+    storeIndexFile: "src/store.ts",
+    appClientFile: "src/app-client.generated.ts",
+    appClientIndexFile: "src/client.app.ts",
+    appRouterFile: "src/app-router.generated.ts",
+    appApiFile: "src/app-api.generated.ts",
+    appApiIndexFile: "src/api.ts",
+    elementsDir: "src/elements",
   };
 
   static readonly defaultTags = ["text", "email", "sku", "phone"];
@@ -73,6 +85,8 @@ export class ConfigResolver {
       defaults: (table, column) => defaults(table, column) ?? null,
       blockedWrites: config.blockedWrites ?? {},
       types: config.types ?? {},
+      codecs: config.codecs ?? {},
+      updatedAt: config.updatedAt ?? {},
       include: config.include,
       exclude: config.exclude ?? [],
       emitRegistryIndex: config.emitRegistryIndex ?? true,
@@ -89,6 +103,9 @@ export class ConfigResolver {
       pwa: config.pwa,
       i18n: config.i18n,
       worker: config.worker,
+      runtime: config.runtime ?? "worker",
+      app: config.app ?? {},
+      localSqlite: config.localSqlite ?? {},
       tests: {
         enabled: config.tests?.enabled ?? false,
         tables: config.tests?.tables ?? true,
@@ -148,6 +165,38 @@ export class ConfigResolver {
     for (const table of config.scoping?.tables ?? []) {
       this.assertKnown(known, table, "scoping.tables");
     }
+    for (const [table, columns] of Object.entries(config.codecs ?? {})) {
+      this.assertKnown(known, table, "codecs");
+      const declared = new Set(
+        config.schema.tables.find((candidate) => candidate.name === table)?.columns.map((column) => column.name),
+      );
+      for (const [column, codec] of Object.entries(columns)) {
+        if (!declared.has(column)) {
+          throw new GenerateError(
+            "UNKNOWN_COLUMN",
+            `codecs.${table}.${column} does not name a column of ${table}.`,
+          );
+        }
+        if (codec !== "json" && codec !== "boolean") {
+          throw new GenerateError(
+            "INVALID_CODEC",
+            `codecs.${table}.${column} must be "json" or "boolean".`,
+          );
+        }
+      }
+    }
+    for (const [table, column] of Object.entries(config.updatedAt ?? {})) {
+      this.assertKnown(known, table, "updatedAt");
+      const declared = config.schema.tables
+        .find((candidate) => candidate.name === table)
+        ?.columns.some((candidate) => candidate.name === column);
+      if (!declared) {
+        throw new GenerateError(
+          "UNKNOWN_COLUMN",
+          `updatedAt.${table} names ${column}, which is not a column of ${table}.`,
+        );
+      }
+    }
     for (const [table, rules] of Object.entries(config.validators ?? {})) {
       this.assertKnown(known, table, "validators");
       const columns = new Set(
@@ -169,6 +218,22 @@ export class ConfigResolver {
     }
     for (const screen of config.screens ?? []) {
       this.assertKnown(known, screen.table, "screens");
+    }
+    for (const entity of config.app?.entities ?? []) {
+      this.assertKnown(known, entity.table, "app.entities");
+    }
+    for (const collection of config.app?.collections ?? []) {
+      if (collection.entity !== undefined) {
+        this.assertKnown(known, collection.entity, `app.collections.${collection.name}`);
+      }
+    }
+    for (const read of config.app?.reads ?? []) {
+      this.assertKnown(known, read.entity, `app.reads.${read.name}`);
+    }
+    for (const operation of config.app?.operations ?? []) {
+      if (operation.entity !== undefined) {
+        this.assertKnown(known, operation.entity, `app.operations.${operation.name}`);
+      }
     }
     for (const table of [
       config.sync?.outboxTable,

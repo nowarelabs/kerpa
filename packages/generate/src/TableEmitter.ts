@@ -53,6 +53,20 @@ export class TableEmitter extends Emitter {
             ]),
           )},`;
 
+    const codecs =
+      Object.keys(this.shape.codecs).length === 0
+        ? ""
+        : `\n  codecs: ${this.record(
+            Object.entries(this.shape.codecs).map(([column, codec]) => [
+              column,
+              JSON.stringify(codec),
+            ]),
+          )},`;
+    const updatedAt =
+      this.shape.updatedAt === undefined
+        ? ""
+        : `\n  updatedAt: ${JSON.stringify(this.shape.updatedAt)},`;
+
     const immutable = [...table.primaryKey, ...this.shape.generated]
       .map((name) => JSON.stringify(name))
       .join(" | ");
@@ -71,7 +85,7 @@ export const table: TableMeta = {
   databaseDefaults: ${this.stringList(this.shape.databaseDefaults)},
   generated: ${this.stringList(this.shape.generated)},
   writable: ${this.stringList(this.shape.writable)},
-  defaults: ${defaults},${normalisers}${this.shape.scope === undefined ? "" : `\n  scope: ${JSON.stringify(this.shape.scope)},`}
+  defaults: ${defaults},${normalisers}${codecs}${updatedAt}${this.shape.scope === undefined ? "" : `\n  scope: ${JSON.stringify(this.shape.scope)},`}
 };
 
 export interface ${this.shape.rowType} {

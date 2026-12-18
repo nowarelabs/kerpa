@@ -9,6 +9,7 @@ import { RpcInput } from "./RpcInput.js";
 import { Scopes, type Scope } from "./Scope.js";
 import { SqlIdentifier } from "./SqlIdentifier.js";
 import type { SqlValue } from "./SqlTypes.js";
+import { TableCodecs } from "./TableCodecs.js";
 import { TableInput } from "./TableInput.js";
 import { TableNormaliser } from "./TableNormaliser.js";
 import type { QueryPlans } from "./plans.js";
@@ -79,7 +80,7 @@ export class QueryPlanner extends PlanStage {
       const normalised = this.normaliser.value(meta, name, row[name]);
       if (!normalised.ok) return normalised;
 
-      const value = table.value(normalised.value, name);
+      const value = table.value(TableCodecs.bind(meta, name, normalised.value), name);
       if (!value.ok) return value;
 
       if (value.value === null) {

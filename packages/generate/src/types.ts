@@ -9,6 +9,9 @@ import type { ColumnSchema, Schema, TableSchema } from "@kerpa/schema";
 /** A value the planner can generate when the caller omits a column. */
 export type GeneratedStrategy = "ulid" | "now";
 
+/** How a column's TypeScript value is stored in SQLite. */
+export type ColumnCodec = "json" | "boolean";
+
 export interface ProjectLayout {
   /** The canonical schema module. */
   schemaFile: string;
@@ -63,6 +66,26 @@ export interface ProjectLayout {
   clientIndexFile: string;
   /** The Worker entry that serves the RPC API. Created once, never overwritten. */
   serverEntryFile: string;
+  /** Ambient declarations for generated Worker/Durable Object apps. */
+  envFile: string;
+  /** Schema migrations emitted for Durable Object apps. */
+  migrationsDir: string;
+  /** Generated Durable Object classes. */
+  doDir: string;
+  /** Created-once domain policy modules. */
+  policyDir: string;
+  /** Generated client store plumbing and its created-once wrapper. */
+  storeFile: string;
+  storeIndexFile: string;
+  /** Generated app client, its router and created-once wrapper. */
+  appClientFile: string;
+  appClientIndexFile: string;
+  appRouterFile: string;
+  /** Generated Durable Object API and its created-once facade. */
+  appApiFile: string;
+  appApiIndexFile: string;
+  /** Created-once UI element and template scaffolds. */
+  elementsDir: string;
 }
 
 /**
@@ -252,6 +275,209 @@ export interface WorkerConfig {
   scope?: { module: string; exportName?: string };
 }
 
+/** Runtime target the generated application is built for. */
+export type RuntimeTarget = "worker" | "durable-object" | "local-sqlite";
+
+/** Seed rows inserted once on first wake-up. */
+export interface SeedConfig {
+  /** Logical DO name for named seeds. Omit for an unconditional seed. */
+  name?: string;
+  rows: Array<Record<string, unknown>>;
+}
+
+/** A boolean flag column and optional counter adjusted by a generated toggle. */
+export interface ToggleConfig {
+  flagColumn: string;
+  countColumn?: string;
+  /** Generated DO method name. Defaults to `toggle<Flag>`. */
+  method?: string;
+}
+
+/** One schema table backed by a Durable Object. */
+export interface EntityDescriptor {
+  table: string;
+  /** DO class name. Defaults to PascalCase table name. */
+  className?: string;
+  /** `identity` is one object per logical id; `singleton` is one per workspace. */
+  identity?: "identity" | "singleton";
+  /** Logical name used when identity is `singleton`. Defaults to table name. */
+  singletonName?: string;
+  seeds?: SeedConfig[];
+  toggles?: ToggleConfig[];
+  /** Extra DO methods delegated to the created-once policy module. */
+  methods?: string[];
+  /** Column bumped when an update changes a value. */
+  revisionColumn?: string;
+  /** Timestamp column refreshed on updates when not set in `updatedAt`. */
+  updatedAtColumn?: string;
+  /** Migration path. Defaults to `<migrationsDir>/<table>.sql`. */
+  migrationFile?: string;
+}
+
+/** An ordered id list stored in its own Durable Object. */
+export interface CollectionDescriptor {
+  name: string;
+  /** DO class name. Defaults to `Index`. */
+  className?: string;
+  /** One collection object per workspace. Defaults to true. */
+  singleton?: boolean;
+  /** Logical name inside the workspace. Defaults to `name`. */
+  singletonName?: string;
+  /** Initial ids inserted once behind a seed flag. */
+  seed?: string[];
+  /** Entity table whose rows this collection indexes. */
+  entity?: string;
+  pageSize?: number;
+  migrationFile?: string;
+}
+
+/** A generated read that pages a collection and resolves its entities. */
+export interface ReadDescriptor {
+  /** API method name, e.g. `snapshot` or `feedPage`. */
+  name: string;
+  /** Ordered collection to page. Required for Durable Object targets. */
+  collection?: string;
+  entity: string;
+  limit?: number;
+  /** Extra collections included as id arrays, keyed by response property. */
+  includeCollections?: Record<string, string>;
+  includePresence?: boolean;
+  includeStaging?: boolean;
+  /** Return a page-shaped response instead of a full snapshot. */
+  page?: boolean;
+  /** Response property for the resolved entity rows. */
+  rowsKey?: string;
+  /** Whether the generated client retries the read. Defaults to true. */
+  retry?: boolean;
+  /** Call `transform<Name>` in the app policy after building the result. */
+  transform?: boolean;
+  /** Dotted RPC path. Defaults to `app.<name>`. */
+  path?: string;
+  /** Direct table read order (local SQLite target). */
+  orderBy?: string | { column: string; direction?: "asc" | "desc" };
+  /** Direct table read equality filters (local SQLite target). */
+  where?: Record<string, unknown>;
+}
+
+/** A generated write or custom operation on the RPC root. */
+export interface OperationDescriptor {
+  /** API method name, e.g. `createNote`, `like`. */
+  name: string;
+  kind: "create" | "update" | "delete" | "toggle" | "read" | "custom";
+  entity?: string;
+  collection?: string;
+  /** DO method invoked by a toggle or custom operation. */
+  method?: string;
+  /** Client id prefix for idempotent creates. */
+  idPrefix?: string;
+  /** Stage the result for desktop sync. */
+  stage?: "note" | "deleted" | "none";
+  /** Project-relative policy module. Defaults to `<policyDir>/app.ts`. */
+  policyModule?: string;
+  policyExport?: string;
+  /** Whether the generated client retries the operation. */
+  retry?: boolean;
+  idempotencyField?: string;
+  /** Input property carrying the target entity id. Defaults to `id`. */
+  idField?: string;
+  /** Run compensating cleanup when a linked write fails. Defaults to true. */
+  compensate?: boolean;
+  /** Dotted RPC path. Defaults to `app.<name>`. */
+  path?: string;
+}
+
+/** Ephemeral presence leases in a Durable Object. */
+export interface PresenceDescriptor {
+  className?: string;
+  singletonName?: string;
+  ttlMs?: number;
+  heartbeatMs?: number;
+  migrationFile?: string;
+}
+
+/** Durable staging for desktop pull/ack/sunset. */
+export interface StagingDescriptor {
+  className?: string;
+  singletonName?: string;
+  migrationFile?: string;
+  kinds?: string[];
+}
+
+/** Generated client store plumbing. */
+export interface StoreDescriptor {
+  /** Created-once wrapper the app owns. Defaults to `src/store.ts`. */
+  file?: string;
+  /** Generated module. Defaults to `src/store.generated.ts`. */
+  generatedFile?: string;
+  /** Cache-only offline semantics. Defaults to true. */
+  cacheOnlyOffline?: boolean;
+  cacheKey?: string;
+  workspaceKey?: string;
+  /** Event name used for offline/rejection toasts. Defaults to `app:toast`. */
+  toastEvent?: string;
+  presence?: boolean;
+  staging?: boolean;
+}
+
+/** One created-once UI element scaffold. */
+export interface UiElementDescriptor {
+  tag: string;
+  /** Class name. Defaults to PascalCase tag. */
+  name?: string;
+  /** Project-relative file. Defaults to `<ui.dir>/<tag>.js`. */
+  file?: string;
+  /** Optional project-relative template HTML file. */
+  templateFile?: string;
+  /** Emit a companion HTML template file. Defaults to true. */
+  template?: boolean;
+  title?: string;
+  path?: string;
+}
+
+export interface UiConfig {
+  elements?: UiElementDescriptor[];
+  /** Default element directory. Defaults to `src/elements`. */
+  dir?: string;
+}
+
+/** Local SQLite companion process and HTTP database driver. */
+export interface LocalSqliteDescriptor {
+  /** Env binding holding the loopback URL. Defaults to `APP_DB_URL`. */
+  envVar?: string;
+  /** Default URL when the binding is unset. Defaults to `http://127.0.0.1:3021`. */
+  defaultUrl?: string;
+  /** SQLite file relative to the project root. Defaults to `.data/app.sqlite3`. */
+  file?: string;
+  /** Migrations directory passed to the local server. Defaults to `src/db/migrations`. */
+  migrations?: string;
+  /** Service name answered by `/ping`. Defaults to `app-db`. */
+  service?: string;
+  /** Fixed port, or 0 for an ephemeral port. Defaults to 3021. */
+  port?: number;
+  /** Generated driver module. Defaults to `src/services/database.generated.ts`. */
+  databaseFile?: string;
+  /** Created-once wrapper. Defaults to `src/services/database.ts`. */
+  databaseIndexFile?: string;
+  /** Generated dev server script. Defaults to `scripts/serve-db.ts`. */
+  scriptFile?: string;
+  /** Generated reference schema SQL. Defaults to `src/db/schema.generated.sql`. */
+  schemaFile?: string;
+}
+
+/** Declarative application model for the Durable Object and local targets. */
+export interface AppDescriptor {
+  entities?: EntityDescriptor[];
+  collections?: CollectionDescriptor[];
+  reads?: ReadDescriptor[];
+  operations?: OperationDescriptor[];
+  presence?: PresenceDescriptor;
+  staging?: StagingDescriptor;
+  store?: StoreDescriptor;
+  ui?: UiConfig;
+  /** Directory for created-once policy modules. Defaults to `src/policy`. */
+  policyDir?: string;
+}
+
 export interface TestConfig {
   /** Emit test scaffolds during `kerpa generate`. Defaults to false. */
   enabled?: boolean;
@@ -301,6 +527,10 @@ export interface GenerateConfig {
   blockedWrites?: Record<string, readonly string[]>;
   /** `table -> column -> TypeScript type`, used instead of affinity mapping. */
   types?: Record<string, Record<string, string>>;
+  /** `table -> column -> storage codec` for JSON arrays/objects and booleans. */
+  codecs?: Record<string, Record<string, ColumnCodec>>;
+  /** `table -> column` refreshed automatically on every update and upsert. */
+  updatedAt?: Record<string, string>;
   /** When present, only these tables are generated. */
   include?: string[];
   /** Tables that never get generated modules. */
@@ -333,6 +563,12 @@ export interface GenerateConfig {
   i18n?: I18nConfig;
   /** Production Worker composition. */
   worker?: WorkerConfig;
+  /** Runtime target. Defaults to the existing `worker` path. */
+  runtime?: RuntimeTarget;
+  /** Declarative app model for Durable Object / companion targets. */
+  app?: AppDescriptor;
+  /** Local SQLite companion configuration. */
+  localSqlite?: LocalSqliteDescriptor;
   /** Generated test scaffolds. */
   tests?: TestConfig;
   /** Generated deployment recipes. */
@@ -349,6 +585,8 @@ export interface ResolvedConfig {
   defaults: (table: TableSchema, column: ColumnSchema) => GeneratedStrategy | null;
   blockedWrites: Record<string, readonly string[]>;
   types: Record<string, Record<string, string>>;
+  codecs: Record<string, Record<string, ColumnCodec>>;
+  updatedAt: Record<string, string>;
   include?: string[];
   exclude: string[];
   emitRegistryIndex: boolean;
@@ -365,6 +603,9 @@ export interface ResolvedConfig {
   pwa?: PwaConfig;
   i18n?: I18nConfig;
   worker?: WorkerConfig;
+  runtime: RuntimeTarget;
+  app: AppDescriptor;
+  localSqlite: LocalSqliteDescriptor;
   tests: Required<TestConfig>;
   deployment: Required<DeploymentConfig>;
 }

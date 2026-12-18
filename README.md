@@ -112,7 +112,7 @@ mutations, `@kerpa/session` and `@kerpa/access` decide what the user may do, and
 | [`@kerpa/schema`](packages/schema/README.md)                 | Canonical SQLite schema model, DDL parser, introspection and relation graph.                                               |
 | [`@kerpa/sql-mapper`](packages/sql-mapper/README.md)         | Convention-based typed `.sql` files, with parameter and row types inferred from SQLite metadata.                           |
 | [`@kerpa/content-mapper`](packages/content-mapper/README.md) | Build-time parser and Vite plugin for `*.template.html`, producing typed data and refs.                                    |
-| [`@kerpa/generate`](packages/generate/README.md)             | Deterministic emitters for schema modules, table verticals, services, RPC adapters, registries, facades and typed clients. |
+| [`@kerpa/generate`](packages/generate/README.md)             | Deterministic emitters for schema modules, table verticals, services, RPC adapters, registries, facades, typed clients and declarative Durable Object / local SQLite apps. |
 
 ### Tooling
 
@@ -121,6 +121,21 @@ mutations, `@kerpa/session` and `@kerpa/access` decide what the user may do, and
 | [`@kerpa/cli`](packages/cli/README.md)         | The front door: config, shell and `workerd.capnp`, build/dev/start, types, db, generate, verify/check/fmt/lint/typecheck, desktop. |
 | [`@kerpa/testing`](packages/testing/README.md) | `DomHarness` for element tests and the invariant suite behind `kerpa verify`.                                                      |
 | [`@kerpa/desktop`](packages/desktop/README.md) | Tauri v2 preset, macOS SDK locator and packaging runner.                                                                           |
+
+## Declarative apps
+
+A `generate.app` block in `kerpa.config.ts` declares entities, ordered
+collections, reads, operations, presence, staging, store plumbing and created-once
+UI elements. Kerpa generates the Durable Object classes or local SQLite stores,
+migrations, Cap'n Web API, typed client, router and policy stubs from that one
+declaration. Domain rules stay in created-once policy modules and UI
+elements/templates, so developers write schema, domain use cases and interface
+code instead of transport and storage plumbing. Choose `runtime:
+"durable-object"` for workspace-shared online apps or `"local-sqlite"` for
+offline desktop apps.
+
+See [docs/declarative-app-dsl.md](docs/declarative-app-dsl.md) for the full DSL,
+policy context and ownership rules.
 
 ## How the pieces fit
 

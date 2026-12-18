@@ -240,6 +240,62 @@ Durable mutation queue for background jobs:
 
 ---
 
+## Declarative Apps (Durable Objects and Local SQLite)
+
+The `generate.app` block in `kerpa.config.ts` is the application DSL. Instead of
+hand-writing Durable Objects, collections, presence, staging, RPC roots and
+clients, declare them once:
+
+```ts
+generate: {
+  runtime: "durable-object", // or "local-sqlite"
+  app: {
+    entities: [{ table: "notes", revisionColumn: "revision" }],
+    collections: [{ name: "notes", entity: "notes" }],
+    reads: [{ name: "snapshot", collection: "notes", entity: "notes", includePresence: true, includeStaging: true }],
+    operations: [{ name: "createNote", kind: "create", entity: "notes", idPrefix: "note", stage: "note" }],
+    presence: {},
+    staging: {},
+  },
+}
+```
+
+The generator then owns the paths developers should not hand-maintain:
+
+- `src/do/` entities, collections, presence and staging for `durable-object`, or
+  the local database driver/server for `local-sqlite`;
+- idempotent SQL migrations, table metadata, planner and validation modules;
+- `src/app-api.generated.ts` (Cap'n Web root), `src/app-client.generated.ts`,
+  `src/app-router.generated.ts`, optional generated store plumbing and the
+  Worker entry.
+
+Developers own the created-once seams:
+
+- **Domain policy** in `src/policy/*.ts`: custom operations, read transforms and
+  entity methods. Policy functions receive `AppPolicyContext` with `entity()`,
+  `collection()`, `presence()`, `staging()`, `key()`, `now()` and `clientId()`.
+  Set `policyModule` on an operation to delegate even standard CRUD to policy.
+  This is where note validation, revision rules, cross-object compensation, feed
+  sanitisation and desktop staging payloads live.
+- **UI elements and templates** declared under `app.ui.elements`. They are
+  created once as minimal scaffolds; use `template: false` to preserve an
+  existing element and markup.
+- **Facades** `src/api.ts` and `src/client.app.ts`, where project-specific
+  getters or overrides belong.
+
+Presence and staging are declared features, not hand-written Durable Objects:
+`presence: {}` emits join/heartbeat/leave/list with leases and defaults;
+`staging: {}` emits page/ack/sunset with upserted records that preserve pulled
+state when the payload is unchanged. Operations can stage results with `stage:
+"note" | "deleted"`.
+
+Both wabebe apps use this model: `desktopApps/noteman` targets `local-sqlite`,
+and `webApps/noteboy` targets `durable-object` with policy-owned note/feed
+operations preserving its previous UI and staging contracts.
+
+See [declarative-app-dsl.md](./declarative-app-dsl.md) for the complete DSL
+reference.
+
 ## Generated vs. Handwritten (Current Status)
 
 From [production-readiness.md](./production-readiness.md):

@@ -9,7 +9,7 @@ import { isRowidPrimaryKey, type ColumnSchema, type TableSchema } from "@kerpa/s
 
 import { Naming } from "./Naming.js";
 import { GenerateError } from "./GenerateError.js";
-import type { GeneratedStrategy, ResolvedConfig, ValidationRule } from "./types.js";
+import type { ColumnCodec, GeneratedStrategy, ResolvedConfig, ValidationRule } from "./types.js";
 
 const AFFINITY_TYPES: Record<ColumnSchema["affinity"], string> = {
   integer: "number",
@@ -38,6 +38,9 @@ export class TableShape {
   readonly writable: string[];
   readonly defaults: Record<string, GeneratedStrategy>;
   readonly normalisers: Record<string, string>;
+  readonly codecs: Record<string, ColumnCodec>;
+  /** Column refreshed on every update and upsert. */
+  readonly updatedAt?: string;
   /** The tenant/store column, when this table is scoped. */
   readonly scope?: string;
   /** Generated field rules, including application overrides. */
@@ -113,6 +116,8 @@ export class TableShape {
       .map((column) => column.name);
     this.supportsQuery = table.primaryKey.length >= 1;
     this.supportsCrud = table.primaryKey.length === 1;
+    this.codecs = { ...(config.codecs[table.name] ?? {}) };
+    this.updatedAt = config.updatedAt[table.name];
     this.scope = TableShape.scopeOf(config, table);
     this.rules = TableShape.rulesOf(config, table, this);
   }

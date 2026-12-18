@@ -7,6 +7,22 @@
 import type { TableSchema } from "@kerpa/schema";
 
 import { ApiEmitter } from "./ApiEmitter.js";
+import { AppApiIndexEmitter } from "./AppApiIndexEmitter.js";
+import { AppEnvEmitter } from "./AppEnvEmitter.js";
+import { AppClientEmitter } from "./AppClientEmitter.js";
+import { AppClientIndexEmitter } from "./AppClientIndexEmitter.js";
+import { AppPolicyEmitter } from "./AppPolicyEmitter.js";
+import { AppRouterEmitter } from "./AppRouterEmitter.js";
+import { AppShape } from "./AppShape.js";
+import { AppStoreEmitter } from "./AppStoreEmitter.js";
+import { AppUiEmitter } from "./AppUiEmitter.js";
+import { DurableApiEmitter } from "./DurableApiEmitter.js";
+import { DurableObjectEmitter } from "./DurableObjectEmitter.js";
+import { DurableWorkerEmitter } from "./DurableWorkerEmitter.js";
+import { LocalApiEmitter } from "./LocalApiEmitter.js";
+import { LocalSqliteEmitter } from "./LocalSqliteEmitter.js";
+import { LocalWorkerEmitter } from "./LocalWorkerEmitter.js";
+import { MigrationEmitter } from "./MigrationEmitter.js";
 import { ApiIndexEmitter } from "./ApiIndexEmitter.js";
 import { CapabilityRpcEmitter } from "./CapabilityRpcEmitter.js";
 import { CapabilityUseCasesEmitter } from "./CapabilityUseCasesEmitter.js";
@@ -48,6 +64,9 @@ export class ProjectBuilder {
   static build(input: GenerateConfig): GeneratedFile[] {
     const config = ConfigResolver.resolve(input);
     const shapes = ConfigResolver.included(config).map((table) => new TableShape(config, table));
+    const app = new AppShape(config, shapes);
+    const durable = app.durable;
+    const local = app.local && !durable;
 
     return ProjectBuilder.finalise([
       ...new SchemaEmitter(config).emit(),
@@ -69,12 +88,43 @@ export class ProjectBuilder {
       ...ProjectBuilder.configuredScreens(config, shapes),
       ...new OpsScreenEmitter(config).emit(),
       ...new PwaEmitter(config).emit(),
-      ...new ApiEmitter(config, shapes).emit(),
-      ...new ApiIndexEmitter(config).emit(),
-      ...new ClientEmitter(config, shapes).emit(),
-      ...new ClientIndexEmitter(config).emit(),
-      ...new RouterEmitter(config, shapes).emit(),
-      ...new ServerEmitter(config).emit(),
+      ...new LocalSqliteEmitter(config, app).emit(),
+      ...(durable
+        ? [
+            ...new MigrationEmitter(config, app).emit(),
+            ...new DurableObjectEmitter(config, app).emit(),
+            ...new DurableApiEmitter(config, app).emit(),
+            ...new AppApiIndexEmitter(config).emit(),
+            ...new AppPolicyEmitter(config, app).emit(),
+            ...new AppClientEmitter(config, app).emit(),
+            ...new AppClientIndexEmitter(config).emit(),
+            ...new AppRouterEmitter(config, app).emit(),
+            ...new AppStoreEmitter(config, app).emit(),
+            ...new AppUiEmitter(config, app).emit(),
+            ...new DurableWorkerEmitter(config, app).emit(),
+            ...new AppEnvEmitter(config, app).emit(),
+          ]
+        : local
+          ? [
+              ...new LocalApiEmitter(config, app).emit(),
+              ...new AppApiIndexEmitter(config).emit(),
+              ...new AppPolicyEmitter(config, app).emit(),
+              ...new AppClientEmitter(config, app).emit(),
+              ...new AppClientIndexEmitter(config).emit(),
+              ...new AppRouterEmitter(config, app).emit(),
+              ...new AppStoreEmitter(config, app).emit(),
+              ...new AppUiEmitter(config, app).emit(),
+              ...new LocalWorkerEmitter(config, app).emit(),
+              ...new AppEnvEmitter(config, app).emit(),
+            ]
+          : [
+              ...new ApiEmitter(config, shapes).emit(),
+              ...new ApiIndexEmitter(config).emit(),
+              ...new ClientEmitter(config, shapes).emit(),
+              ...new ClientIndexEmitter(config).emit(),
+              ...new RouterEmitter(config, shapes).emit(),
+              ...new ServerEmitter(config).emit(),
+            ]),
       ...(config.tests.enabled ? new TestEmitter(config, shapes).emit() : []),
     ]);
   }

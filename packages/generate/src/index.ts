@@ -10,6 +10,22 @@
 // states the schema fingerprint they came from.
 
 export { ApiEmitter } from "./ApiEmitter.js";
+export { AppApiIndexEmitter } from "./AppApiIndexEmitter.js";
+export { AppEnvEmitter } from "./AppEnvEmitter.js";
+export { AppClientEmitter } from "./AppClientEmitter.js";
+export { AppClientIndexEmitter } from "./AppClientIndexEmitter.js";
+export { AppPolicyEmitter } from "./AppPolicyEmitter.js";
+export { AppRouterEmitter } from "./AppRouterEmitter.js";
+export { AppShape } from "./AppShape.js";
+export { AppStoreEmitter } from "./AppStoreEmitter.js";
+export { AppUiEmitter } from "./AppUiEmitter.js";
+export { DurableApiEmitter } from "./DurableApiEmitter.js";
+export { DurableObjectEmitter } from "./DurableObjectEmitter.js";
+export { DurableWorkerEmitter } from "./DurableWorkerEmitter.js";
+export { LocalApiEmitter } from "./LocalApiEmitter.js";
+export { LocalSqliteEmitter } from "./LocalSqliteEmitter.js";
+export { LocalWorkerEmitter } from "./LocalWorkerEmitter.js";
+export { MigrationEmitter } from "./MigrationEmitter.js";
 export { ApiIndexEmitter } from "./ApiIndexEmitter.js";
 export { Banner } from "./Banner.js";
 export { capabilityEntries } from "./CapabilityEntries.js";
@@ -90,4 +106,19 @@ export type {
   ValidationRule,
   WorkerConfig,
   WorkerRouteConfig,
+  RuntimeTarget,
+  SeedConfig,
+  ToggleConfig,
+  EntityDescriptor,
+  CollectionDescriptor,
+  ReadDescriptor,
+  OperationDescriptor,
+  PresenceDescriptor,
+  StagingDescriptor,
+  StoreDescriptor,
+  UiElementDescriptor,
+  UiConfig,
+  AppDescriptor,
+  ColumnCodec,
+  LocalSqliteDescriptor,
 } from "./types.js";

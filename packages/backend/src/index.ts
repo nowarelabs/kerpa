@@ -47,7 +47,8 @@ export { Ulid } from "./Ulid.js";
 export { Normalisers } from "./Normalisers.js";
 export { NormaliserRegistry, type Normaliser } from "./NormaliserRegistry.js";
 
-export type { GeneratedValue, Page, QueryInput, TableMeta } from "./table.js";
+export type { ColumnCodec, GeneratedValue, Page, QueryInput, TableMeta } from "./table.js";
+export { TableCodecs } from "./TableCodecs.js";
 export type { Plan, PlannerOptions, QueryPlans } from "./plans.js";
 export { GeneratedDefaults } from "./GeneratedDefaults.js";
 export { PageWindow } from "./PageWindow.js";
@@ -114,3 +115,24 @@ export {
   type JsonSqlValue,
 } from "./SqlParams.js";
 export { SqlDatabase, type ProblemSource } from "./SqlDatabase.js";
+export {
+  SqlStorageClient,
+  databaseFor,
+  migrate,
+  migrateAll,
+  splitSqlStatements,
+  type DurableObjectStateLike,
+  type DurableObjectStorageLike,
+  type SqlStorageCursorLike,
+  type SqlStorageLike,
+} from "./SqlStorageClient.js";
+export { Workspace } from "./Workspace.js";
+export { EntityStore, type EntityStoreOptions, type EntityPolicyContext } from "./EntityStore.js";
+export { CollectionStore, type CollectionStoreOptions, type IndexPage } from "./CollectionStore.js";
+export { PresenceStore, type PresenceState } from "./PresenceStore.js";
+export {
+  StagingStore,
+  type StagingCounts,
+  type StagingEntry,
+  type StagingPage,
+} from "./StagingStore.js";

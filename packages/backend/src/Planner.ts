@@ -16,6 +16,7 @@ import { Results } from "./Results.js";
 import { Scopes, type Scope } from "./Scope.js";
 import { SqlIdentifier } from "./SqlIdentifier.js";
 import type { SqlValue } from "./SqlTypes.js";
+import { TableCodecs } from "./TableCodecs.js";
 import { TableInput } from "./TableInput.js";
 import { TableNormaliser } from "./TableNormaliser.js";
 import { Ulid } from "./Ulid.js";
@@ -37,6 +38,7 @@ export class Planner extends PlanStage {
   private readonly defaults: GeneratedDefaults;
   private readonly normaliser: TableNormaliser;
   private readonly query: QueryPlanner;
+  private readonly clock: () => number;
 
   constructor(options: PlannerOptions = {}) {
     super();
@@ -45,11 +47,9 @@ export class Planner extends PlanStage {
     this.maxLimit = window.maxLimit;
     this.requireScope = options.requireScope ?? false;
 
+    this.clock = options.now ?? (() => Date.now());
     this.gate = new WriteGate(options.blockedWrites ?? {});
-    this.defaults = new GeneratedDefaults(
-      options.id ?? (() => Ulid.generate()),
-      options.now ?? (() => Date.now()),
-    );
+    this.defaults = new GeneratedDefaults(options.id ?? (() => Ulid.generate()), this.clock);
     this.normaliser = new TableNormaliser(options.normalisers ?? NormaliserRegistry.builtIn);
     this.query = new QueryPlanner(this.normaliser, window);
   }
@@ -57,6 +57,11 @@ export class Planner extends PlanStage {
   /** The quoted form of a column name, after checking it exists on the table. */
   assertColumn(meta: TableMeta, name: unknown): Result<string> {
     return new TableInput(meta, this.problems).column(name);
+  }
+
+  /** Applies table normalisers to a partial row without binding it. */
+  normaliseRow(meta: TableMeta, row: Record<string, unknown>): Result<Record<string, unknown>> {
+    return this.normaliser.row(meta, row);
   }
 
   /** INSERT ... RETURNING *. */
@@ -77,11 +82,12 @@ export class Planner extends PlanStage {
     const { row } = this.defaults.fill(meta, scoped.value);
     const normalised = this.normaliser.row(meta, row);
     if (!normalised.ok) return normalised;
+    const encoded = TableCodecs.encodeRow(meta, normalised.value);
 
-    const keys = table.columns(normalised.value, "input", true);
+    const keys = table.columns(encoded, "input", true);
     if (!keys.ok) return keys;
 
-    const complete = table.complete(normalised.value);
+    const complete = table.complete(encoded);
     if (!complete.ok) return complete;
     if (keys.value.length === 0) {
       return Results.ok({
@@ -93,7 +99,7 @@ export class Planner extends PlanStage {
     return Results.ok({
       sql: `INSERT INTO ${SqlIdentifier.quote(meta.name)} (${keys.value.map(SqlIdentifier.quote).join(", ")})
             VALUES (${keys.value.map(() => "?").join(", ")}) RETURNING *`,
-      args: keys.value.map((key) => normalised.value[key] as SqlValue),
+      args: keys.value.map((key) => encoded[key] as SqlValue),
     });
   }
 
@@ -125,11 +131,11 @@ export class Planner extends PlanStage {
     const value = table.key(id);
     if (!value.ok) return value;
 
-    const keys = table.columns(patch, "patch", true);
-    if (!keys.ok) return keys;
+    const initial = table.columns(patch, "patch", true);
+    if (!initial.ok) return initial;
 
     const key = table.primaryKey;
-    if (keys.value.includes(key)) {
+    if (initial.value.includes(key)) {
       return this.rejectField(
         key,
         "VALIDATION_ERROR",
@@ -137,15 +143,35 @@ export class Planner extends PlanStage {
         `"${key}" is immutable.`,
       );
     }
-    if (keys.value.length === 0) {
+
+    if (initial.value.length === 0) {
       return this.reject("VALIDATION_ERROR", `${meta.name}: no columns to update.`);
     }
 
-    const scoped = Scopes.apply(patch as Record<string, unknown>, resolved.value);
+    const scoped = Scopes.apply(
+      { ...((patch ?? {}) as Record<string, unknown>) },
+      resolved.value,
+    );
     if (!scoped.ok) return scoped;
+
+    // `updatedAt` is touched on every update unless the caller supplied it.
+    if (
+      meta.updatedAt !== undefined &&
+      meta.writable.includes(meta.updatedAt) &&
+      scoped.value[meta.updatedAt] === undefined
+    ) {
+      scoped.value[meta.updatedAt] = this.clock();
+    }
 
     const normalised = this.normaliser.row(meta, scoped.value);
     if (!normalised.ok) return normalised;
+    const encoded = TableCodecs.encodeRow(meta, normalised.value);
+
+    const keys = table.columns(encoded, "patch", true);
+    if (!keys.ok) return keys;
+    if (keys.value.length === 0) {
+      return this.reject("VALIDATION_ERROR", `${meta.name}: no columns to update.`);
+    }
 
     const clause = Scopes.clause(resolved.value);
     return Results.ok({
@@ -153,7 +179,7 @@ export class Planner extends PlanStage {
                SET ${keys.value.map((name) => `${SqlIdentifier.quote(name)} = ?`).join(", ")}
              WHERE ${SqlIdentifier.quote(key)} = ?${clause.sql} RETURNING *`,
       args: [
-        ...keys.value.map((name) => normalised.value[name] as SqlValue),
+        ...keys.value.map((name) => encoded[name] as SqlValue),
         value.value,
         ...clause.args,
       ],
@@ -176,13 +202,17 @@ export class Planner extends PlanStage {
     if (!scoped.ok) return scoped;
 
     const { row, generated } = this.defaults.fill(meta, scoped.value);
+    if (meta.updatedAt !== undefined && meta.writable.includes(meta.updatedAt)) {
+      row[meta.updatedAt] = this.clock();
+    }
     const normalised = this.normaliser.row(meta, row);
     if (!normalised.ok) return normalised;
+    const encoded = TableCodecs.encodeRow(meta, normalised.value);
 
-    const keys = table.columns(normalised.value, "input", true);
+    const keys = table.columns(encoded, "input", true);
     if (!keys.ok) return keys;
 
-    const complete = table.complete(normalised.value);
+    const complete = table.complete(encoded);
     if (!complete.ok) return complete;
 
     const key = table.primaryKey;
@@ -191,8 +221,11 @@ export class Planner extends PlanStage {
     }
 
     // Defaults only seed the INSERT side; an existing row keeps its created_at
-    // and any other generated column.
-    const updates = keys.value.filter((name) => name !== key && !generated.includes(name));
+    // and any other generated column. The updatedAt column is the exception:
+    // every upsert refreshes it.
+    const updates = keys.value.filter(
+      (name) => name !== key && (!generated.includes(name) || name === meta.updatedAt),
+    );
     const quotedKey = SqlIdentifier.quote(key);
     const conflict = updates.length
       ? updates
@@ -205,7 +238,7 @@ export class Planner extends PlanStage {
             VALUES (${keys.value.map(() => "?").join(", ")})
             ON CONFLICT (${quotedKey}) DO UPDATE SET ${conflict}
             RETURNING *`,
-      args: keys.value.map((name) => normalised.value[name] as SqlValue),
+      args: keys.value.map((name) => encoded[name] as SqlValue),
     });
   }
 
@@ -247,7 +280,10 @@ export class Planner extends PlanStage {
     );
     if (!normalised.ok) return normalised;
 
-    const value = table.value(normalised.value, "value");
+    const value = table.value(
+      TableCodecs.bind(meta, object.value.column as string, normalised.value),
+      "value",
+    );
     if (!value.ok) return value;
 
     const match = value.value === null ? `${column.value} IS NULL` : `${column.value} = ?`;

@@ -52,7 +52,7 @@ export class ServiceEmitter extends Emitter {
 
     switch (operation) {
       case "create":
-        return `${header}import { ProblemFactory, Results, TableService, type Result } from "${backend}";
+        return `${header}import { ProblemFactory, Results, TableCodecs, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
 ${createImport}
 
@@ -67,13 +67,13 @@ export class ${this.shape.prefix}CreateService extends TableService {
         ProblemFactory.standard.problem("INTERNAL_ERROR", "The insert did not return a row."),
       );
     }
-    return Results.ok(saved.value);
+    return Results.ok(TableCodecs.decodeRow<${this.shape.rowType}>(table, saved.value));
   }
 }
 `;
 
       case "read":
-        return `${header}import { ProblemFactory, Results, RpcInput, TableService, type Result } from "${backend}";
+        return `${header}import { ProblemFactory, Results, RpcInput, TableCodecs, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table, type ${this.shape.rowType} } from "./table.ts";
 
@@ -84,13 +84,13 @@ export class ${this.shape.prefix}ReadService extends TableService {
     const found = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!found.ok) return found;
     if (!found.value) return Results.fail(ProblemFactory.standard.notFound(table.name));
-    return Results.ok(found.value);
+    return Results.ok(TableCodecs.decodeRow<${this.shape.rowType}>(table, found.value));
   }
 }
 `;
 
       case "update":
-        return `${header}import { ProblemFactory, Results, RpcInput, TableService, type Result } from "${backend}";
+        return `${header}import { ProblemFactory, Results, RpcInput, TableCodecs, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table, type ${this.shape.patchType}, type ${this.shape.rowType} } from "./table.ts";
 
@@ -101,13 +101,13 @@ export class ${this.shape.prefix}UpdateService extends TableService {
     const saved = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!saved.ok) return saved;
     if (!saved.value) return Results.fail(ProblemFactory.standard.notFound(table.name));
-    return Results.ok(saved.value);
+    return Results.ok(TableCodecs.decodeRow<${this.shape.rowType}>(table, saved.value));
   }
 }
 `;
 
       case "upsert":
-        return `${header}import { ProblemFactory, Results, TableService, type Result } from "${backend}";
+        return `${header}import { ProblemFactory, Results, TableCodecs, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table, type ${this.shape.newRowType}, type ${this.shape.rowType} } from "./table.ts";
 
@@ -122,13 +122,13 @@ export class ${this.shape.prefix}UpsertService extends TableService {
         ProblemFactory.standard.problem("INTERNAL_ERROR", "The upsert did not return a row."),
       );
     }
-    return Results.ok(saved.value);
+    return Results.ok(TableCodecs.decodeRow<${this.shape.rowType}>(table, saved.value));
   }
 }
 `;
 
       case "delete":
-        return `${header}import { ProblemFactory, Results, RpcInput, TableService, type Result } from "${backend}";
+        return `${header}import { ProblemFactory, Results, RpcInput, TableCodecs, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table } from "./table.ts";
 
@@ -146,7 +146,7 @@ export class ${this.shape.prefix}DeleteService extends TableService {
 `;
 
       case "findBy":
-        return `${header}import { ProblemFactory, Results, TableService, type Result } from "${backend}";
+        return `${header}import { ProblemFactory, Results, TableCodecs, TableService, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table, type ${this.shape.rowType} } from "./table.ts";
 
@@ -160,13 +160,13 @@ export class ${this.shape.prefix}FindByService extends TableService {
     const found = await this.db.get<${this.shape.rowType}>(plan.value.sql, plan.value.args);
     if (!found.ok) return found;
     if (!found.value) return Results.fail(ProblemFactory.standard.notFound(table.name));
-    return Results.ok(found.value);
+    return Results.ok(TableCodecs.decodeRow<${this.shape.rowType}>(table, found.value));
   }
 }
 `;
 
       case "query":
-        return `${header}import { Results, RowDecoder, TableService, type Page, type QueryInput, type Result } from "${backend}";
+        return `${header}import { Results, RowDecoder, TableCodecs, TableService, type Page, type QueryInput, type Result } from "${backend}";
 import { planner } from "${planner}";
 import { table, type ${this.shape.rowType} } from "./table.ts";
 
@@ -180,7 +180,9 @@ export class ${this.shape.prefix}QueryService extends TableService {
     ]);
     if (!batch.ok) return batch;
     const count = RowDecoder.first<{ total: number }>(batch.value[0]!);
-    const rows = RowDecoder.all<${this.shape.rowType}>(batch.value[1]!);
+    const rows = RowDecoder.all<Record<string, unknown>>(batch.value[1]!).map((row) =>
+      TableCodecs.decodeRow<${this.shape.rowType}>(table, row),
+    );
     const total = Number(count?.total ?? 0);
     return Results.ok({
       rows,
